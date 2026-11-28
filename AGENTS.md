@@ -224,9 +224,9 @@ doc content here.
   one section always lists inline. Nothing in the dialog focuses a text field by itself
   (panel entry lands on Back), so opening it never summons the phone keyboard, and the
   Users panel's **Myself** quick action is an ordinary `SelectableBadge` chip in the
-  header band. At `lg`+ the two levels sit side by side. The optional free-text **Event-name** field
-  is the **last row** of level 1, under a hairline, because the rows read in the order the filters are
-  **applied**: the name matches against what the option groups left (1.446 — it used to span the top of the sheet, which said the opposite, and below `lg` it disappeared when a panel opened). The level-1 row carries no state highlight (the
+  header band. At `lg`+ the two levels sit side by side, and the optional free-text Event-name field
+  spans above both; below `lg` that field is a **level-1 control** — it goes away when a panel opens
+  (1.444) so the option list gets the whole dialog. The level-1 row carries no state highlight (the
   amber bar was removed in 1.444; its subtitle is the state) and there is no footer `Showing: …`
   echo. No Show/Hide disclosure or nested picker — and no instructional copy: because a chip's fill
   is colour, what a selection *means* is always said in words — the section counts and the row state
@@ -472,17 +472,6 @@ the floating fullscreen button — never over the canvas
   `User-Agent` + pure `detectLegacyBrowser` (`src/lib/browserSupport.ts`) to swap in a
   server-rendered notice. Never move the gate into a client component or shared layout.
   Design: [docs/browser-support.md](docs/browser-support.md).
-- **`/api/v1` is the UI/API parity surface (test-only).** Every user/admin capability is
-  reachable over HTTP and nothing beyond the UI's capability set is: a route calls the **same
-  `"use server"` action** the button calls (no service layer, so there is no second
-  implementation to drift), a caller signs in through NextAuth and sends the session cookie
-  (no API tokens), and every write also requires `x-cloudy2-api: 1` (CSRF). The 44 capabilities
-  live in one registry (`src/lib/api/capabilities.ts`) that `capabilities.test.ts` checks
-  against the filesystem, so a `"use server"` export can never be silently unreachable. Gated
-  off in production by `ENABLE_TEST_API=1` **and** the absence of `K_SERVICE` — never
-  `NODE_ENV`, because Vercel builds the dev preview as a production build. 400 = the caller
-  sent something the endpoint does not accept; 422 = a well-formed request the app itself
-  refused, for the reason the form would. Design: [docs/api-parity.md](docs/api-parity.md).
 - **Accessibility:** skip-to-content link first; one polite live region (`StatusAnnouncer`);
   every skeleton block carries a `LoadingStatus` sr-only announcement; count badges ride the
   control's accessible name (visual badge `aria-hidden`); dark-scheme event badges and the
@@ -579,7 +568,7 @@ a compact tier via `NARROW_MEDIA_QUERY` (`src/lib/theme.ts`) + `useMediaQuery` `
   `PickerField` / `PickerBadges` (`src/components/PickerField.tsx`) — never hand-roll it.
   (The filter dialog is **not** one of those consumers: it selects in its own two-level
   sheet — its options are `SelectableBadge` chips, but never a nested picker nor
-  `PickerBadges`.)
+\  `PickerBadges`.)
   Selection state must be visible everywhere and removal one tap: Add→Edit trigger, ✕ on
   every summary chip, and picks unmistakable in the dialog's own pool (docs/user-picker.md §1.7).
   Design: [docs/user-picker.md](docs/user-picker.md).
@@ -816,9 +805,3 @@ Default canonical strings, recorded as `Status:` lines. See `docs/agents/triage-
 ### Domain docs
 
 Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
-
-### Test API
-
-HTTP tests drive the app through `/api/v1`, the UI/API parity surface. Use the `test-api`
-skill (`.agents/skills/test-api/SKILL.md`) before writing or changing anything there.
-Design: [docs/api-parity.md](docs/api-parity.md).
