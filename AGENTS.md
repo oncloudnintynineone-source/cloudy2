@@ -816,3 +816,9 @@ Default canonical strings, recorded as `Status:` lines. See `docs/agents/triage-
 ### Domain docs
 
 Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
+
+### Test API
+
+HTTP tests drive the app through `/api/v1`, the UI/API parity surface. Use the `test-api`
+skill (`.agents/skills/test-api/SKILL.md`) before writing or changing anything there.
+Design: [docs/api-parity.md](docs/api-parity.md).
