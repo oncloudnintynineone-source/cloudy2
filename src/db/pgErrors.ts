@@ -10,6 +10,8 @@
  * `.cause` chain.
  */
 
+import type { ActionCode } from "@/lib/actions/result";
+
 /** SQLSTATE code for a unique-constraint violation. */
 const UNIQUE_VIOLATION_CODE = "23505";
 
@@ -43,21 +45,24 @@ export function findUniqueViolation(error: unknown): UniqueViolation | null {
  * named indexes; `fallback` covers any other unique violation (the entity's
  * usual "already exists" field). Returns null when the error is not a unique
  * violation, so the caller can rethrow or use its generic error path.
+ *
+ * The `code` is always `CONFLICT`: a unique violation is by definition "the row
+ * exists but this write is refused", which is what the HTTP layer turns into a
+ * 409. Annotating it here means every module's collision path reports the right
+ * category without repeating itself at each call site.
  */
 export function uniqueViolationResult<F extends string>(
   error: unknown,
   byConstraint: Record<string, { error: string; field: F }>,
   fallback?: { error: string; field: F },
-): { ok: false; error: string; field: F } | null {
+): { ok: false; error: string; field: F; code: ActionCode } | null {
   const violation = findUniqueViolation(error);
   if (violation === null) {
     return null;
   }
-  const mapped = violation.constraintName
-    ? byConstraint[violation.constraintName]
-    : undefined;
+  const mapped = violation.constraintName ? byConstraint[violation.constraintName] : undefined;
   const chosen = mapped ?? fallback;
-  return chosen ? { ok: false, ...chosen } : null;
+  return chosen ? { ok: false, ...chosen, code: "CONFLICT" } : null;
 }
 
 /**

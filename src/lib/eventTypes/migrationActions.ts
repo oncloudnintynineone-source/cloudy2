@@ -8,6 +8,7 @@ import { userDashboardViews } from "@/db/schema";
 import { AUDIT_ACTIONS, actorFromSession } from "@/lib/audit/build";
 import { logAction } from "@/lib/audit/log";
 import { requireAdmin } from "@/lib/session";
+import type { ActionCode } from "@/lib/actions/result";
 import { isDateOnly, replaceTypeNameInFilters } from "@/lib/eventTypes/migration";
 
 interface MigrationFinalizeInput {
@@ -23,7 +24,15 @@ interface MigrationFinalizeInput {
   cancelled: boolean;
 }
 
-type MigrationFinalizeResult = { ok: true } | { ok: false; error: string };
+/**
+ * The finalize write's result.
+ *
+ * `code` is optional and currently unused — both refusals below are ordinary
+ * input problems, which the HTTP surface maps to 422 by default. It is declared
+ * so a later refusal can name its category without widening this union, the same
+ * way {@link ShareActionResult} does it in `src/lib/roster/actions.ts`.
+ */
+type MigrationFinalizeResult = { ok: true } | { ok: false; error: string; code?: ActionCode };
 
 function count(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : 0;

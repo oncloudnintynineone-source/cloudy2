@@ -84,7 +84,7 @@ export async function renameEventTypeGroup(
     .where(eq(eventTypeGroups.id, id))
     .limit(1);
   if (!existing) {
-    return { ok: false, error: "Event type group not found", field: "name" };
+    return { ok: false, error: "Event type group not found", field: "name", code: "NOT_FOUND" };
   }
 
   try {
@@ -136,7 +136,7 @@ export async function setEventTypeGroupCollapsible(
     .where(eq(eventTypeGroups.id, id))
     .limit(1);
   if (!existing) {
-    return { ok: false, error: "Event type group not found", field: "name" };
+    return { ok: false, error: "Event type group not found", field: "name", code: "NOT_FOUND" };
   }
   if (existing.collapsible === collapsible) {
     return { ok: true };
@@ -211,7 +211,7 @@ export async function moveEventTypeGroup(
     .orderBy(...EVENT_TYPE_GROUP_ORDER);
   const index = rows.findIndex((row) => row.id === id);
   if (index === -1) {
-    return { ok: false, error: "Event type group not found", field: "name" };
+    return { ok: false, error: "Event type group not found", field: "name", code: "NOT_FOUND" };
   }
   const moved = moveEventTypeGroupOrder(rows, id, direction);
   if (!moved) {
@@ -267,7 +267,7 @@ export async function reorderEventTypeGroups(
     new Set(orderedIds).size !== orderedIds.length ||
     !orderedIds.every((id) => rows.some((row) => row.id === id))
   ) {
-    return { ok: false, error: "The group list changed — try again" };
+    return { ok: false, error: "The group list changed — try again", code: "CONFLICT" };
   }
 
   const beforeIndex = new Map(rows.map((row, index) => [row.id, index] as const));

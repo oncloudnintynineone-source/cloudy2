@@ -472,6 +472,17 @@ the floating fullscreen button — never over the canvas
   `User-Agent` + pure `detectLegacyBrowser` (`src/lib/browserSupport.ts`) to swap in a
   server-rendered notice. Never move the gate into a client component or shared layout.
   Design: [docs/browser-support.md](docs/browser-support.md).
+- **`/api/v1` is the UI/API parity surface (test-only).** Every user/admin capability is
+  reachable over HTTP and nothing beyond the UI's capability set is: a route calls the **same
+  `"use server"` action** the button calls (no service layer, so there is no second
+  implementation to drift), a caller signs in through NextAuth and sends the session cookie
+  (no API tokens), and every write also requires `x-cloudy2-api: 1` (CSRF). The 44 capabilities
+  live in one registry (`src/lib/api/capabilities.ts`) that `capabilities.test.ts` checks
+  against the filesystem, so a `"use server"` export can never be silently unreachable. Gated
+  off in production by `ENABLE_TEST_API=1` **and** the absence of `K_SERVICE` — never
+  `NODE_ENV`, because Vercel builds the dev preview as a production build. 400 = the caller
+  sent something the endpoint does not accept; 422 = a well-formed request the app itself
+  refused, for the reason the form would. Design: [docs/api-parity.md](docs/api-parity.md).
 - **Accessibility:** skip-to-content link first; one polite live region (`StatusAnnouncer`);
   every skeleton block carries a `LoadingStatus` sr-only announcement; count badges ride the
   control's accessible name (visual badge `aria-hidden`); dark-scheme event badges and the

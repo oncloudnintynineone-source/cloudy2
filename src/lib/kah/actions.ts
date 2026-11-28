@@ -55,13 +55,14 @@ function normalizeForm(
 }
 
 /** Shared validate+normalize head of create/update. */
-async function checkedNormalizedForm(
-  input: KahGroupFormValues & { memberIds?: unknown },
-): Promise<{ ok: true; values: { name: string; minPercentage: number; memberIds: string[] } } | {
-  ok: false;
-  error: string;
-  field?: "name" | "minPercentage";
-}> {
+async function checkedNormalizedForm(input: KahGroupFormValues & { memberIds?: unknown }): Promise<
+  | { ok: true; values: { name: string; minPercentage: number; memberIds: string[] } }
+  | {
+      ok: false;
+      error: string;
+      field?: "name" | "minPercentage";
+    }
+> {
   const errors = validateKahGroupForm(input);
   if (errors.name || errors.minPercentage) {
     return {
@@ -77,9 +78,7 @@ async function checkedNormalizedForm(
 async function replaceMembers(groupId: string, memberIds: string[]): Promise<void> {
   await db.delete(kahGroupMembers).where(eq(kahGroupMembers.groupId, groupId));
   if (memberIds.length > 0) {
-    await db
-      .insert(kahGroupMembers)
-      .values(memberIds.map((userId) => ({ groupId, userId })));
+    await db.insert(kahGroupMembers).values(memberIds.map((userId) => ({ groupId, userId })));
   }
 }
 
@@ -146,7 +145,7 @@ export async function updateKahGroup(
 
   const [existing] = await db.select().from(kahGroups).where(eq(kahGroups.id, id)).limit(1);
   if (!existing) {
-    return { ok: false, error: "KAH group not found" };
+    return { ok: false, error: "KAH group not found", code: "NOT_FOUND" };
   }
 
   // The pre-change state must be captured before membership is replaced.

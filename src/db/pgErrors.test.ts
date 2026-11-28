@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { describeError, findUniqueViolation, isDbQueryError, uniqueViolationResult } from "./pgErrors";
+import {
+  describeError,
+  findUniqueViolation,
+  isDbQueryError,
+  uniqueViolationResult,
+} from "./pgErrors";
 
 /** postgres-js-style PostgresError (code + constraint_name copied onto it). */
 function postgresError(code: string, constraintName?: string): Error {
@@ -95,7 +100,15 @@ describe("uniqueViolationResult", () => {
           field: "shortname",
         },
       }),
-    ).toEqual({ ok: false, error: "A user with this shortname already exists", field: "shortname" });
+    ).toEqual({
+      ok: false,
+      error: "A user with this shortname already exists",
+      field: "shortname",
+      // Every collision is a conflict, so the category is stamped here rather
+      // than at each of the dozen call sites — which is also what lets `/api/v1`
+      // answer 409 without re-reading a constraint name.
+      code: "CONFLICT",
+    });
   });
 
   it("falls back for an unknown constraint", () => {
@@ -105,7 +118,12 @@ describe("uniqueViolationResult", () => {
         {},
         { error: "A user with this phone number already exists", field: "phone" },
       ),
-    ).toEqual({ ok: false, error: "A user with this phone number already exists", field: "phone" });
+    ).toEqual({
+      ok: false,
+      error: "A user with this phone number already exists",
+      field: "phone",
+      code: "CONFLICT",
+    });
   });
 
   it("returns null for a non-unique error", () => {
@@ -136,4 +154,3 @@ describe("describeError", () => {
     expect(describeError(null, "fallback")).toBe("fallback");
   });
 });
-

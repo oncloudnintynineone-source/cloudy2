@@ -11,8 +11,11 @@ const adminSession = {
   user: { id: "admin", name: "Admin", role: "admin" },
 } as unknown as Session;
 
-function deps(session: Session | null): ApiGuardDeps {
-  return { getSession: (async () => session) as unknown as ApiGuardDeps["getSession"] };
+function deps(session: Session | null, kahMember = false): ApiGuardDeps {
+  return {
+    getSession: (async () => session) as unknown as ApiGuardDeps["getSession"],
+    userHasKahGroup: (async () => kahMember) as unknown as ApiGuardDeps["userHasKahGroup"],
+  };
 }
 
 function request(headers: Record<string, string> = {}, body?: string): Request {
@@ -46,6 +49,28 @@ describe("withApiSession", () => {
     expect(result).toEqual({ ok: true, session: userSession });
   });
 
+  it("reports why it refused, so /api/v1 can phrase the reason itself", async () => {
+    const missingHeader = await withApiSession(request(), { requireApiHeader: true }, deps(null));
+    expect(!missingHeader.ok && missingHeader.reason).toBe("missing-header");
+
+    const signedOut = await withApiSession(request(), {}, deps(null));
+    expect(!signedOut.ok && signedOut.reason).toBe("no-session");
+
+    const notAdmin = await withApiSession(request(), { guard: "admin" }, deps(userSession));
+    expect(!notAdmin.ok && notAdmin.reason).toBe("not-admin");
+
+    const notKah = await withApiSession(request(), { guard: "kah" }, deps(userSession));
+    expect(!notKah.ok && notKah.reason).toBe("not-kah");
+  });
+
+  it("lets a KAH-group member through the kah guard and an admin regardless", async () => {
+    const member = await withApiSession(request(), { guard: "kah" }, deps(userSession, true));
+    expect(member).toEqual({ ok: true, session: userSession });
+
+    const admin = await withApiSession(request(), { guard: "kah" }, deps(adminSession, false));
+    expect(admin).toEqual({ ok: true, session: adminSession });
+  });
+
   it("returns a JSON 403 (not a redirect) for a non-admin on an admin route", async () => {
     const result = await withApiSession(
       request({ "x-cloudy2-api": "1" }),
@@ -71,11 +96,7 @@ describe("withApiJson", () => {
   });
 
   it("returns a 400 for a malformed body", async () => {
-    const result = await withApiJson(
-      request({ "x-cloudy2-api": "1" }, "{"),
-      {},
-      deps(userSession),
-    );
+    const result = await withApiJson(request({ "x-cloudy2-api": "1" }, "{"), {}, deps(userSession));
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.response.status).toBe(400);

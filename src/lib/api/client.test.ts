@@ -31,7 +31,10 @@ describe("postJson", () => {
   });
 
   it("throws an ApiError carrying the server's message and status", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ ok: false, error: "Nope" }, 401)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ ok: false, error: "Nope" }, 401)),
+    );
 
     await expect(getJson("/api/x")).rejects.toMatchObject({
       name: "ApiError",

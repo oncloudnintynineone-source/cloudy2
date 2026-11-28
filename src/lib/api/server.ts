@@ -11,6 +11,7 @@ import { NextResponse } from "next/server";
 import type { Session } from "next-auth";
 
 import { getSession } from "@/lib/session";
+import { userHasKahGroup } from "@/lib/kah/status";
 
 export const API_NO_STORE = { "Cache-Control": "no-store" } as const;
 
@@ -71,27 +72,59 @@ export function optionalString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-/** The guard result: the session, or the response to return as-is. */
+/** Why a guard refused, so a caller can phrase the reason in its own format. */
+export type ApiGuardReason = "missing-header" | "no-session" | "not-admin" | "not-kah";
+
+/**
+ * The guard result: the session, or the response to return as-is.
+ *
+ * `reason` sits next to `response` because the two existing consumers return the
+ * response untouched while `/api/v1` re-serializes the same refusal in its own
+ * envelope — with a machine-readable `code`, which a bare `{ok, error}` cannot
+ * carry.
+ */
 export type ApiGuardResult =
-  | { ok: true; session: Session }
-  | { ok: false; response: NextResponse };
+  { ok: true; session: Session } | { ok: false; reason: ApiGuardReason; response: NextResponse };
+
+/**
+ * How much the caller must be. Mirrors `CapabilityGuard` in
+ * `src/lib/api/capabilities.ts`:
+ *
+ * - `session` — any signed-in user.
+ * - `admin` — an admin session.
+ * - `kah` — an admin **or** a member of any KAH group, which is the KAH Status
+ *   page's own rule and cannot be expressed as a role.
+ */
+export type ApiGuardLevel = "session" | "admin" | "kah";
 
 export interface ApiGuardDeps {
   getSession: typeof getSession;
+  /** KAH membership probe, injectable so the guard is unit-testable. */
+  userHasKahGroup: typeof userHasKahGroup;
 }
 
-const REAL_GUARD_DEPS: ApiGuardDeps = { getSession };
+const REAL_GUARD_DEPS: ApiGuardDeps = { getSession, userHasKahGroup };
 
 export interface ApiGuardOptions {
   /** Require the `x-cloudy2-api` CSRF header (all writes). */
   requireApiHeader?: boolean;
   /** Require an admin session; returns a JSON 403 (never a redirect). */
   admin?: boolean;
+  /**
+   * The guard level. Takes precedence over {@link ApiGuardOptions.admin} when
+   * both are given; `admin` stays for the routes written before it existed.
+   */
+  guard?: ApiGuardLevel;
 }
 
 /**
- * The shared route-handler preamble: CSRF header → session → optional admin.
- * Returns the response to return on failure so a route writes no branching.
+ * The shared route-handler preamble: CSRF header → session → role. Returns the
+ * response to return on failure so a route writes no branching.
+ *
+ * Every failure is JSON. `requireSession()`/`requireAdmin()` call `redirect()`,
+ * which a `fetch` caller would follow into the login page's HTML and fail to
+ * parse — so a staff session hitting an admin route gets a 403 it can read, and
+ * the same 403 body shape whatever the reason.
  */
 export async function withApiSession(
   request: Request,
@@ -99,14 +132,20 @@ export async function withApiSession(
   deps: ApiGuardDeps = REAL_GUARD_DEPS,
 ): Promise<ApiGuardResult> {
   if (options.requireApiHeader === true && !isApiRequest(request)) {
-    return { ok: false, response: unauthorized() };
+    return { ok: false, reason: "missing-header", response: unauthorized() };
   }
   const session = await deps.getSession();
   if (!session?.user) {
-    return { ok: false, response: unauthorized() };
+    return { ok: false, reason: "no-session", response: unauthorized() };
   }
-  if (options.admin === true && session.user.role !== "admin") {
-    return { ok: false, response: forbidden("Admins only") };
+  const level: ApiGuardLevel = options.guard ?? (options.admin === true ? "admin" : "session");
+  if (level === "admin" && session.user.role !== "admin") {
+    return { ok: false, reason: "not-admin", response: forbidden("Admins only") };
+  }
+  if (level === "kah" && session.user.role !== "admin") {
+    if (!(await deps.userHasKahGroup(session.user.id))) {
+      return { ok: false, reason: "not-kah", response: forbidden("KAH group members only") };
+    }
   }
   return { ok: true, session };
 }

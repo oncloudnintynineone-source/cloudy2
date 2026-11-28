@@ -7,7 +7,7 @@ import { DEPARTMENT_ORDER } from "@/lib/db/order";
 import { describeError, uniqueViolationResult } from "@/db/pgErrors";
 import { calendars, userCalendarAccess, users, type Calendar, type User } from "@/db/schema";
 import { applyWriteEffects } from "@/lib/actions/effects";
-import type { ActionResult } from "@/lib/actions/result";
+import type { ActionCode, ActionResult } from "@/lib/actions/result";
 import { AUDIT_ACTIONS, actorFromSession } from "@/lib/audit/build";
 import { diffFields } from "@/lib/audit/diff";
 import { logAction } from "@/lib/audit/log";
@@ -50,7 +50,15 @@ export type RosterActionResult = ActionResult<
   "phone" | "shortname" | "name" | "email" | "parentId"
 >;
 
-export type ShareActionResult = { ok: true } | { ok: false; error: string };
+/**
+ * The sharing actions' own result. Bespoke rather than `ActionResult` because
+ * none of them highlight a form field — the access dialog surfaces the message
+ * in a toast. `code` is the machine-readable half, for the same reason it
+ * exists on `ActionErr`: the HTTP layer branches on it, the UI never does.
+ */
+export type ShareActionResult =
+  | { ok: true }
+  | { ok: false; error: string; code?: ActionCode };
 
 /** Sanitized user snapshot for audit details (never includes the password hash). */
 function userSnapshot(user: User, departmentNames: Record<string, string>, access: string[] = []) {
@@ -247,7 +255,7 @@ export async function updateUser(id: string, input: UserFormValues): Promise<Ros
   const ownRole = isManagedGrantRole(input.ownDepartmentRole) ? input.ownDepartmentRole : null;
   const [before] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   if (!before) {
-    return { ok: false, error: "User not found", field: "name" };
+    return { ok: false, error: "User not found", field: "name", code: "NOT_FOUND" };
   }
 
   const departmentNames = await calendarNamesByIds([
@@ -362,7 +370,7 @@ export async function setUserStatus(id: string, status: UserStatus): Promise<Ros
 
   const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   if (!user) {
-    return { ok: false, error: "User not found" };
+    return { ok: false, error: "User not found", code: "NOT_FOUND" };
   }
 
   await db.update(users).set({ status, updatedAt: new Date() }).where(eq(users.id, id));
@@ -394,7 +402,12 @@ export async function createDepartment(input: CalendarFormValues): Promise<Roste
   }
 
   if (!googleCalendarConfigured()) {
-    return { ok: false, error: "Google Calendar is not configured", field: "name" };
+    return {
+      ok: false,
+      error: "Google Calendar is not configured",
+      field: "name",
+      code: "DEPENDENCY",
+    };
   }
 
   const name = input.name.trim();
@@ -415,7 +428,7 @@ export async function createDepartment(input: CalendarFormValues): Promise<Roste
   if (parentId) {
     const parent = existing.find((row) => row.id === parentId);
     if (!parent) {
-      return { ok: false, error: "Parent department not found", field: "parentId" };
+      return { ok: false, error: "Parent department not found", field: "parentId", code: "NOT_FOUND" };
     }
     parentName = parent.name;
   }
@@ -429,7 +442,7 @@ export async function createDepartment(input: CalendarFormValues): Promise<Roste
     const tree = buildDepartmentTree(existing);
     const parent = findDepartmentNode(tree, parentId);
     if (!parent) {
-      return { ok: false, error: "Parent department not found", field: "parentId" };
+      return { ok: false, error: "Parent department not found", field: "parentId", code: "NOT_FOUND" };
     }
     parent.children.push({
       id: "__new__",
@@ -495,10 +508,14 @@ export async function createDepartment(input: CalendarFormValues): Promise<Roste
     if (mapped) {
       return mapped;
     }
+    // `DEPENDENCY` because this try block's usual failure is the Google
+    // calendar create ahead of the transaction; a unique collision on the
+    // Google id is already mapped to `CONFLICT` just above.
     return {
       ok: false,
       error: describeError(error, "Could not create the department"),
       field: "name",
+      code: "DEPENDENCY",
     };
   }
 
@@ -519,7 +536,7 @@ export async function renameDepartment(
 
   const calendar = await getCalendarOrNull(id);
   if (!calendar) {
-    return { ok: false, error: "Department not found", field: "name" };
+    return { ok: false, error: "Department not found", field: "name", code: "NOT_FOUND" };
   }
 
   const name = input.name.trim();
@@ -556,7 +573,7 @@ export async function renameDepartment(
       .from(calendars)
       .orderBy(...DEPARTMENT_ORDER);
     if (!rows.some((row) => row.id === targetParentId)) {
-      return { ok: false, error: "Parent department not found", field: "parentId" };
+      return { ok: false, error: "Parent department not found", field: "parentId", code: "NOT_FOUND" };
     }
     // Moving to top level (null) can never create a cycle.
     if (targetParentId !== null && descendantIds(rows, id).has(targetParentId)) {
@@ -623,6 +640,7 @@ export async function renameDepartment(
       ok: false,
       error: describeError(error, "Could not update the department"),
       field: "name",
+      code: "DEPENDENCY",
     };
   }
 
@@ -655,7 +673,11 @@ export async function deleteDepartment(id: string): Promise<RosterActionResult> 
       details: { googleCalendarId: calendar.googleCalendarId },
     });
   } catch (error) {
-    return { ok: false, error: describeError(error, "Could not delete the department") };
+    return {
+      ok: false,
+      error: describeError(error, "Could not delete the department"),
+      code: "DEPENDENCY",
+    };
   }
 
   applyWriteEffects("departments");
@@ -682,7 +704,7 @@ export async function moveDepartment(
     .orderBy(...DEPARTMENT_ORDER);
   const index = rows.findIndex((row) => row.id === id);
   if (index === -1) {
-    return { ok: false, error: "Department not found", field: "name" };
+    return { ok: false, error: "Department not found", field: "name", code: "NOT_FOUND" };
   }
   const moved = moveInTreeOrder(rows, id, direction);
   if (!moved) {
@@ -741,7 +763,12 @@ export async function reorderDepartments(
     new Set(orderedIds).size !== orderedIds.length ||
     !orderedIds.every((id) => rows.some((row) => row.id === id))
   ) {
-    return { ok: false, error: "The department list changed — try again", field: "name" };
+    return {
+      ok: false,
+      error: "The department list changed — try again",
+      field: "name",
+      code: "CONFLICT",
+    };
   }
 
   const beforeIndex = new Map(rows.map((row, index) => [row.id, index] as const));
@@ -891,10 +918,10 @@ export async function grantDepartmentAccess(
 
   const calendar = await getCalendarOrNull(calendarId);
   if (!calendar) {
-    return { ok: false, error: "Department not found" };
+    return { ok: false, error: "Department not found", code: "NOT_FOUND" };
   }
   if (!googleCalendarConfigured()) {
-    return { ok: false, error: "Google Calendar is not configured" };
+    return { ok: false, error: "Google Calendar is not configured", code: "DEPENDENCY" };
   }
 
   // Access for roster users is managed from their user settings (the user's
@@ -907,11 +934,13 @@ export async function grantDepartmentAccess(
       return {
         ok: false,
         error: `${existingUser.name} is already a member of ${calendar.name}`,
+        code: "CONFLICT",
       };
     }
     return {
       ok: false,
       error: `That email belongs to ${existingUser.name} — give them access from their user settings instead`,
+      code: "CONFLICT",
     };
   }
 
@@ -919,7 +948,11 @@ export async function grantDepartmentAccess(
     const integration = await getGoogleIntegration();
     await integration.setCalendarAccess(calendar.googleCalendarId, trimmed, role);
   } catch (error) {
-    return { ok: false, error: describeError(error, "Google Calendar request failed") };
+    return {
+      ok: false,
+      error: describeError(error, "Google Calendar request failed"),
+      code: "DEPENDENCY",
+    };
   }
 
   await logAction({
@@ -953,10 +986,10 @@ export async function updateDepartmentAccess(
 
   const calendar = await getCalendarOrNull(calendarId);
   if (!calendar) {
-    return { ok: false, error: "Department not found" };
+    return { ok: false, error: "Department not found", code: "NOT_FOUND" };
   }
   if (!googleCalendarConfigured()) {
-    return { ok: false, error: "Google Calendar is not configured" };
+    return { ok: false, error: "Google Calendar is not configured", code: "DEPENDENCY" };
   }
 
   let previousRole: string | null = null;
@@ -967,7 +1000,11 @@ export async function updateDepartmentAccess(
       accessRules.find((rule) => rule.email.toLowerCase() === trimmed.toLowerCase())?.role ?? null;
     await integration.setCalendarAccess(calendar.googleCalendarId, trimmed, role);
   } catch (error) {
-    return { ok: false, error: describeError(error, "Google Calendar request failed") };
+    return {
+      ok: false,
+      error: describeError(error, "Google Calendar request failed"),
+      code: "DEPENDENCY",
+    };
   }
 
   await logAction({
@@ -992,10 +1029,10 @@ export async function revokeDepartmentAccess(
   const trimmed = email.trim();
   const calendar = await getCalendarOrNull(calendarId);
   if (!calendar) {
-    return { ok: false, error: "Department not found" };
+    return { ok: false, error: "Department not found", code: "NOT_FOUND" };
   }
   if (!googleCalendarConfigured()) {
-    return { ok: false, error: "Google Calendar is not configured" };
+    return { ok: false, error: "Google Calendar is not configured", code: "DEPENDENCY" };
   }
 
   let previousRole: string | null = null;
@@ -1006,7 +1043,11 @@ export async function revokeDepartmentAccess(
       accessRules.find((rule) => rule.email.toLowerCase() === trimmed.toLowerCase())?.role ?? null;
     await integration.removeCalendarAccess(calendar.googleCalendarId, trimmed);
   } catch (error) {
-    return { ok: false, error: describeError(error, "Google Calendar request failed") };
+    return {
+      ok: false,
+      error: describeError(error, "Google Calendar request failed"),
+      code: "DEPENDENCY",
+    };
   }
 
   await logAction({
@@ -1049,7 +1090,7 @@ export type MyCalendarAccessResult =
       calendars: MyCalendarRow[];
     }
   | { ok: true; hasProfile: false }
-  | { ok: false; error: string };
+  | { ok: false; error: string; code?: ActionCode };
 
 /**
  * The signed-in user's calendar access: their own department (automatic
@@ -1123,6 +1164,10 @@ export async function getMyCalendarAccess(): Promise<MyCalendarAccessResult> {
 
     return { ok: true, hasProfile: true, email: user.email, departmentName, calendars: rows };
   } catch (error) {
-    return { ok: false, error: describeError(error, "Couldn't load your calendar access") };
+    return {
+      ok: false,
+      error: describeError(error, "Couldn't load your calendar access"),
+      code: "DEPENDENCY",
+    };
   }
 }

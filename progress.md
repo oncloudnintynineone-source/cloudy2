@@ -18,8 +18,9 @@ Holder (KAH) constraints, with Google Calendar as the event/visibility layer.
 
 ## 1.1 Status
 
-- All work through changelog **1.446 (filter dialog: Event-name last, whole-group All/Clear)** is shipped,
-  including the **1.445** contacts rail section indicator,
+- All work through changelog **1.447 (`/api/v1` — the UI/API parity surface)** is shipped,
+  including the **1.446** filter-dialog Event-name row + whole-group All/Clear,
+  the **1.445** contacts rail section indicator,
   the **1.444** filter-dialog field notes,
   the **1.443** change-report convention,
   the **1.442** modal-skeleton reveal fix,
@@ -3623,6 +3624,65 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   on Cancel with nothing applied; zero console errors. 46 unit tests cover the pure model
   (`level1Entries`, `textRowState`, `groupDraftState`).
   Docs: `dashboard-views.md` §1.2, `ui-ux-improvements.md` E7, `AGENTS.md` filter bullet.
+
+- 1.447 **`/api/v1` — the UI/API parity surface (test-only)**: every user and admin capability is
+  now reachable over HTTP, and nothing the interface cannot do is reachable that way. The point is
+  **test validity**: an API wider than the UI is a route into the app's blind spots, where a test
+  passes having produced a state no user could ever reach. Three rules make that checkable rather
+  than aspirational — a route calls the **same `"use server"` action** the button calls (no service
+  layer, so there is no second implementation to drift from the first), a caller signs in through
+  NextAuth and sends the session cookie (**no API tokens**, so there is no privilege path the UI
+  lacks), and every write also requires `x-cloudy2-api: 1` (the CSRF guard a cross-origin form
+  cannot set; a missing header is a **401**, not a 403 — the caller has not yet said who it is).
+  **44 capabilities** across events, roster, departments, event types and KAH groups, declared once
+  in `src/lib/api/capabilities.ts` as data (id · method · path · guard · `uiRoute` · `action` ·
+  note) and dispatched by one `handle()` (`src/lib/api/run.ts`); 25 route files under
+  `src/app/api/v1/**` are one-line `handle(...)` calls. `capabilities.test.ts` walks the filesystem
+  with the TypeScript compiler API and fails on either direction of the promise: every export of
+  every `"use server"` module must be exposed or carry a written reason (`DEFERRED_ACTION` 50,
+  `EXCLUDED_ACTION` 2, `NOT_AN_ACTION` 1 — the three lists live in
+  `src/lib/api/action-decisions.ts`, split out so `capabilities.ts` stays the list of what
+  the surface offers), and every `handle("…")` under `src/app/api/v1` must name
+  a registered capability with a matching verb — so a new action can never be silently unreachable
+  and an endpoint can never be silently UI-less. It also pins the registry's own shape and that
+  every `uiRoute` names a `page.tsx` that exists. **The boundary is syntactic only**
+  (`src/lib/api/inputs.ts`): shape, type, enum membership, id format — uniqueness, permissions,
+  chronology and Google's opinions stay in the action, which is why **400** ("did you mean to send
+  that?") and **422** ("should you have sent it?") are different diagnostics. `creatorId` is the one
+  field no body may accept; `googleCalendarId` is never returned. Shapes that are easy to get wrong
+  and are deliberate: `POST /departments/{id}/access/sync` is a POST because reading access
+  reconciles Google ACLs — a GET that wrote would be the most misleading thing here; `PUT
+  /departments/order` requires `movedId` because the action audits only the dragged row; there is
+  **no `GET /event-types/{id}`** because the UI has no detail screen; a create answers `{ok:true}`
+  with no id, because that is all the action returns and the UI re-reads its list. **Gate**:
+  `ENABLE_TEST_API === "1" && !K_SERVICE` (`src/lib/api/run-gate.ts`), checked as the first
+  statement outside the `try`, answering **404** — never `NODE_ENV`, because Vercel builds the dev
+  preview as a *production* build, and `K_SERVICE` is the backstop a stray env var cannot clear.
+  Writing the harness found two real defects: `ok()` built `{ok:true, ...body}` so a payload `ok`
+  key could flip the envelope (fixed: flag written last), and `notify` was declared on the update
+  spec only, so the create screen's own payload would have been refused with a 400 for an unknown
+  field (fixed: it belongs to `EVENT_FORM_FIELDS`, since `EventForm` keeps one toggle for both save
+  paths). `uniqueViolationResult` now stamps `code: "CONFLICT"` so `/api/v1` can answer 409 without
+  a second error mapper. `tests/api/**` (`pnpm test:api`, `vitest.api.config.ts`) drives the real
+  app — contract behaviours plus a full event-type round-trip, the one pure-Postgres resource, so a
+  failed run orphans nothing in Google, and an `afterAll` deletes its rows so Postgres stays
+  clean too; it is **not** in `pnpm test` or CI, because a suite needing
+  a signed-in admin against a seeded database is a tool and making it a gate teaches the team to
+  ignore a red build. Known gaps recorded so nobody "fixes" one by inventing an endpoint: no
+  `DELETE /users/{id}`, no event-type (non-group) reorder, admin secrets stay env-managed, webhooks
+  cannot be suppressed. Pre-existing bug reported, **not** fixed: `createDepartment` provisions the
+  Google calendar before the DB transaction, so a failed create orphans a real calendar — noted on
+  `departments.create` in the registry. No schema change. Docs: `docs/api-parity.md` (new),
+  `AGENTS.md` parity bullet. The code review that followed found three things: three comment
+  lines of `tests/api/eventTypes.test.ts` had landed **double-encoded** (an em dash decoded as
+  Windows-1252 and re-encoded, twice over) with every gate green, because corruption only ever
+  lives inside comments and strings — so `src/lib/sourceEncoding.test.ts` now fails on the byte
+  signatures of a mis-decode across `src/**` and `tests/**`, and on its first run caught an older
+  instance of the same defect shipping a mojibake em dash in a **user-facing** error string
+  (`dashboardViews/actions.ts`); `readParams` narrowed its validated path params to
+  `Record<string, string>` on the strength of a comment, which is now a runtime check behind a
+  string-valued `opaqueString` rule; and the HTTP suite had no teardown, so a mid-suite failure
+  left `API Group <run>` rows on the shared dev preview indefinitely.
 
 ## 1.4 Open items & next steps
 

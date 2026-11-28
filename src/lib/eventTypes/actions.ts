@@ -83,7 +83,7 @@ export async function createEventType(input: EventTypeFormValues): Promise<Event
   const groupId = input.groupId?.trim() || null;
   const groupName = await getGroupNameOrNull(groupId);
   if (groupId !== null && groupName === null) {
-    return { ok: false, error: "Event type group not found", field: "groupId" };
+    return { ok: false, error: "Event type group not found", field: "groupId", code: "NOT_FOUND" };
   }
   try {
     const [created] = await db
@@ -158,7 +158,7 @@ export async function renameEventType(
 
   const existing = await getEventTypeOrNull(id);
   if (!existing) {
-    return { ok: false, error: "Event type not found", field: "name" };
+    return { ok: false, error: "Event type not found", field: "name", code: "NOT_FOUND" };
   }
 
   const name = input.name.trim();
@@ -173,7 +173,12 @@ export async function renameEventType(
   const groupId = input.groupId?.trim() || null;
   const groupName = await getGroupNameOrNull(groupId);
   if (groupId !== null && groupName === null) {
-    return { ok: false, error: "Event type group not found", field: "groupId" };
+    return {
+      ok: false,
+      error: "Event type group not found",
+      field: "groupId",
+      code: "NOT_FOUND",
+    };
   }
   const existingGroupLabel = (await getGroupNameOrNull(existing.groupId)) ?? "Ungrouped";
   try {

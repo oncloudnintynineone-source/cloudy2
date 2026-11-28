@@ -107,7 +107,7 @@ export async function renameDashboardView(
  * Change the renderer kind of a tab (e.g. turn a "Month" tab into a "Week
  * (D)" tab). The tab keeps its id, strip order, stored filters and its custom
  * name; a name that is still the old kind's default label follows to the new
- * kind's default (the mirror of the Add-view dialog's rule â€” see
+ * kind's default (the mirror of the Add-view dialog's rule — see
  * `nameAfterKindChange`). The active tab's caller re-navigates to the same id
  * so the dashboard re-renders under the new kind with the usual tab-switch
  * period rules.
@@ -250,7 +250,7 @@ export async function reorderDashboardViews(orderedIds: string[]): Promise<Dashb
     new Set(rows.map((row) => row.id)).size !== orderedIds.length ||
     !orderedIds.every((id) => rows.some((row) => row.id === id))
   ) {
-    return { ok: false, error: "The view list changed â€” try again" };
+    return { ok: false, error: "The view list changed — try again" };
   }
   if (orderedIds.length === 0) {
     return { ok: true };
