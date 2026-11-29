@@ -34,7 +34,7 @@
 // harness reads it. See scripts/demo-data/target.ts.
 import "./target";
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { resolve } from "node:path";
 
@@ -48,18 +48,23 @@ import {
   saveManifest,
   type Manifest,
 } from "./api";
+import {
+  DEFAULTS,
+  READ_AFTER_WRITE_MS,
+  formatError,
+  heading,
+  localVersion,
+  log,
+  retryUntil,
+  servedVersion,
+  sleep,
+  todayInSingapore,
+} from "./cli";
 import { buildPlan, describePlan, type DemoPlan, type EventPlan, type Scale } from "./plan";
 
 // ---------------------------------------------------------------------------
 // Arguments
 // ---------------------------------------------------------------------------
-
-const DEFAULTS = {
-  adminPhone: "88939928",
-  adminPin: "1234",
-  keyword: "leave",
-  manifest: ".scratch/demo-data/manifest.json",
-};
 
 const PHASES = ["departments", "users", "event-types", "kah", "events"] as const;
 type Phase = (typeof PHASES)[number];
@@ -75,12 +80,6 @@ interface Options {
   dryRun: boolean;
   resume: boolean;
   yes: boolean;
-}
-
-function todayInSingapore(): string {
-  // The app's own fixed UTC+8 civil calendar, whatever machine this runs on.
-  const now = new Date(Date.now() + 8 * 3_600_000);
-  return now.toISOString().slice(0, 10);
 }
 
 function parseArgs(argv: string[]): Options {
@@ -181,78 +180,6 @@ function parseArgs(argv: string[]): Options {
   options.resume = has("resume");
   options.yes = has("yes");
   return options;
-}
-
-// ---------------------------------------------------------------------------
-// Small output helpers
-// ---------------------------------------------------------------------------
-
-function log(message: string): void {
-  console.log(message);
-}
-
-function heading(message: string): void {
-  log(`\n${"─".repeat(4)} ${message}`);
-}
-
-function formatError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
-}
-
-/**
- * Poll a read until it says what a just-finished write already promised.
- *
- * The reference reads — calendars, users, event types and groups — ride
- * `cachedConfig` (`src/lib/configCache.ts`): a 60-second, **per-instance** cache
- * whose invalidation clears only the instance that served the write. On a
- * serverless deployment the next request routinely lands on a warm neighbour,
- * which answers honestly with the list from before the create. Waiting out the
- * TTL is the correct response; treating the stale read as a failed write would be
- * the tool mistaking a documented property of the system for a defect — and
- * retrying the create would be worse, because a department create that "failed"
- * this way has already provisioned a real Google calendar.
- */
-async function retryUntil<T>(
-  probe: () => Promise<T>,
-  done: (value: T) => boolean,
-  budgetMs: number,
-  pollMs = 2_500,
-): Promise<T> {
-  const deadline = Date.now() + budgetMs;
-  let value = await probe();
-  while (!done(value)) {
-    if (Date.now() >= deadline) {
-      return value;
-    }
-    await sleep(pollMs);
-    value = await probe();
-  }
-  return value;
-}
-
-/** How long a created row is allowed to take to show up in a list read. */
-const READ_AFTER_WRITE_MS = 90_000;
-
-/** The version the target is serving, for the banner. Never fatal. */
-async function servedVersion(read: (path: string) => Promise<string>): Promise<string> {
-  try {
-    return (await read("/api/version")).slice(0, 120);
-  } catch {
-    return "unavailable";
-  }
-}
-
-function localVersion(): string {
-  try {
-    const source = readFileSync(resolve(process.cwd(), "src/lib/appVersion.ts"), "utf8");
-    return source.match(/APP_VERSION\s*=\s*"([^"]+)"/)?.[1] ?? "unknown";
-  } catch {
-    return "unknown";
-  }
 }
 
 // ---------------------------------------------------------------------------

@@ -3712,6 +3712,45 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   from a refusal of the body. The transport now backs off on those two Google sentences specifically
   (never on a real validation failure), which turns every one of them into a retry; the refusals the
   summary prints are the current run's, not the manifest's history. No schema change.
+- 1.449 **The dataset has a theme, and `pnpm demo:relabel` renames what was already written**: the
+  first pass read like a fixture — `Demo Ops · North · Shift A`, people called `D042`, and events
+  titled `Range · D042`, which is a word separator wearing a name. `plan.ts` now builds a
+  **Singapore combined-arms formation HQ**: `J3`/`J4`/`J6`/`MED`/`TRN`/`TC`/`QM`/`PERS` with sub-units
+  and troops beneath them, 200 people drawn from twenty surnames against twenty given names **at a
+  stride** so every name is distinct — shortnames are `TAN` + given initials, which collide exactly
+  once in two hundred (`YEOKW` twice) and take a digit, because `users.shortname` is unique-indexed
+  and a generator that cannot express a legal roster is a generator that stops mid-run, event types called
+  `Annual Leave` / `In-Camp Duty` / `Field Camp` / `Registration`, and titles from a curated pool per
+  flavour — `Ops Sync`, `Range Coord`, `KAH Muster`, `Overseas Train 1` — never a template with a
+  person's id in it. Clash groups cycle **one title per slot** and the ten pinned events are ten
+  distinct titles, because both are surfaces that show the same list side by side. The generator
+  cannot emit the old vocabulary again: `validatePlan` now refuses any name matching
+  `/demo|canary|\bslot\b|D\d{3}/i` (emails deliberately excluded — see below).
+  Renaming the ~1 200 rows already in the preview is `scripts/demo-data/relabel.ts`, **dry run by
+  default** and journalled to `.scratch/demo-data/relabel.json` by row id, so a re-run skips what it
+  did — the journal stores the name a row was *given*, which is what makes a rerun a
+   no-op; the old name is kept nowhere, so a rename is undone only by naming it back. It sends only the settings page's
+  own `PUT`, echoing every field the live row carries — these endpoints have no partial update, so an
+  omitted field is a cleared one. Order is load-bearing: departments before users (the manifest is
+  keyed by name), type groups before types (a `groupId` would ungroup the type), types → **wait the
+  60 s `cachedConfig` window** → migration (a chunk landing on a warm instance would resolve the
+  *old* name and write it back), migration before titles (the summary is re-rendered from the notes
+  block), users before events (the events phase signs in as the organizer). Event copies are
+  **read-modify-write, not plan replays**: a person who registered themselves lives in the same
+  `inviteeUserIds` list the wizard edits, so re-saving the create-time roster would unregister them.
+  Phones and emails are echoed **verbatim** — the login is the phone and the department ACLs are keyed
+  to the address, so `d042@demo.test` stays; the theme is in what rows are *called*, not in how anyone
+  signs in. Hand-made rows from earlier browser passes are folded in by name (`Dep1` → `J2`,
+  `User 3` → `Loh Mei Foong`), and anything the tables do not recognise is printed and left alone
+  rather than guessed at. `--limit N` runs a copy canary before the bulk pass. **Nothing in this pass
+  deletes**, and `api.ts` still has no delete method — it gained `put`, documented as the narrow update
+  an admin screen already makes. A final **leftovers** phase walks every calendar and renames
+   the copies the inventory never recorded — a create that retried a Google write which had in fact
+   landed left ~100 of them, still wearing `Range · D016` — naming each from its own address so the
+   choice is reproducible, and from pools whose members match none of the fingerprints, so the rule is
+   a fixed point: the first table mapped `Range · D016` to `Range Recce`, which still began the way a
+   fixture does, and the next pass renamed it again. Two copies titled `(no title)` tag nobody, and the
+   write path requires a participant, so they stay as they are and the pass says so. No schema change.
 
 ## 1.4 Open items & next steps
 

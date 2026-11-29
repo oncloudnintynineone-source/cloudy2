@@ -20,6 +20,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/db/seed.ts",
     "demo:seed": "tsx scripts/demo-data/seed.ts",
+    "demo:relabel": "tsx scripts/demo-data/relabel.ts",
     "db:usage": "node scripts/neon-usage.mjs"
   },
   "dependencies": {

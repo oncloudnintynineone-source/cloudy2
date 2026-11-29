@@ -329,6 +329,23 @@ things that only show up past the first hundred writes:
   two concurrent streams and clears on a single retry; a real validation failure must
   still fail on the first attempt, loudly, or the run quietly writes garbage.
 
+To change rows a previous run wrote, `pnpm demo:relabel` is the worked example of
+renaming **in place** — nothing here can delete, so an update is the only correction
+available. Three things about these endpoints are worth knowing before you write one:
+
+- **There is no partial update.** `PUT` is the settings form's save: a field you omit is
+  a field you clear. Read the row first and echo it back — for an event copy that is not
+  optional, because a self-registered participant lives in the same `inviteeUserIds` list
+  the wizard edits, so replaying your original payload unregisters them.
+- **A rename is not one write.** Event types are referenced *by name* in every copy's
+  notes block, so a rename needs the migration run afterwards (`POST /event-type-migrations`,
+  chunked by cursor, then `finalize`) — and it must not start until the 60 s
+  `cachedConfig` window has expired, or a chunk served by a warm instance resolves the
+  **old** name and writes it back.
+- **Journal by row id, not by name.** An id survives the rename, so `--resume` skips work
+  it has done; keyed by name it would try to rename the renamed. The journal is also the
+  only record of what each row used to be called.
+
 ## 8. Adding or changing an endpoint
 
 The six steps are `docs/api-parity.md` §9. The invariants that actually bite:

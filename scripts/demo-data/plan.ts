@@ -258,19 +258,32 @@ export interface DemoPlan {
 // Reference data
 // ---------------------------------------------------------------------------
 
-const DEPARTMENT_ROOTS = [
-  "Demo Ops",
-  "Demo Logistics",
-  "Demo Signals",
-  "Demo Medical",
-  "Demo Transport",
-  "Demo Training",
-  "Demo Quartermaster",
-  "Demo Records",
+/**
+ * The organisation this dataset belongs to: **Marina Formation HQ**, a combined-
+ * arms formation headquarters. Everything else in this file is vocabulary that
+ * has to agree with it — the event types are the ones such a formation keeps, the
+ * titles are the ones its people type, the locations are its camps.
+ *
+ * Departments are named the way the formation names them: a staff-function code
+ * at the top (`J3`, `PERS`), a numbered sub-unit below it (`Ops 1`), a troop at
+ * the leaf (`1 Tp`). Five characters is not an arbitrary cap — it is what fits on
+ * a door plaque, and it is what keeps the filter dialog's
+ * `Parent (Department)` labels on one line.
+ */
+const DEPARTMENT_ROOTS = ["J3", "J4", "J6", "MED", "TRN", "TC", "QM", "PERS"];
+
+/** The two sub-units under each of the first six roots, in root order. */
+const DEPARTMENT_CHILDREN: [string, string][] = [
+  ["Ops 1", "Ops 2"], // J3 — operations
+  ["Log 1", "Log 2"], // J4 — logistics
+  ["Sig 1", "Sig 2"], // J6 — signals
+  ["Med 1", "Med 2"], // MED — medical
+  ["Mot 1", "Mot 2"], // TRN — transport
+  ["Coy 1", "Coy 2"], // TC — training establishment
 ];
 
-const CHILD_SUFFIXES = ["North", "South"];
-const GRANDCHILD_SUFFIXES = ["Shift A", "Shift B", "Shift C", "Shift D", "Shift E"];
+/** The troop under the first five sub-units, in sub-unit order. */
+const DEPARTMENT_GRANDCHILDREN = ["1 Tp", "2 Tp", "1 Mot", "2 Mot", "Tp A"];
 
 const SURNAMES = [
   "Tan",
@@ -318,7 +331,10 @@ const GIVEN_NAMES = [
   "Chee Keong",
 ];
 
-const GROUP_NAMES = ["Demo · Leave", "Demo · Duty", "Demo · Training", "Demo · Admin"];
+const GROUP_NAMES = ["Leave", "Duty", "Training", "Admin"];
+
+/** Key Appointment Holder groups, named for the echelon they sit at. */
+const KAH_GROUP_NAMES = ["Fdn KAH", "Bde KAH", "Coy KAH"];
 
 /**
  * Fourteen types chosen so every event flavour has a type that legally allows
@@ -338,43 +354,43 @@ const TYPE_BLUEPRINTS: {
   excludeFromClash?: boolean;
 }[] = [
   {
-    name: "Demo Annual Leave",
-    shortname: "DAL",
+    name: "Annual Leave",
+    shortname: "AL",
     group: 0,
     timeOptions: ["range", "full", "half"],
     allowedLocations: ["in", "out", "overseas"],
   },
   {
-    name: "Demo In-Camp Duty",
-    shortname: "DICD",
+    name: "In-Camp Duty",
+    shortname: "ICD",
     group: 1,
     timeOptions: ["range", "full"],
     allowedLocations: ["in"],
   },
   {
-    name: "Demo Course",
-    shortname: "DCRS",
+    name: "Course",
+    shortname: "CRS",
     group: 2,
     timeOptions: ["full", "range"],
     allowedLocations: ["in", "out"],
   },
   {
-    name: "Demo Half-Day Pass",
-    shortname: "DHDP",
+    name: "Half-Day Pass",
+    shortname: "HDP",
     group: 0,
     timeOptions: ["half"],
     allowedLocations: ["in", "out"],
   },
   {
-    name: "Demo Overseas Attachment",
-    shortname: "DOA",
+    name: "Overseas Attachment",
+    shortname: "OA",
     group: 2,
     timeOptions: ["range", "full"],
     allowedLocations: ["out", "overseas"],
   },
   {
-    name: "Demo Field Work",
-    shortname: "DFW",
+    name: "Field Camp",
+    shortname: "FC",
     group: 1,
     timeOptions: ["range", "full", "half"],
     allowedLocations: ["out", "in"],
@@ -382,8 +398,8 @@ const TYPE_BLUEPRINTS: {
   {
     // Location step hidden and one allowed category: the write path pins the
     // category and drops any specific location.
-    name: "Demo Parade Square",
-    shortname: "DPS",
+    name: "Parade",
+    shortname: "PRD",
     group: 1,
     timeOptions: ["range"],
     allowedLocations: ["in"],
@@ -391,8 +407,8 @@ const TYPE_BLUEPRINTS: {
   },
   {
     // Remarks off: the server clears the title and renders it from the recipe.
-    name: "Demo Standing Notice",
-    shortname: "DSN",
+    name: "Standing Notice",
+    shortname: "SN",
     group: 3,
     timeOptions: ["range", "full"],
     allowedLocations: ["in"],
@@ -400,45 +416,45 @@ const TYPE_BLUEPRINTS: {
   },
   {
     // Invitees off: attendees beyond the organizer are dropped on save.
-    name: "Demo Broadcast",
-    shortname: "DBCA",
+    name: "Broadcast",
+    shortname: "BC",
     group: 3,
     timeOptions: ["range"],
     allowedLocations: ["in", "out"],
     showInvitees: false,
   },
   {
-    name: "Demo Public Notice",
-    shortname: "DPN",
+    name: "Public Notice",
+    shortname: "PN",
     group: 3,
     timeOptions: ["range"],
     allowedLocations: ["in"],
     excludeFromClash: true,
   },
   {
-    name: "Demo Movement Order",
-    shortname: "DMO",
+    name: "Movement Order",
+    shortname: "MO",
     group: 1,
     timeOptions: ["range"],
     allowedLocations: ["in", "out"],
   },
   {
-    name: "Demo Residential Course",
-    shortname: "DRC",
+    name: "Residential Course",
+    shortname: "RC",
     group: 2,
     timeOptions: ["full", "range"],
     allowedLocations: ["out", "overseas"],
   },
   {
-    name: "Demo Sports Half-Day",
-    shortname: "DSHD",
+    name: "Sports & Games",
+    shortname: "SG",
     group: 1,
     timeOptions: ["half"],
     allowedLocations: ["in"],
   },
   {
-    name: "Demo Open Registration",
-    shortname: "DREG",
+    name: "Registration",
+    shortname: "REG",
     group: 3,
     timeOptions: ["range", "full"],
     allowedLocations: ["in", "out"],
@@ -462,12 +478,12 @@ function buildDepartments(count: number): DepartmentPlan[] {
   });
   // Two children under each of the first six roots.
   for (let i = 0; rows.length < count && i < Math.min(6, roots.length); i += 1) {
-    for (const suffix of CHILD_SUFFIXES) {
+    for (const name of DEPARTMENT_CHILDREN[i]) {
       if (rows.length >= count) {
         break;
       }
       rows.push({
-        name: `${roots[i]} · ${suffix}`,
+        name,
         color: EVENT_COLORS[(i + rows.length) % EVENT_COLORS.length],
         parentName: roots[i],
         depth: 1,
@@ -478,13 +494,43 @@ function buildDepartments(count: number): DepartmentPlan[] {
   const firstChildren = rows.filter((row) => row.depth === 1);
   for (let i = 0; rows.length < count && i < Math.min(5, firstChildren.length); i += 1) {
     rows.push({
-      name: `${firstChildren[i].name} · ${GRANDCHILD_SUFFIXES[i]}`,
+      name: DEPARTMENT_GRANDCHILDREN[i],
       color: EVENT_COLORS[(i + 3) % EVENT_COLORS.length],
       parentName: firstChildren[i].name,
       depth: 2,
     });
   }
   return rows;
+}
+
+/**
+ * `Tan Wei Ming` → `TANWM`: the surname, then the initial of each given word —
+ * how a roster of this kind actually abbreviates a name. A digit is appended on
+ * a collision because `users.shortname` is unique-indexed, and with these pools
+ * it does fire exactly once (`YEO` + `KW` twice in two hundred people), which is
+ * the whole reason the guard is there: widening the pools cannot break the run.
+ */
+function shortnameFor(name: string, used: Set<string>): string {
+  const [surname, ...given] = name.split(" ");
+  const base = (surname.slice(0, 3) + given.map((word) => word[0]).join("")).toUpperCase();
+  let candidate = base;
+  for (let n = 2; used.has(candidate); n += 1) {
+    candidate = `${base}${n}`;
+  }
+  used.add(candidate);
+  return candidate;
+}
+
+/**
+ * A plausible mobile number, derived arithmetically from the row index.
+ *
+ * It must not draw from the PRNG: the whole plan is one seeded stream, and a
+ * draw here would shift every date and participant that comes after it, so the
+ * events already written would no longer line up with their manifest keys.
+ * 104729 is coprime with 10⁷, so the low eight digits are distinct per index.
+ */
+function phoneFor(index: number): string {
+  return String(80_000_000 + ((index * 104_729 + 3_182_811) % 10_000_000));
 }
 
 /**
@@ -507,13 +553,18 @@ function buildUsers(count: number, departments: DepartmentPlan[]): UserPlan[] {
   const inactiveFrom = adminFrom - 5;
 
   const rows: UserPlan[] = [];
+  const usedShortnames = new Set<string>();
   for (let i = 0; i < count; i += 1) {
-    const shortname = `D${String(i + 1).padStart(3, "0")}`;
-    const name = `${SURNAMES[i % SURNAMES.length]} ${GIVEN_NAMES[Math.floor(i / SURNAMES.length) % GIVEN_NAMES.length]}`;
+    // A stride across the given names, not a slow walk: pairing the surname
+    // cycle with `7i` (coprime with the pool size) makes every one of the 200
+    // rows a distinct person instead of ten copies of the same name.
+    const given = GIVEN_NAMES[(i * 7 + Math.floor(i / SURNAMES.length)) % GIVEN_NAMES.length];
+    const name = `${SURNAMES[i % SURNAMES.length]} ${given}`;
+    const shortname = shortnameFor(name, usedShortnames);
     rows.push({
       shortname,
       name,
-      phone: `77${100_000 + i}`,
+      phone: phoneFor(i),
       // The reserved `.test` TLD: an ACL grant can never reach a real mailbox.
       email: i === 0 ? "" : `${shortname.toLowerCase()}@demo.test`,
       birthday: toIso(toDay("1980-01-01") + ((i * 37) % 3_650)),
@@ -687,7 +738,7 @@ function buildCanary(context: EventContext): EventPlan[] {
   ): EventPlan => ({
     key: `canary:${flavour}:${rows.length}`,
     flavour,
-    title: `Canary · ${flavour}`,
+    title: titleFor(flavour, 0, organizer.departmentName, 0),
     eventType: "",
     timeOption: "range",
     startAmPm: "",
@@ -710,19 +761,19 @@ function buildCanary(context: EventContext): EventPlan[] {
     const legal = typesAllowing(context, flavour);
     return legal.find((type) => type.name === preferred) ?? legal[0];
   };
-  const rangeType = typeFor("timed", "Demo Annual Leave");
-  const fullType = typeFor("full-day", "Demo Course");
-  const halfType = typeFor("half-day", "Demo Half-Day Pass");
-  const multiType = typeFor("multi-day", "Demo Field Work");
-  const overseasType = typeFor("overseas", "Demo Overseas Attachment");
-  const registrationType = typeFor("registration", "Demo Open Registration");
-  const seriesType = typeFor("recurring-other", "Demo Movement Order");
-  const clashType = typeFor("clash", "Demo In-Camp Duty");
+  const rangeType = typeFor("timed", "Annual Leave");
+  const fullType = typeFor("full-day", "Course");
+  const halfType = typeFor("half-day", "Half-Day Pass");
+  const multiType = typeFor("multi-day", "Field Camp");
+  const overseasType = typeFor("overseas", "Overseas Attachment");
+  const registrationType = typeFor("registration", "Registration");
+  const seriesType = typeFor("recurring-other", "Movement Order");
+  const clashType = typeFor("clash", "In-Camp Duty");
   const day = context.todayDay + 3;
 
   rows.push(
     at("timed", person(0), {
-      title: "Canary · timed range",
+      title: "Coordination Meeting",
       eventType: rangeType.name,
       start: `${toIso(day)} 09:00:00`,
       end: `${toIso(day)} 11:00:00`,
@@ -730,7 +781,7 @@ function buildCanary(context: EventContext): EventPlan[] {
       expect: "timed 09:00–11:00 on the organizer's department calendar",
     }),
     at("full-day", person(1), {
-      title: "Canary · full-day",
+      title: "Range Day",
       eventType: fullType.name,
       timeOption: "full",
       start: `${toIso(day + 1)} 00:00:00`,
@@ -738,7 +789,7 @@ function buildCanary(context: EventContext): EventPlan[] {
       expect: "all-day, one day, inclusive end date",
     }),
     at("half-day", person(2), {
-      title: "Canary · half-day AM",
+      title: "AM Sports",
       eventType: halfType.name,
       timeOption: "half",
       startAmPm: "AM",
@@ -748,7 +799,7 @@ function buildCanary(context: EventContext): EventPlan[] {
       expect: "half-day, morning half",
     }),
     at("multi-day", person(3), {
-      title: "Canary · multi-day out of camp",
+      title: "Field Camp",
       eventType: multiType.name,
       timeOption: "full",
       start: `${toIso(day + 3)} 00:00:00`,
@@ -758,7 +809,7 @@ function buildCanary(context: EventContext): EventPlan[] {
       expect: "four all-day days, out of camp",
     }),
     at("overseas", person(4), {
-      title: "Canary · overseas",
+      title: "Overseas Train 1",
       eventType: overseasType.name,
       timeOption: "full",
       start: `${toIso(day + 7)} 00:00:00`,
@@ -773,7 +824,7 @@ function buildCanary(context: EventContext): EventPlan[] {
       expect: "overseas flag on a KAH member — feeds the KAH breach badge",
     }),
     at("recurring-weekly", person(5), {
-      title: "Canary · weekly series",
+      title: "Weekly Commanders' Brief",
       eventType: seriesType.name,
       start: `${toIso(nextWeekday(day, [1, 3, 5]))} 14:00:00`,
       end: `${toIso(nextWeekday(day, [1, 3, 5]))} 15:00:00`,
@@ -781,7 +832,7 @@ function buildCanary(context: EventContext): EventPlan[] {
       expect: "a weekly series starting on a Mon/Wed/Fri",
     }),
     at("recurring-other", person(6), {
-      title: "Canary · monthly series",
+      title: "Monthly Maintenance",
       eventType: seriesType.name,
       start: `${toIso(day + 14)} 08:30:00`,
       end: `${toIso(day + 14)} 09:30:00`,
@@ -789,7 +840,7 @@ function buildCanary(context: EventContext): EventPlan[] {
       expect: "a monthly series of four occurrences",
     }),
     at("registration", person(7), {
-      title: "Canary · open registration",
+      title: "Family Day",
       eventType: registrationType.name,
       start: `${toIso(day + 15)} 10:00:00`,
       end: `${toIso(day + 15)} 12:00:00`,
@@ -802,7 +853,7 @@ function buildCanary(context: EventContext): EventPlan[] {
       expect: "registration on, cap 2, organizer-only lock forced on, no department tags",
     }),
     at("cross-department", person(10), {
-      title: "Canary · cross-department",
+      title: "Joint Range Coordination",
       eventType: rangeType.name,
       start: `${toIso(day + 16)} 13:00:00`,
       end: `${toIso(day + 16)} 14:00:00`,
@@ -813,16 +864,16 @@ function buildCanary(context: EventContext): EventPlan[] {
       expect: "one logical event, a copy on each tagged department's calendar",
     }),
     at("clash", person(11), {
-      title: "Canary · clash A",
+      title: "Ops Sync",
       eventType: clashType.name,
       start: `${toIso(context.todayDay + 1)} 10:00:00`,
       end: `${toIso(context.todayDay + 1)} 12:00:00`,
       inviteeShortnames: inviteesFor(context, person(11), 1),
-      expect: "overlaps Canary · clash B for the same people",
+      expect: "overlaps the second clash event for the same people",
     }),
     at("clash", person(11), {
       key: "canary:clash:second",
-      title: "Canary · clash B",
+      title: "Range Coord",
       eventType: clashType.name,
       start: `${toIso(context.todayDay + 1)} 11:00:00`,
       end: `${toIso(context.todayDay + 1)} 13:00:00`,
@@ -830,7 +881,7 @@ function buildCanary(context: EventContext): EventPlan[] {
       expect: "the second half of the deliberate clash",
     }),
     at("pinned", person(12), {
-      title: "Canary · pinned globally",
+      title: "KAH Muster",
       eventType: rangeType.name,
       start: `${toIso(context.todayDay + 2)} 16:00:00`,
       end: `${toIso(context.todayDay + 2)} 17:00:00`,
@@ -859,7 +910,7 @@ function buildBulk(
       const row: EventPlan = {
         key: `${flavour}:${String(i).padStart(4, "0")}`,
         flavour,
-        title: `${flavourLabel(flavour)} · ${organizer.shortname}`,
+        title: titleFor(flavour, i, organizer.departmentName, deptIndexOf(context, organizer.departmentName)),
         eventType: type.name,
         timeOption: "range",
         startAmPm: "",
@@ -974,7 +1025,9 @@ function buildBulk(
         const day = context.todayDay + 1 + (group % 12);
         const startHour = 9 + slot * 2;
         row.organizer = pair.shortname;
-        row.title = `Clash ${group + 1} · slot ${slot + 1}`;
+        // The clash pool is exactly four titles, so the row's own title from
+        // {@link titleFor} already is the `slot`th one — four overlapping events
+        // with four different names, which is what makes the clash look real.
         row.start = `${toIso(day)} ${pad(startHour)}:00:00`;
         row.end = `${toIso(day)} ${pad(Math.min(startHour + 3, 21))}:00:00`;
         row.inviteeShortnames = [pair.shortname, pairTwo.shortname];
@@ -1002,21 +1055,158 @@ function buildBulk(
   return rows;
 }
 
-function flavourLabel(flavour: Flavour): string {
-  const words: Record<Flavour, string> = {
-    timed: "Range",
-    "full-day": "Full day",
-    "half-day": "Half day",
-    "multi-day": "Multi-day",
-    overseas: "Overseas",
-    "recurring-weekly": "Weekly series",
-    "recurring-other": "Series",
-    registration: "Registration",
-    "cross-department": "Cross-dept",
-    clash: "Clash",
-    pinned: "Pinned",
-  };
-  return words[flavour];
+/**
+ * Event titles, per flavour.
+ *
+ * {@link titleFor} picks one from the row's own position rather than from the
+ * PRNG, and that is load-bearing rather than stylistic: a draw here would move
+ * every date, participant and cap that comes after it in the seeded stream, and
+ * the events a previous run already wrote would no longer line up with their
+ * manifest keys. `{d}` is the organizer's department, which is what stops three
+ * hundred range events reading as one repeated string; `{n}` numbers an exercise
+ * series the way a real one is numbered.
+ */
+const TITLE_POOLS: Record<Flavour, string[]> = {
+  timed: [
+    "{d} Weekly Brief",
+    "{d} Commanders' Brief",
+    "{d} Coordination Meeting",
+    "{d} Planning Session",
+    "{d} After Action Review",
+    "{d} Safety Brief",
+    "Range Coordination",
+    "Convoy Brief",
+    "Security Duty Handover",
+    "Medical Board Review",
+    "SA60 Test",
+    "IPPT Training",
+    "Manning Returns",
+    "Duty Handover",
+    "Exercise Planning",
+    "Risk Assessment Board",
+  ],
+  "full-day": [
+    "Range Day",
+    "Annual IPPT Test",
+    "Field Camp Day",
+    "Community Engagement",
+    "Blood Drive",
+    "Open House Prep",
+    "Safety Course",
+    "Drivers' Course",
+    "Marksmanship Day",
+    "{d} Service Day",
+  ],
+  "half-day": [
+    "AM Sports",
+    "PM Admin Block",
+    "Cohesion Activity",
+    "Physical Training",
+    "Equipment Servicing",
+    "{d} Half-Day Train",
+  ],
+  "multi-day": [
+    "Ex LION SHIELD {n}",
+    "Ex SINGA LION {n}",
+    "Ex BUKIT PERANG {n}",
+    "Field Camp",
+    "Battalion Train",
+    "Company Battle Camp",
+    "Recce Train",
+    "Live Fire Exercise",
+    "Support Base Move",
+    "{d} Field Camp",
+  ],
+  overseas: [
+    "Ex KERIS SHIELD {n}",
+    "Overseas Train {n}",
+    "Attachment Australia",
+    "Attachment Brunei",
+    "Attachment India",
+    "Attachment Thailand",
+    "Overseas Course",
+    "Regional Staff Attach",
+  ],
+  "recurring-weekly": [
+    "Monday Parade",
+    "Weekly Commanders' Brief",
+    "Wednesday PT",
+    "Weekly Returns Meeting",
+    "Friday Safety Brief",
+    "{d} Weekly Stand-Up",
+  ],
+  "recurring-other": [
+    "Monthly Maintenance",
+    "Quarterly KAH Review",
+    "Monthly Muster",
+    "Quarterly Safety Board",
+    "Annual Inventory",
+    "Monthly Signals Check",
+  ],
+  registration: [
+    "Family Day",
+    "Bowling @ City Bowl",
+    "Movie Night",
+    "Cohesion @ East Coast",
+    "Kayaking @ Marina",
+    "Hiking @ MacRitchie",
+    "Kopitiam Meetup",
+    "Football @ Bedok",
+  ],
+  "cross-department": [
+    "Joint Range Coordination",
+    "Combined Arms Sync",
+    "Joint Logistics Board",
+    "Joint Comms Plan",
+    "Joint Medical Support",
+    "{d} Inter-Branch Sync",
+  ],
+  clash: ["Ops Sync", "Range Coord", "Manning Board", "Safety Inspection"],
+  pinned: [
+    "Ex LION SHIELD Prep",
+    "NDP Rehearsal",
+    "Division Command Change",
+    "Annual Inspection",
+    "National Day Observance",
+    "Farewell Parade",
+    "Passing Out Parade",
+    "Joint Training Committee",
+    "Open House Dry Run",
+    "Safety Week Launch",
+    // The canary pins this one, so it sits past the ten bulk pins — the header
+    // ticker would otherwise show the same title twice.
+    "KAH Muster",
+    "Formation Standards Check",
+  ],
+};
+
+/**
+ * The title for the `index`th event of a flavour, given its organizer's
+ * department. Pure arithmetic on the row's position — see {@link TITLE_POOLS}.
+ */
+export function titleFor(
+  flavour: Flavour,
+  index: number,
+  department: string,
+  deptIndex: number,
+): string {
+  const pool = TITLE_POOLS[flavour];
+  // Two flavours are curated lists rather than a rotating pool. A clash group
+  // is four overlapping events for the same two people, so its titles have to
+  // stay one-to-one with the slots — offsetting by department would let two of
+  // them collide and the Double Booking page would read as a bug. The pins are
+  // the ten rows the header ticker rotates, so they walk the pool instead.
+  const curated = flavour === "clash" || flavour === "pinned";
+  const offset = curated ? 0 : deptIndex;
+  const template = pool[(index + offset) % pool.length];
+  const edition = 1 + (Math.floor(index / pool.length) % 4);
+  return template.replace("{d}", department).replace("{n}", String(edition));
+}
+
+/** Where a department sits in the plan, for {@link titleFor}'s offset. */
+function deptIndexOf(context: EventContext, name: string): number {
+  const index = context.departments.findIndex((department) => department.name === name);
+  return index < 0 ? 0 : index;
 }
 
 // ---------------------------------------------------------------------------
@@ -1053,7 +1243,7 @@ export function buildPlan(options: PlanOptions): DemoPlan {
       members.add(eligible[(i * 3 + m * 2) % eligible.length].shortname);
     }
     kahGroups.push({
-      name: `Demo KAH ${String.fromCharCode(65 + i)}`,
+      name: KAH_GROUP_NAMES[i % KAH_GROUP_NAMES.length],
       minPercentage: [100, 90, 75][i % 3],
       memberShortnames: [...members],
     });
@@ -1162,6 +1352,48 @@ export function validatePlan(plan: DemoPlan): string[] {
     types.set(type.name, type);
   }
 
+  // The naming gate. This dataset is meant to read as an organisation rather
+  // than as a fixture, so the strings that gave it away are refused here instead
+  // of eyeballed: a department name over five characters, the ` · ` the
+  // generator once joined names with, and the `Demo` / `Canary` / `D042`
+  // vocabulary it was built from. Emails are deliberately **not** scanned —
+  // `@demo.test` is the reserved TLD that keeps a calendar grant from ever
+  // reaching a real mailbox, and it is the one remaining tell by design.
+  const TRACE = /demo|canary|\bslot\b|D\d{3}/i;
+  const checkName = (label: string, value: string, maxLength = 0): void => {
+    if (value.includes("·")) {
+      fail(label, `"${value}" joins its words with the generator's separator`);
+    }
+    const trace = TRACE.exec(value);
+    if (trace) {
+      fail(label, `"${value}" still says "${trace[0]}"`);
+    }
+    if (maxLength > 0 && value.length > maxLength) {
+      fail(label, `"${value}" is ${value.length} characters; departments are ${maxLength} at most`);
+    }
+  };
+  for (const department of plan.departments) {
+    checkName(department.name, department.name, 5);
+  }
+  for (const group of plan.eventTypeGroups) {
+    checkName(group.name, group.name);
+  }
+  for (const group of plan.kahGroups) {
+    checkName(group.name, group.name);
+  }
+  const typeShortnames = new Set<string>();
+  for (const type of plan.eventTypes) {
+    checkName(type.name, type.name);
+    checkName(type.name, type.shortname);
+    if (typeShortnames.has(type.shortname)) {
+      fail(type.name, `duplicate type shortname ${type.shortname}`);
+    }
+    typeShortnames.add(type.shortname);
+  }
+  for (const user of plan.users) {
+    checkName(user.shortname, user.shortname);
+  }
+
   const keys = new Set<string>();
   for (const event of plan.events) {
     const key = event.key;
@@ -1169,6 +1401,11 @@ export function validatePlan(plan: DemoPlan): string[] {
       fail(key, "duplicate event key — --resume would skip two rows as one");
     }
     keys.add(key);
+
+    if (event.title.trim() === "") {
+      fail(key, "an event carries no title");
+    }
+    checkName(key, event.title);
 
     const type = types.get(event.eventType);
     if (!type) {

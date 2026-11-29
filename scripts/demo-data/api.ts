@@ -1,12 +1,14 @@
 /**
- * Transport for the demo-data seeder: **reads, creates, and one narrow flag**.
+ * Transport for the demo-data scripts: reads, creates, and the narrow updates
+ * an admin screen already makes.
  *
- * There is no delete method, and that is deliberate and load-bearing. This run
- * is create-only — the dataset is meant to stay, and the surface has no
- * delete-user path at all — so the tool that writes it must not be the tool that
- * could undo it. Anything that could remove a row is left out of the vocabulary
- * entirely rather than "just in case". The only non-create write is the event
- * type group's `collapsible` flag, which the settings page toggles the same way.
+ * There is no delete method, and that is deliberate and load-bearing. The
+ * dataset is meant to stay, the surface has no delete-user path at all, and the
+ * tool that writes it must not be the tool that could undo it. Anything that
+ * could remove a row is left out of the vocabulary entirely rather than "just in
+ * case". The writes that are not creates are the ones the settings pages make
+ * anyway: the event type group's `collapsible` flag, and the PUT that renames a
+ * department, a roster row, an event type, a KAH group or an event.
  *
  * Two things a unit-test harness can ignore are handled here:
  *
@@ -234,9 +236,9 @@ export class DemoApi {
   }
 
   /**
-   * The one narrow write the surface offers that is neither a create nor a read:
-   * `PATCH /event-type-groups/{id}` sets `collapsible`, and the settings UI
-   * toggles it exactly this way.
+   * The two narrow writes the surface offers that are not creates:
+   * `PATCH /event-type-groups/{id}` sets `collapsible`, and `PUT` replaces a
+   * row — the settings page's own save, with every field it renders.
    */
   async patch<T = Record<string, unknown>>(
     path: string,
@@ -248,6 +250,21 @@ export class DemoApi {
   }
 
   /**
+   * `PUT` — a rename, or a re-save. The surface has no partial update for these
+   * rows because the UI has no partial form for them: an omitted field is a
+   * cleared field, so a caller that renames a user has to echo the rest of the
+   * row back. `relabel.ts` reads the live row first for exactly that reason.
+   */
+  async put<T = Record<string, unknown>>(
+    path: string,
+    body: unknown,
+    cookie?: string,
+  ): Promise<T> {
+    const session = cookie ?? (await this.admin());
+    return this.request<T>("PUT", path, { body, cookie: session });
+  }
+
+  /**
    * One call, unwrapped, with retries for transient failure only.
    *
    * The `x-cloudy2-api` header is added by the harness — a write without it is
@@ -255,7 +272,7 @@ export class DemoApi {
    * on rather than retrying into a timeout.
    */
   private async request<T>(
-    method: "GET" | "POST" | "PATCH",
+    method: "GET" | "POST" | "PATCH" | "PUT",
     path: string,
     options: CallOptions,
   ): Promise<T> {
