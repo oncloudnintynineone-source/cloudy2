@@ -3751,6 +3751,25 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
    a fixed point: the first table mapped `Range · D016` to `Range Recce`, which still began the way a
    fixture does, and the next pass renamed it again. Two copies titled `(no title)` tag nobody, and the
    write path requires a participant, so they stay as they are and the pass says so. No schema change.
+ - 1.450 **Manage views merged onto the view lists — the modal is gone**: the gear beside the tab strip
+   and its dialog (`EditViewsModal` + `EditViewsModalBody`, deleted rather than parked) are replaced by
+   the affordances living **on the lists themselves**. Each desktop strip tab carries a hover/focus-revealed
+   **drag handle** + **⋮ menu** (Share/Edit/Delete) as siblings of the tab button inside a
+   `role="presentation"` wrapper (`.c2-view-tab` / `.c2-tab-affordance`, opacity-only reveal so nothing
+   reflows; always visible on `pointer: coarse`), and the trailing chevron — the mobile pill's view button
+   and the compact navigator trigger — all open the **same view-list popover** (`ViewListPopover`):
+   sortable 44px rows, load spinner / active tick + accent bar, per-row ⋮, Add-view row at the bottom.
+   One engine behind both lists: `ViewActions.tsx` owns the single `useReorderRows` instance (drag-only,
+   persists `reorderDashboardViews`) + the Edit/Share/Delete state and rules, `ViewActionDialogs.tsx`
+   re-hosts the three dialogs verbatim (name + type grid + Edit filters… + Share view…, delete confirm),
+   and the popover closes itself before a ⋮ dialog opens. Reorder stays drag-only; the keyboard path is
+   the shared `DragHandle` + dnd-kit KeyboardSensor. Deviation from the plan: the dialogs are **static**
+   imports, so `preloadEditViewsBody`/`warmEditViewsChunk` are deleted and `@dnd-kit/react` now rides the
+   dashboard chunk — every stored-view account renders the affordances, so splitting it off would only
+   add a fetch to a path everyone takes. An account with **no** stored views keeps zero management
+   affordances (the synthetic default tab has nothing to manage). One Mantine v9 gotcha worth remembering:
+   a **controlled** `Popover` gets no toggle `onClick` on its `Popover.Target` (only uncontrolled ones
+   do), so `ViewListPopover` clones its target with a merged handler. No schema change.
 
 ## 1.4 Open items & next steps
 

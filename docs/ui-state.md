@@ -298,7 +298,7 @@ in the pages/layout, and the writer hooks.
 | `src/components/AppShellShell.tsx` | `useRememberedPage`, sidebar toggle persist |
 | `src/components/UserMenu.tsx` | Sign-out → `clearUiState` |
 | `src/lib/ui/uiState.ts` / `uiStateClient.ts` | Cookie model/codec + client writers |
-| `src/app/(protected)/dashboard/DashboardView.tsx` | Tab strip (+ Add-view button / Manage-views gear), `usePersistDashboardNav`, `switchTab` |
+| `src/app/(protected)/dashboard/DashboardView.tsx` | View chrome (strip + Add-view button + view-list popover), `usePersistDashboardNav`, `switchTab` |
 
 Related docs:
 

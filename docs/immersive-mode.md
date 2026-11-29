@@ -60,11 +60,12 @@ The CSS half is the `app-shell-immersive` class on the AppShell root
 - **Not persisted** in `cloudy2.ui` — it is a transient focus mode; refresh /
   navigation always starts with the chrome up.
 - **Dashboard chrome stays up**: only the shell chrome (header / bottom nav / desktop
-  sidebar / banner) is hidden — the calendar's own view tabs, "All views" jump list,
-  Add-view button and Manage-views gear remain visible so view switching and
+  sidebar / banner) is hidden — the calendar's own view tabs (with their drag-handle /
+  ⋮ affordances), "All views" popover and
+  Add-view button remain visible so view switching and
   management still work in fullscreen. (At `lg`+ — below `lg` the tab row is
   already dropped to save space, and the floating pill's view-menu button
-  carries the same list + Add-/Manage-views and stays up too. Below `lg` the
+  carries the same list + Add-view and stays up too. Below `lg` the
   view-name strip stays pinned at the top and the date controls ride the
   floating pill + the right FAB row above it — lifted by the
   immersive offset over the (hidden) bottom nav.)

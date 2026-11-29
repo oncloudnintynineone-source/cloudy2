@@ -58,40 +58,58 @@ interface SortableRowProps {
   /** Accessible name for the drag handle (usually the row label). */
   name: string;
   enabled: boolean;
+  /** Optional handle size for denser rows (defaults to `ROW_ACTION_SIZE`). */
+  handleSize?: number;
+  /** Optional handle icon size (defaults to `ROW_ACTION_ICON_SIZE`). */
+  handleIconSize?: number;
   children: (parts: SortableRowRender) => ReactNode;
 }
 
-export function SortableRow({ id, index, name, enabled, children }: SortableRowProps) {
+export function SortableRow({
+  id,
+  index,
+  name,
+  enabled,
+  handleSize,
+  handleIconSize,
+  children,
+}: SortableRowProps) {
   const { ref, handleRef, isDragging } = useSortable({
     id,
     index,
     disabled: !enabled,
   });
-  const handle = enabled ? <DragHandle handleRef={handleRef} name={name} /> : null;
+  const handle = enabled ? (
+    <DragHandle handleRef={handleRef} name={name} size={handleSize} iconSize={handleIconSize} />
+  ) : null;
   return <>{children({ ref, handle, isDragging })}</>;
 }
 
 interface DragHandleProps {
   handleRef: (element: Element | null) => void;
   name: string;
+  /** Handle box size; defaults to the shared `ROW_ACTION_SIZE`. */
+  size?: number;
+  /** Icon size; defaults to the shared `ROW_ACTION_ICON_SIZE`. */
+  iconSize?: number;
 }
 
 /** The grip. `touch-action: none` lets the pointer sensor start a drag on
  *  touch instead of scrolling; click propagation is stopped so a handle tap
  *  never triggers the row's own open/edit handler. */
-export function DragHandle({ handleRef, name }: DragHandleProps) {
+export function DragHandle({ handleRef, name, size, iconSize }: DragHandleProps) {
   return (
     <Tooltip label="Drag to reorder" position="top">
       <ActionIcon
         ref={handleRef}
         variant="subtle"
         color="gray"
-        size={ROW_ACTION_SIZE}
+        size={size ?? ROW_ACTION_SIZE}
         aria-label={`Drag ${name} to reorder`}
         onClick={(event) => event.stopPropagation()}
         style={{ cursor: "grab", touchAction: "none" }}
       >
-        <IconGripVertical size={ROW_ACTION_ICON_SIZE} />
+        <IconGripVertical size={iconSize ?? ROW_ACTION_ICON_SIZE} />
       </ActionIcon>
     </Tooltip>
   );

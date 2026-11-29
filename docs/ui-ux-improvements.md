@@ -93,7 +93,8 @@ The mobile floating control pill (`DashboardView.tsx:4447-4512`) carries search 
 view-menu · fullscreen; the compact-desktop navigator cluster (`:4391-4417`) carries view ·
 period label · `‹ ›` · filter · date. There is no overflow menu in the dashboard chrome any more —
 the only `IconDotsVertical` left in the folder is the per-row menu inside the Manage-views dialog
-(`src/app/(protected)/dashboard/EditViewsModalBody.tsx:340`).
+(`src/app/(protected)/dashboard/EditViewsModalBody.tsx:340` — file since deleted; the dialog's
+affordances merged onto the view lists, where the ⋮ menu now lives per tab and per popover row).
 
 **Impact.** "Back to now" — the single most common gesture in every calendar product — costs a
 modal round trip, or one chevron tap per period. From a forward-scrolled month it is the difference
@@ -882,7 +883,8 @@ server-read week start refreshes on its next mount). §1.10.1.
 
 **Evidence.** The house rule is the shared action pill for actionable feedback
 (`docs/action-pill.md`, `src/components/ActionPill.tsx`), yet `EditViewsModalBody.tsx:199` and
-`:234`, `EventDetailBody.tsx:229`, and `EventForm.tsx:1042` call `notifications.show` directly.
+`:234` (file since deleted with the Manage-views modal), `EventDetailBody.tsx:229`, and
+`EventForm.tsx:1042` call `notifications.show` directly.
 
 **Impact.** Two visual languages for the same moment; outcomes that _could_ offer a follow-up action
 (open the saved event, retry) don't, because they were rendered as inert toasts.

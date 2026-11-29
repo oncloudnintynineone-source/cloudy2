@@ -170,7 +170,7 @@ event-history shrink scale). `useModalSize` covers non-zoom dialogs.
 
 ### 1.6.2 LazyModal for dialogs
 
-The date picker, filter, pinned events, event search, manage views, share import, department
+The date picker, filter, pinned events, event search, share import, department
 detail, event history (zoom only) and event detail (zoom only) use the shared transition
 plumbing. `LazyModal` is used where the chrome was already a static `MotionModal` +
 `CrossfadeSwap` pair. `EventDetail`, `EventForm`, `FilterModal` and `UserSelectModal` remain

@@ -77,18 +77,21 @@ them with the tabs above the grid:
   arrow buttons at the grid's edges (they appear when a grid is wider than the
   screen, e.g. a zoomed-in Month view).
 - **Add a view**: tap the **+** at the end of the tab strip, or the **Add view**
-  button at the top of the Manage views dialog. Pick the view type from the
+  row at the bottom of the view list (the chevron at the right end of the strip).
+  Pick the view type from the
   **thumbnail grid** (each option shows a small preview of its layout), then name it.
   On a phone the tab strip is a single **four-squares view button** in the top
   row — tap it, then choose **Add view**.
-- **Manage views**: use the **gear** beside the tab strip (tooltip "Manage
-  views"). Your views appear as a **list**; the active one is marked with an
-  amber bar. Each row is one line: **↑/↓** on the left reorder, and a **⋮ menu**
-  on the right holds **Share**, **Edit** (name, type — the type chooser shows
-  the same preview grid — and an **Edit filters…** button that switches to the
-  view and opens its filter dialog) and **Delete**. On a phone the gear lives
-  inside the four-squares view button as **Manage views**.
-- **Share a view**: choose **Share** from a Manage-views row's ⋮ menu (or
+- **Manage views**: the controls sit right on the tabs. Hover a tab and it
+  reveals a **drag handle** on its left and a **⋮ menu** on its right — drag to
+  reorder, or open the menu for **Share**, **Edit** (name, type — the type
+  chooser shows the same preview grid — and an **Edit filters…** button that
+  switches to the view and opens its filter dialog) and **Delete**. On a touch
+  screen the handles are always visible. The same controls appear in the
+  **view list** — the chevron at the right end of the strip, or the
+  four-squares button on a phone: one row per view, drag to reorder, ⋮ for the
+  actions, the active row marked with an amber bar.
+- **Share a view**: choose **Share** from a tab's or a view-list row's ⋮ menu (or
   **Share view…** in the Edit-view dialog) and copy the link. Anyone signed in
   can open it,
   review the view name/type/filters, and **Add view** — they get an independent

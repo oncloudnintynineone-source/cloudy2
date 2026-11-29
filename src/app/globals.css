@@ -1204,6 +1204,29 @@ html.c2-low-end::view-transition-group(*) {
   flex: 0 0 auto;
 }
 
+/* View-tab management affordances (docs/dashboard-views.md §1.1): since the
+   Manage-views modal merged into the strip, each desktop tab carries a drag
+   handle (left) and a ⋮ menu (right) beside the tab button. They reveal on
+   hover/focus of the strip item so the resting strip stays as quiet as the old
+   tab row, and stay visible on touch devices, where hover never happens.
+   Opacity-only: the affordances always reserve their width, so revealing never
+   shifts the strip. */
+.c2-view-tab .c2-tab-affordance {
+  opacity: 0;
+  transition: opacity var(--c2-dur-micro) var(--c2-ease-out);
+}
+
+.c2-view-tab:hover .c2-tab-affordance,
+.c2-view-tab:focus-within .c2-tab-affordance {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .c2-view-tab .c2-tab-affordance {
+    opacity: 1;
+  }
+}
+
 /* View-type thumbnail cards (docs/dashboard-views.md): the "Add view" picker
    grid and the Manage views modal's saved-view grid share one wireframe card.
    The thumbnail is a fixed 3:2 SVG canvas; the wireframe tints from the card's

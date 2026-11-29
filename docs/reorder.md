@@ -95,7 +95,7 @@ sequenceDiagram
 
 | Surface | Items | Drag path |
 | ------- | ----- | --------- |
-| Manage views modal (`EditViewsModal`) | dashboard tabs | `moveToIndex` → `reorderDashboardViews(orderedIds)` |
+| Dashboard view lists (`ViewTabStrip` strip + `ViewListPopover`) | dashboard tabs | `moveToIndex` → `reorderDashboardViews(orderedIds)` |
 | Event type groups (`EventTypeGroupsModal`) | groups | `moveToIndex` → `reorderEventTypeGroups` |
 | Quick links (`QuickLinkTable`) | links | `moveToIndex` → `reorderQuickLinks` |
 | Title recipe (`TitleRecipeBuilder`) | recipe segments | `moveToIndex`, **local only** (order saved in the recipe JSON on Save) |

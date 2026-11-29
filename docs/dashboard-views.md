@@ -83,34 +83,34 @@ string maps to the first tab of that kind.
   - the strip's **`+` button at the end of the scrolling tab strip** (the
     strip's last item, shown for accounts that own stored views; tooltip "Add
     view"). Because it scrolls with the strip it can sit off-screen on a long
-    strip. Desktop (`lg`+) only — below `lg` the mobile view menu carries it;
-  - the **Manage-views modal**'s compact **Add view** button at the top, so
-    creation is reachable from the always-pinned gear too (and, on mobile, from
-    the view menu's **Add view** entry).
+    strip. Desktop (`lg`+) only — below `lg` the view popover carries it;
+  - the **Add view row at the bottom of the view-list popover** (see the
+    view-management bullet), so creation is reachable at every screen size
+    without scrolling the strip.
     Creating appends the tab and navigates to it; the new id is unknown to the
     held tab list (the request key `viewId|months` is definition-blind), so the
     switch forces a server re-read and the tab appears without a Force refresh.
-- **Manage views** (a settings **gear** to the RIGHT of the strip, outside the
-  horizontal scroll area — so the scroll set ends before it; tooltip "Manage
-  views"; desktop `lg`+ only, on mobile it is the view menu's **Manage views**
-  entry) opens a **centered modal** (`EditViewsModal.tsx`, sharing the app's
-  **touch-friendly manage-row recipe** — see `src/components/reorderUpDown.tsx`)
-  listing the created tabs as a **vertical list**. Each row shows the view's
-  **kind icon + name**, with a dimmed **kind label** underneath **only when
-  the name is custom** (a default-named tab already reads as its kind, so the
-  label would just repeat the name). The active tab is marked with a thin
-  **accent left border** on the row (quiet — no badge). Every row is a **single
-  line at all widths**: the **reorder** controls lead on the left, the kind
-  icon + name fill the middle (truncating), and the **⋮ menu** is right-aligned
-  on the row's right edge.
-  - **Reorder** (left): the shared `useReorderRows` control follows the locked
-    `reorderDrag` mode (**drag only**), so each row leads with its drag handle;
-    dropping commits `reorderDashboardViews` (one batched
-    `UPDATE … FROM (VALUES …)` for the whole strip) — see [`reorder.md`](reorder.md);
-  - **⋮ menu** (right, a subtle `IconDotsVertical` `ActionIcon` on the row's
-    right edge) opens a small dropdown headed by the row's name (truncated)
-    holding the row's three actions — **Share**, **Edit** and **Delete** —
-    replacing the previously inline share/edit/delete icons:
+- **View management lives on the view list itself.** The old centered
+  **Manage-views modal** (`EditViewsModal`) is **gone** — deleted rather than
+  parked — and its affordances sit directly on the two view lists: the desktop
+  tab strip and the **view-list popover** (below), which share one engine
+  (`ViewActions.tsx`: the `useReorderRows` instance, the Edit/Share/Delete
+  dialogs, and the `useViewActions` context both lists read).
+  - **On the desktop strip** each tab is wrapped in a `role="presentation"`
+    span (`.c2-view-tab`) carrying the affordances as **siblings of the tab
+    button** (the tab is a `<button>`, so nothing interactive may nest in it):
+    a **drag handle** on the left and the **⋮ menu** on the right, both in
+    `.c2-tab-affordance` spans. They **reveal on hover/focus** of the item
+    (`opacity`, so the strip never reflows as they appear) and are **always
+    visible on coarse pointers**, where hover never happens. The handle is the
+    shared `useReorderRows` control in the locked `reorderDrag` mode (**drag
+    only**); dropping commits `reorderDashboardViews` (one batched
+    `UPDATE … FROM (VALUES …)` for the whole strip) — see
+    [`reorder.md`](reorder.md) — and the non-mouse path is dnd-kit's
+    `KeyboardSensor` on the handle.
+  - **The ⋮ menu** (a subtle `IconDotsVertical` `ActionIcon`, aria-label
+    "Options for <name>") opens a small dropdown headed by the tab's name
+    (truncated) holding its three actions — **Share**, **Edit** and **Delete**:
     - **Share** opens the per-view **Share** dialog (generate + copy the
       `/share/<token>` link — see §1.10);
     - **Edit** opens a single **Edit view** dialog with the name and the
@@ -131,15 +131,15 @@ string maps to the first tab of that kind.
       choosing a type is the same decision in both places (the row being
       edited's own kind is shown dimmed with "(current)"). The edit is applied
       **optimistically**: the action returns the updated tab and `applyViewTab`
-      patches the held snapshot, so the strip and this list repaint in the same
-      frame, then the usual re-read reconciles against the server;
+      patches the held snapshot, so the strip repaints in the same frame, then
+      the usual re-read reconciles against the server;
     - **Delete** (red; **disabled for the last tab** — it can't be deleted)
       deletes behind a nested `size="sm"` confirm; deleting the active tab
       navigates to the first remaining and forces a re-read, so the deleted row
       can't linger behind a data-equivalent local swap.
       The Edit dialog also carries the per-view
       **Filters** entry point: an **Edit
-      filters…** button closes the modal, switches to that view and opens its filter
+      filters…** button closes the dialog, switches to that view and opens its filter
       dialog (the dashboard's one per-view filter UI — see §1.2). Filters resolve
       server-side per tab, so the dialog opens once the target tab is the active view
       (the tab's own read resolves it). The old **pin/unpin** affordance
@@ -147,27 +147,35 @@ string maps to the first tab of that kind.
       are **content-sized** — each shrink-wraps its label (so the active underline
       hugs the text), they never stretch to fill the row, and a long set overflows
       into natural horizontal scrolling.
-- **All-views jump list** (a chevron button between the Add-view button and the
-  Manage-views gear, only when the account has more than one tab): for users with many tabs
-  the overflowed strip is a long horizontal scroll to reach a specific view, so
-  the chevron opens a `Menu` popover listing **every** tab in strip order —
-  kind icon + name, the active tab ticked — for a one-tap `switchTab` without
-  scrolling the strip.
+- **View-list popover** (the chevron at the RIGHT end of the strip row, only
+  when the account has more than one tab; also what the mobile pill's view
+  button and the compact tier's view trigger open): the manageable twin of the
+  strip for reaching a specific view without scrolling — a `Popover` listing
+  **every** tab in strip order as **44px rows**: drag handle + kind icon + name
+  (dimmed **kind label** underneath **only when the name is custom**), the
+  row's per-view load state + active tick, the quiet **accent left border** on
+  the active row, and the same **⋮ menu** on the right; a divider then the
+  **Add view** row. Tapping a row body switches (`switchTab`) and closes the
+  popover; a ⋮ action closes it first so its dialog is never stacked on a
+  popover that would close on its first outside click. Rows reorder by drag
+  exactly like the strip (same `useReorderRows` instance — the two lists are
+  always in step). Accounts without stored views see the plain switch list —
+  same rows, no affordances.
 - **Mobile view menu (below `lg`).** The whole tab strip row — tabs, the `+`
-  Add-view button, the All-views chevron and the Manage-views gear — is dropped
+  Add-view button and the All-views chevron — is dropped
   below `lg` to save a full row of sticky chrome. In its place the **floating
   control pill carries one compact 36px circular view-menu button** beside the
   filter and date buttons, so the control set is unchanged. It is a generic
   four-squares `IconLayoutGrid` deliberately distinct from the FAB cluster's
   step chevrons, the filter funnel and the calendar-date icon (the active
   view's kind icon would clash with the adjacent date-picker calendar).
-  Tapping it opens a `Menu` whose dropdown is exactly the desktop All-views
-  list (every tab, kind icon + name, active row ticked — and each row mirrors
-  the desktop tab's per-view load state: fresh solid, loading shows a
-  small amber spinner beside the tick; `DashboardViewMenuItem`,
-  [loading-transitions.md](loading-transitions.md) §1.13.2) followed by a
-  divider and **Add view** / **Manage views** entries (the latter two only for
-  accounts that own stored views). It is icon-only: the active view's name
+  Tapping it opens the same **view-list popover** the desktop chevron uses —
+  every tab as a row (kind icon + name, active row ticked, per-view load
+  state: fresh solid, loading shows a small amber spinner beside the tick,
+  [loading-transitions.md](loading-transitions.md) §1.13.2), the drag handle +
+  **⋮ menu** affordances (always visible on touch — coarse pointer), and the
+  **Add view** row (both only for accounts that own stored views). It is
+  icon-only: the active view's name
   rides the button's accessible name (`Calendar view: <name>`) and its
   tooltip, the period label stays the pill's static read-out — the name
   itself is shown on its own line (see below). The dropdown opens **upward**
@@ -183,8 +191,8 @@ string maps to the first tab of that kind.
   groups**, not a flat run of pills.
   - **Navigator slab** (`.c2-compact-cluster`, a **squircle** hairline surface —
     40px tall, 12px radius, not a pill): the active view's kind icon + name +
-    chevron at the left (opening the same `DashboardViewMenuItem` dropdown — tab
-    list, then Add-view / Manage-views; it carries the active tab's load state,
+    chevron at the left (opening the same **view-list popover** — sortable tab
+    rows with the ⋮ menu, then Add view; it carries the active tab's load state,
     the amber spinner, so §1.13.2 stays
     visible without the strip; a passive `Text` name instead when the account has
     one tab and cannot manage views), then a divider, the period label with the
@@ -1457,7 +1465,7 @@ leisure. The `dualSplit` cookie key was dropped with cookie v3.7
 ## 1.10 Sharing views
 
 A view can be shared as a **self-contained hyperlink** — no `dashboard_view_shares`
-table exists. Manage views exposes **Share** in each row's **⋮ menu** (and the
+table exists. The view lists expose **Share** in each row's **⋮ menu** (and the
 Edit-view dialog has a **Share view…** button for the saved definition). The link is
 `<origin>/share/<token>`; opening it verifies the token, sends a signed-out
 visitor through login (returning straight to the share dialog) and sends a
@@ -1517,12 +1525,15 @@ t: eventTypeNames, b: sharerName }`. The owner's effective filters are
 | `src/app/(protected)/dashboard/ShareViewDialog.tsx`   | Sharer dialog: generate/copy the `/share/<token>` link                                                                                                                                                            |
 | `src/app/(protected)/dashboard/ShareImportDialog.tsx` | Recipient preview + Add-view dialog                                                                                                                                                                               |
 | `src/lib/userPrefs/queries.ts` + `actions.ts`         | `user_preferences` row: parade filters (incl. `saveParadeFilters`)                                                                                                                                                |
-| `src/app/(protected)/dashboard/DashboardView.tsx`     | Tab strip (+ trailing Add-view button, right-side Manage-views gear and All-views jump popover), optimistic tab switch + period rules + tab-URL prefetch, filter state, schedule zoom + month zoom state & widths |
+| `src/app/(protected)/dashboard/DashboardView.tsx`     | Chrome shell: optimistic tab switch + period rules + tab-URL prefetch, filter state, schedule zoom + month zoom state & widths; mounts `ViewActionsProvider` + the pill/compact view triggers |
 | `src/app/(protected)/dashboard/DashboardScreen.tsx`   | Snapshot/warm-cache/preload owner; resolves the displayed context from `previewView ?? ?view=` so warm tab switches paint without waiting on the RSC                                                              |
-| `src/app/(protected)/dashboard/EditViewsModal.tsx`    | Manage-views dialog: Add-view button + single-line card rows (drag handle reorder left, name middle, per-row **⋮ menu** right with Share/Edit/Delete; Edit dialog for name+type+filters, nested delete confirm)   |
+| `src/app/(protected)/dashboard/ViewTabStrip.tsx`      | Desktop tab strip: `SortableRow`-wrapped tabs with hover-revealed drag handle + **⋮ menu** affordances, trailing Add-view button and All-views popover chevron                                                    |
+| `src/app/(protected)/dashboard/ViewListPopover.tsx`   | View-list popover (strip chevron / mobile pill / compact trigger): sortable rows, load state + active tick, per-row **⋮ menu**, Add-view row                                                                       |
+| `src/app/(protected)/dashboard/ViewActions.tsx`       | Shared view-management engine: `useViewActions` context, the one `useReorderRows` instance, Edit/Share/Delete state + rules, `ViewRowMenu`                                                                        |
+| `src/app/(protected)/dashboard/ViewActionDialogs.tsx` | Re-hosted dialogs: Edit view (name + type + Edit filters… + Share view…), Share link, Delete confirm                                                                                                              |
 | `src/app/(protected)/dashboard/ViewTypePicker.tsx`    | Shared six-kind picker (Month/Week (H)/Week (D)/Week (Grid)/Day/Agenda): a **thumbnail grid** in the Add-view dialog and the Edit-view dialog's type chooser, a compact text list for other uses                  |
 | `src/app/(protected)/dashboard/MonthWeekdayStrip.tsx` | Pinned weekday-initials strip for the Month view                                                                                                                                                                  |
-| `src/app/(protected)/dashboard/viewMeta.tsx`          | Kind → icon/label/thumbnail map shared by the strip, the type picker, the Manage-views rows                                                                                                                       |
+| `src/app/(protected)/dashboard/viewMeta.tsx`          | Kind → icon/label/thumbnail map shared by the strip, the type picker, the view-list rows                                                                                                                          |
 | `src/app/(protected)/dashboard/viewThumbnails.tsx`    | Hand-drawn SVG wireframe previews (120×80, `currentColor` strokes + amber event chips) for each of the six kinds                                                                                                  |
 | `src/components/reorderUpDown.tsx`                    | Shared touch-friendly manage-row recipe: ~40px ↑/↓ chevron pair (`ReorderUpDown`) + row-action sizes                                                                                                              |
 | `src/app/(protected)/dashboard/page.tsx`              | Resolves tabs + active tab (`?view=` → remembered → first), validates per-tab filters                                                                                                                             |

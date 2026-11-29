@@ -138,7 +138,7 @@ doc content here.
   tabs for, plus event details, warm at idle; the wizard waits 5 s on capable devices;
   Parade State, Contacts, Double Booking and My Events get one idle route-prefetch +
   chunk pass per signed-in user per document (`NavIdlePreloader.tsx`, pure plan in
-  `src/lib/navPreload/`); the date picker, manage-views and the remaining nav routes are
+  `src/lib/navPreload/`); the date picker and the remaining nav routes are
   intent-only. Design:
   [docs/events-cache.md](docs/events-cache.md) §1.5.1,
   [docs/loading-transitions.md](docs/loading-transitions.md) §1.15,
@@ -252,13 +252,16 @@ doc content here.
   `useSearchParams` (each tab's URL is also `router.prefetch`ed on hover/focus/press). The preview is
   transition-aware: it survives while `DashboardView` reports a pending router
   transition and reverts when that transition ends without the URL catching up. A **+** at the end of the
-  tab strip opens the quick Add-view dialog, and the trailing **Manage views** gear (tooltip)
-  opens the manage modal — an Add-view button, single-line rows (subtle ↑/↓ reorder
-  left, name middle, a per-row **⋮ menu** right holding Share/Edit/Delete), a per-row
+  tab strip opens the quick Add-view dialog; view management lives **on the view
+  lists** (the Manage-views modal is gone — deleted, not parked): each desktop
+  strip tab carries a hover/focus-revealed **drag handle** + **⋮ menu**
+  (Share/Edit/Delete) as siblings of the tab button (always visible on coarse
+  pointer), and the trailing chevron opens the **view-list popover** — sortable
+  rows (drag handle left, name middle, ⋮ right), a per-row
   **Edit** dialog
   (name + type + an **Edit filters…** button that switches to the view and opens its filter
-  dialog), and a quiet accent left bar on the active row, plus the shared manage-row
-  recipe (`reorderUpDown.tsx`, `variant="subtle"`) + optimistic `useReorderRows` FLIP. Below
+  dialog), a quiet accent left bar on the active row, and an Add-view row — both
+  lists sharing one `useReorderRows` engine (`ViewActions.tsx`) + optimistic FLIP. Below
   `lg` the chrome **splits**: a thin view-name strip stays pinned at the top,
   and the date controls move to **floating bottom rows** — a frosted
   control pill (period label as a static left-hand read-out + circular
@@ -325,7 +328,7 @@ the floating fullscreen button — never over the canvas
     fitted rows get shorter) — §1.8.1); Week (D) is a custom matrix (`buildWeekLanes`). Entry highlights:
     amber = mine, purple = external (`c2-my-*` / `c2-ext-*` in `globals.css`).
     Design: [docs/dashboard-views.md](docs/dashboard-views.md).
-- **Shared calendar views are self-contained links.** Manage views → Share calls
+- **Shared calendar views are self-contained links.** The view lists' ⋮ menu → Share calls
   `createDashboardViewShareLink` (`src/lib/dashboardViews/shareActions.ts`), which resolves
   the owner's effective filters (so a role-default filter is not reinterpreted for the
   recipient) and encodes the definition as Brotli + base64url + HMAC-SHA256

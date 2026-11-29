@@ -30,11 +30,9 @@ import {
   FocusTrap,
   Group,
   Loader,
-  Menu,
   Modal,
   Paper,
   Stack,
-  Tabs,
   Text,
   TextInput,
   Tooltip,
@@ -67,7 +65,6 @@ import {
   IconBuilding,
   IconCalendarClock,
   IconCalendarDot,
-  IconCheck,
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
@@ -75,7 +72,6 @@ import {
   IconLink,
   IconPlus,
   IconSearch,
-  IconSettings,
   IconUser,
   IconUserOff,
   IconX,
@@ -101,8 +97,10 @@ import {
   type FilterGroup,
 } from "@/components/FilterModal";
 import { DateSelectorModal, preloadDateSelectorBody } from "@/components/DateSelectorModal";
-import { EditViewsModal, preloadEditViewsBody } from "./EditViewsModal";
 import { EventDetail, preloadEventDetailBody } from "./EventDetail";
+import { ViewActionsProvider } from "./ViewActions";
+import { ViewListPopover } from "./ViewListPopover";
+import { ViewTabStrip } from "./ViewTabStrip";
 import { EventHistoryModal } from "@/components/EventHistoryModal";
 import { ShareImportDialog } from "./ShareImportDialog";
 import { GridNavControls } from "@/components/GridNavControls";
@@ -247,11 +245,6 @@ const warmEventDetailChunk = () => {
 const warmDatePickerChunk = () => {
   if (canWarmRoutes()) {
     preloadDateSelectorBody();
-  }
-};
-const warmEditViewsChunk = () => {
-  if (canWarmRoutes()) {
-    preloadEditViewsBody();
   }
 };
 
@@ -867,138 +860,6 @@ const MONTH_INNER_STYLE = {
 
 /** Week (Grid) day-column width multiplier (columns zoom). */
 const WEEK_GRID_COLUMN_WIDTH = `calc(max(1, ${ZOOM_VAR}) * 100%)`;
-
-/**
- * One view tab. Extracted and memoized so the frequent per-tab load-state ticks
- * (background preload) re-render only the tab strip — the status comes from its
- * own context, so the whole view doesn't re-render when a tab turns warm.
- */
-const DashboardTab = memo(function DashboardTab({
-  tab,
-  icon,
-  onIntent,
-}: {
-  tab: DashboardViewTab;
-  icon: ReactNode;
-  /** Warm the tab's renderer chunk and prefetch its target URL on hover/focus/press. */
-  onIntent: () => void;
-}) {
-  const tabStatus = useDashboardTabStatus();
-  // fresh = solid; loading = a small amber spinner in the tab's top-right corner
-  // (the active tab's own read). There is no not-loaded treatment: a tab's data
-  // is fetched only when it is tapped, so an unloaded tab reads as a normal tab
-  // instead of a greyed-out one. The spinner is absolutely positioned, so the
-  // tab is its positioning context (and clips it to the tab's rounded edge).
-  const status = tabStatus[tab.id] ?? "fresh";
-  return (
-    <Tabs.Tab
-      value={tab.id}
-      title={tab.name}
-      aria-busy={status === "loading" || undefined}
-      style={{ position: "relative", overflow: "hidden" }}
-      onPointerEnter={() => {
-        warmViewChunk(tab.kind);
-        onIntent();
-      }}
-      onFocus={() => {
-        warmViewChunk(tab.kind);
-        onIntent();
-      }}
-      onPointerDown={() => {
-        warmViewChunk(tab.kind);
-        onIntent();
-      }}
-      onTouchStart={() => {
-        warmViewChunk(tab.kind);
-        onIntent();
-      }}
-    >
-      <Group gap="xs" justify="center" wrap="nowrap" style={{ minWidth: 0 }}>
-        {icon}
-        <Text
-          fw={600}
-          size="sm"
-          title={tab.name}
-          style={{
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {tab.name}
-        </Text>
-      </Group>
-      {status === "loading" && (
-        <Loader size={9} color="accent" className="c2-tab-spinner c2-fade-in" aria-hidden />
-      )}
-    </Tabs.Tab>
-  );
-});
-
-/**
- * One row of the mobile view-selector menu (the pill's four-squares dropdown).
- * Mirrors `DashboardTab`'s per-view load state — fresh = solid, loading = a
- * small amber spinner in the row's right slot (alongside the active check).
- * There is no not-loaded fade: a tab's data is fetched only when it is tapped.
- * Extracted (not read inline in `DashboardViewImpl`) so it consumes the
- * tab-status context itself: a loading tick re-renders only the open menu rows,
- * never the whole view.
- */
-function DashboardViewMenuItem({
-  tab,
-  active,
-  onSwitch,
-  onIntent,
-}: {
-  tab: DashboardViewTab;
-  active: boolean;
-  onSwitch: (tab: Pick<DashboardViewTab, "id" | "kind">) => void;
-  /** Warm the tab's renderer chunk and prefetch its target URL on hover/focus/press. */
-  onIntent: () => void;
-}) {
-  const tabStatus = useDashboardTabStatus();
-  const status = tabStatus[tab.id] ?? "fresh";
-  const meta = VIEW_TAB_META[tab.kind];
-  return (
-    <Menu.Item
-      leftSection={meta.icon}
-      rightSection={
-        status === "loading" || active ? (
-          <Group gap={4} wrap="nowrap">
-            {status === "loading" && (
-              <Loader size={10} color="accent" className="c2-fade-in" aria-hidden />
-            )}
-            {active && <IconCheck size={14} aria-hidden />}
-          </Group>
-        ) : undefined
-      }
-      role="menuitemradio"
-      aria-checked={active}
-      aria-busy={status === "loading" || undefined}
-      onClick={() => onSwitch(tab)}
-      onPointerEnter={() => {
-        warmViewChunk(tab.kind);
-        onIntent();
-      }}
-      onFocus={() => {
-        warmViewChunk(tab.kind);
-        onIntent();
-      }}
-      onPointerDown={() => {
-        warmViewChunk(tab.kind);
-        onIntent();
-      }}
-      onTouchStart={() => {
-        warmViewChunk(tab.kind);
-        onIntent();
-      }}
-    >
-      <Text size="sm" fw={active ? 700 : 500} truncate title={tab.name} style={{ maxWidth: 160 }}>
-        {tab.name}
-      </Text>
-    </Menu.Item>
-  );
-}
 
 /**
  * The mobile thin view-name line. Extracted so its per-tab load state
@@ -1662,15 +1523,6 @@ function DashboardViewImpl({
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
-  // "Manage views" dialog (reorder / rename / delete). The list mutations run
-  // inside `EditViewsModal`; this disclosure just hosts it. It mounts lazily
-  // on first open, then stays mounted so its close animation survives.
-  const [editOpened, { open: openEdit, close: closeEdit }] = useDisclosure(false);
-  const [editEverOpened, setEditEverOpened] = useState(false);
-  if (editOpened && !editEverOpened) {
-    setEditEverOpened(true);
-  }
-
   // Shared-view deep link (`?share=<token>`): open the import dialog until the
   // user closes it, then strip the one-shot param. A newly arrived token (or
   // the same link after a reload) opens afresh.
@@ -1759,36 +1611,6 @@ function DashboardViewImpl({
     ((shownView === "schedule" || shownView === "week") && zoom > 1) ||
     (shownIsWeekV2 && weekMatrixZoom > 1) ||
     (shownIsGridWeek && gridWeekColZoom > 1);
-
-  // The tab bar scrolls horizontally on narrow screens. After a tab change
-  // (tab tap, `?view=` deep link, cold start) bring the active tab into view
-  // if it sits outside the visible strip; a direct tap is already visible so
-  // this is a no-op there. `block: "nearest"` keeps the scroll inside the
-  // strip instead of moving the page vertically.
-  const tabListElRef = useRef<HTMLDivElement | null>(null);
-  useLayoutEffect(() => {
-    const list = tabListElRef.current;
-    if (!list) {
-      return;
-    }
-    const active = list.querySelector<HTMLElement>('[data-active="true"]');
-    if (!active) {
-      return;
-    }
-    const listRect = list.getBoundingClientRect();
-    const tabRect = active.getBoundingClientRect();
-    if (tabRect.left < listRect.left || tabRect.right > listRect.right) {
-      active.scrollIntoView({
-        behavior:
-          typeof window !== "undefined" &&
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "auto"
-            : "smooth",
-        inline: "center",
-        block: "nearest",
-      });
-    }
-  }, [shownTabId]);
 
   // Schedule strips (Week (H) day labels + the Day/Week hour rulers) follow
   // the grid's horizontal scroll via a direct DOM transform on a small
@@ -2967,6 +2789,18 @@ function DashboardViewImpl({
     [router, buildHref, view, shownDate, today, activeView, tabs],
   );
 
+  // Combined row intent: warm the target renderer chunk and prefetch the tab's
+  // route URL. One callback for the strip tabs, the popover rows, and the
+  // `ViewActions` context — the same warm-on-intent rule the old menu rows and
+  // tabs each spelled out inline.
+  const tabIntent = useCallback(
+    (tab: Pick<DashboardViewTab, "id" | "kind">) => {
+      warmViewChunk(tab.kind);
+      prefetchTab(tab);
+    },
+    [prefetchTab],
+  );
+
   const prefetchPeriod = useCallback(
     (dir: -1 | 1, immediate: boolean) => {
       const target = prefetchTargetForPeriod(
@@ -3500,13 +3334,13 @@ function DashboardViewImpl({
   }
 
   /**
-   * The Manage-views modal's per-row Filters action: close the modal, switch to
-   * that view, and open its filter dialog once it is the active view. Filters
+   * The view list's per-row Filters action (⋮ → Edit → "Edit filters…"): switch
+   * to that view and open its filter dialog once it is the active view. The
+   * Edit dialog and the popover have already folded themselves away. Filters
    * resolve server-side per tab, so the dialog must wait for the target tab's
    * data (preloaded tabs resolve immediately) before showing its values.
    */
   function handleEditFilters(tab: DashboardViewTab) {
-    closeEdit();
     if (tab.id === activeView.id) {
       setFilterOriginRect(null);
       openFilter();
@@ -3519,11 +3353,7 @@ function DashboardViewImpl({
   useEffect(() => {
     // Wait for the target tab's own data — not just its definition — so the
     // dialog opens on the filters it will actually edit (see `filterDataReady`).
-    if (
-      pendingFilterViewId !== null &&
-      activeView.id === pendingFilterViewId &&
-      filterDataReady
-    ) {
+    if (pendingFilterViewId !== null && activeView.id === pendingFilterViewId && filterDataReady) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setPendingFilterViewId(null);
       setFilterOriginRect(null);
@@ -4147,42 +3977,6 @@ function DashboardViewImpl({
   // of that context so a load tick can't re-render the whole grid.
   const nameLine = <ViewNameLine tabId={shownTabId} name={shownTabName} />;
 
-  // The view-menu dropdown contents (tab list + Add-/Manage-views): rendered by
-  // the mobile pill's four-squares button and by the compact desktop band's view
-  // trigger, so both share one source. Each row mirrors the desktop tab strip's
-  // per-view load state (see `DashboardViewMenuItem`).
-  const viewMenuItems = (
-    <>
-      {tabs.map((tab) => (
-        <DashboardViewMenuItem
-          key={tab.id}
-          tab={tab}
-          active={tab.id === shownTabId}
-          onSwitch={switchTab}
-          onIntent={() => prefetchTab(tab)}
-        />
-      ))}
-      {canManageViews && (
-        <>
-          <Menu.Divider />
-          <Menu.Item leftSection={<IconPlus size={16} />} onClick={openAddView}>
-            Add view
-          </Menu.Item>
-          <Menu.Item
-            leftSection={<IconSettings size={16} />}
-            onClick={() => {
-              warmEditViewsChunk();
-              openEdit();
-            }}
-            {...warmOnIntent(warmEditViewsChunk)}
-          >
-            Manage views
-          </Menu.Item>
-        </>
-      )}
-    </>
-  );
-
   // The date-nav row, pinned in the top box at lg. Below `lg` it is not
   // rendered: the period label + filter/date/view/fullscreen controls ride the
   // floating bottom-right pill, and the period chevrons join the FAB cluster
@@ -4356,32 +4150,22 @@ function DashboardViewImpl({
   // Compact tier's navigator slab: the folded-away strip's active view (the
   // view trigger), then the period stepper and the filter/date controls as
   // divided sections of one surface. Passive name when there is only one tab and
-  // the account cannot manage views.
+  // the account cannot manage views. The trigger opens the manageable view-list
+  // popover (drag + ⋮ + Add view) — the same list the mobile pill and the
+  // desktop chevron open.
   const compactViewTrigger =
     tabs.length > 1 || canManageViews ? (
-      <Menu
-        shadow="md"
-        width={240}
+      <ViewListPopover
         position="bottom-start"
-        withinPortal
-        transitionProps={{
-          transition: "pop-top-left",
-          duration: motion.duration.popover,
-          timingFunction: motion.easing.out,
-        }}
-        styles={{
-          dropdown: { maxHeight: "min(60vh, 380px)", overflowY: "auto" },
-        }}
-      >
-        <Menu.Target>
+        activeId={shownTabId}
+        target={
           <CompactViewButton
             tabId={shownTabId}
             kind={(shownTab ?? activeView).kind}
             name={shownTabName}
           />
-        </Menu.Target>
-        <Menu.Dropdown>{viewMenuItems}</Menu.Dropdown>
-      </Menu>
+        }
+      />
     ) : (
       <Text
         size="sm"
@@ -4567,21 +4351,10 @@ function DashboardViewImpl({
               <IconCalendarDot size={18} />
             </ActionIcon>
             {(tabs.length > 1 || canManageViews) && (
-              <Menu
-                shadow="md"
-                width={240}
+              <ViewListPopover
                 position="top-end"
-                withinPortal
-                transitionProps={{
-                  transition: "pop-bottom-right",
-                  duration: motion.duration.popover,
-                  timingFunction: motion.easing.out,
-                }}
-                styles={{
-                  dropdown: { maxHeight: "min(60vh, 380px)", overflowY: "auto" },
-                }}
-              >
-                <Menu.Target>
+                activeId={shownTabId}
+                target={
                   <ActionIcon
                     radius="50%"
                     variant="default"
@@ -4592,9 +4365,8 @@ function DashboardViewImpl({
                   >
                     <IconLayoutGrid size={18} />
                   </ActionIcon>
-                </Menu.Target>
-                <Menu.Dropdown>{viewMenuItems}</Menu.Dropdown>
-              </Menu>
+                }
+              />
             )}
             {/* Fullscreen (immersive-mode) toggle: inline in the pill below `lg`
                 (the floating top-right `FullscreenToggle` is lg-only), styled
@@ -4612,57 +4384,73 @@ function DashboardViewImpl({
   );
 
   return (
-    // Pulled up by the shell's md padding: AppShell.Main adds
-    // --app-shell-padding ON TOP of the 56px header offset, which showed as a
-    // body-background strip under the fixed header until the sticky chrome
-    // scrolled up to pin flush. Negative margin starts the chrome at the
-    // header's bottom edge (its sticky `top`), so rest and pinned states match.
-    // The side gutters are NOT reclaimed here: only the calendar canvas bleeds
-    // when zoomed in (the inner wrapper below, `reclaimGutter`), so the tabs,
-    // date-nav and their buttons never move. fab-page-pad replaces pb="xl"
-    // (inline would beat the class): it reserves clearance for the mobile
-    // Create/Quick-links FABs below the last grid row and restores plain xl at
-    // lg (globals.css). The Week (Grid) is the exception: its grid is
-    // viewport-bounded and scrolls internally, so it drops that clearance
-    // (`weekgrid-page-pad`) and runs flush to the bottom nav, letting the FABs
-    // overlay its bottom-right. Month fit-to-height (`month-page-pad`, `lg`
-    // only) is the other bounded view. Follows the optimistic view so it
-    // matches the skeleton during a tab switch.
-    <Stack
-      className={
-        shownIsGridWeek ? "weekgrid-page-pad" : monthFitActive ? "month-page-pad" : "fab-page-pad"
-      }
-      gap="sm"
-      style={
-        {
-          marginTop: "calc(-1 * var(--app-shell-padding))",
-          // The pill's measured height + the gap + the right FAB row (chevron
-          // pill + Quick-links / create circles, all 56px tall — and the
-          // minimized-draft chip docked at its left end) floating above it,
-          // minus the FAB diameter the pad formula already adds — consumed
-          // by the page-pad classes (globals.css) so document-scrolling grids
-          // clear the whole bottom stack. 0 at lg (no pill).
-          "--c2-bottom-chrome-height": isDesktop
-            ? "0px"
-            : `${bottomChromeHeight + 12 + fabStackHeight - FAB_SIZE}px`,
-          // Viewport-bounded views at `lg`: the page *is* the remaining
-          // viewport, so the bounded column below can simply flex into it.
-          // No measured chrome term in the height — a tier flip or a missed
-          // ResizeObserver tick can no longer leave the grid short of the
-          // bottom until a reload.
-          ...(boundedPage
-            ? {
-                height:
-                  "calc(var(--app-shell-vh, 100dvh) - var(--app-shell-header-offset) - var(--app-shell-footer-offset))",
-                display: "flex",
-                flexDirection: "column",
-                minHeight: 0,
-              }
-            : null),
-        } as CSSProperties
-      }
+    // The view list's management surface (docs/dashboard-views.md §1.1): one
+    // optimistic reorder engine + the Edit/Share/Delete dialogs, shared by the
+    // desktop tab strip and every view-list popover. Mounted once here; the
+    // strip and the popovers consume it through `useViewActions()`.
+    <ViewActionsProvider
+      tabs={tabs}
+      activeView={activeView}
+      canManageViews={canManageViews}
+      reorderDrag={reorderDrag}
+      onMutated={refreshAfterViewsSave}
+      onApplyViewTab={applyViewTab}
+      onNavigateToView={switchTab}
+      onEditFilters={handleEditFilters}
+      onAddView={openAddView}
+      onTabIntent={tabIntent}
     >
-      {/* The top sticky chrome box. At lg it holds the view-tab strip + the
+      {/* Pulled up by the shell's md padding: AppShell.Main adds
+          --app-shell-padding ON TOP of the 56px header offset, which showed as a
+          body-background strip under the fixed header until the sticky chrome
+          scrolled up to pin flush. Negative margin starts the chrome at the
+          header's bottom edge (its sticky `top`), so rest and pinned states match.
+          The side gutters are NOT reclaimed here: only the calendar canvas bleeds
+          when zoomed in (the inner wrapper below, `reclaimGutter`), so the tabs,
+          date-nav and their buttons never move. fab-page-pad replaces pb="xl"
+          (inline would beat the class): it reserves clearance for the mobile
+          Create/Quick-links FABs below the last grid row and restores plain xl at
+          lg (globals.css). The Week (Grid) is the exception: its grid is
+          viewport-bounded and scrolls internally, so it drops that clearance
+          (`weekgrid-page-pad`) and runs flush to the bottom nav, letting the FABs
+          overlay its bottom-right. Month fit-to-height (`month-page-pad`, `lg`
+          only) is the other bounded view. Follows the optimistic view so it
+          matches the skeleton during a tab switch. */}
+      <Stack
+        className={
+          shownIsGridWeek ? "weekgrid-page-pad" : monthFitActive ? "month-page-pad" : "fab-page-pad"
+        }
+        gap="sm"
+        style={
+          {
+            marginTop: "calc(-1 * var(--app-shell-padding))",
+            // The pill's measured height + the gap + the right FAB row (chevron
+            // pill + Quick-links / create circles, all 56px tall — and the
+            // minimized-draft chip docked at its left end) floating above it,
+            // minus the FAB diameter the pad formula already adds — consumed
+            // by the page-pad classes (globals.css) so document-scrolling grids
+            // clear the whole bottom stack. 0 at lg (no pill).
+            "--c2-bottom-chrome-height": isDesktop
+              ? "0px"
+              : `${bottomChromeHeight + 12 + fabStackHeight - FAB_SIZE}px`,
+            // Viewport-bounded views at `lg`: the page *is* the remaining
+            // viewport, so the bounded column below can simply flex into it.
+            // No measured chrome term in the height — a tier flip or a missed
+            // ResizeObserver tick can no longer leave the grid short of the
+            // bottom until a reload.
+            ...(boundedPage
+              ? {
+                  height:
+                    "calc(var(--app-shell-vh, 100dvh) - var(--app-shell-header-offset) - var(--app-shell-footer-offset))",
+                  display: "flex",
+                  flexDirection: "column",
+                  minHeight: 0,
+                }
+              : null),
+          } as CSSProperties
+        }
+      >
+        {/* The top sticky chrome box. At lg it holds the view-tab strip + the
           date-nav row as one pinned unit (below the app header); in the compact
           desktop tier (`isCompactDesktop`: the 640-799px band, or a short wide
           viewport) the strip is folded away and the box is a SINGLE row — the
@@ -4675,285 +4463,121 @@ function DashboardViewImpl({
           sticky element pinned to a shorter root would scroll away with it);
           page content slides beneath its frosted background. Its measured
           height (topChromeHeight) feeds the pinned grid strips. */}
-      <Box
-        ref={tabsListRef}
-        className="c2-glass-surface"
-        style={{
-          position: "sticky",
-          top: "var(--app-shell-header-offset)",
-          // Above everything the schedule views stack internally (their
-          // sticky-left columns and scrollbars reach z-index 20) so grid
-          // content sliding beneath never paints over the pinned chrome.
-          zIndex: 50,
-          // Bleed the frosted background to the shell's side gutters so grid
-          // content scrolling beneath the pinned chrome is masked/blurred all
-          // the way to the viewport edges. The matching padding-inline keeps
-          // the tabs and date-nav controls at their original inset.
-          marginInline: "calc(-1 * var(--app-shell-padding))",
-          paddingInline: "var(--app-shell-padding)",
-          // Immersive pins the chrome at the viewport top. Where the
-          // Fullscreen API is unsupported (iOS) the OS status bar is still
-          // up — keep the chrome clear of it (0 elsewhere). Below lg the box
-          // is the thin name strip: trim its block padding to tuck it against
-          // the grid edge.
-          paddingTop: immersiveMode.active
-            ? "env(safe-area-inset-top)"
-            : isCompactDesktop
+        <Box
+          ref={tabsListRef}
+          className="c2-glass-surface"
+          style={{
+            position: "sticky",
+            top: "var(--app-shell-header-offset)",
+            // Above everything the schedule views stack internally (their
+            // sticky-left columns and scrollbars reach z-index 20) so grid
+            // content sliding beneath never paints over the pinned chrome.
+            zIndex: 50,
+            // Bleed the frosted background to the shell's side gutters so grid
+            // content scrolling beneath the pinned chrome is masked/blurred all
+            // the way to the viewport edges. The matching padding-inline keeps
+            // the tabs and date-nav controls at their original inset.
+            marginInline: "calc(-1 * var(--app-shell-padding))",
+            paddingInline: "var(--app-shell-padding)",
+            // Immersive pins the chrome at the viewport top. Where the
+            // Fullscreen API is unsupported (iOS) the OS status bar is still
+            // up — keep the chrome clear of it (0 elsewhere). Below lg the box
+            // is the thin name strip: trim its block padding to tuck it against
+            // the grid edge.
+            paddingTop: immersiveMode.active
+              ? "env(safe-area-inset-top)"
+              : isCompactDesktop
+                ? "calc(0.25rem * var(--mantine-scale))"
+                : isDesktop
+                  ? undefined
+                  : "calc(0.125rem * var(--mantine-scale))",
+            paddingBottom: isCompactDesktop
               ? "calc(0.25rem * var(--mantine-scale))"
               : isDesktop
-                ? undefined
+                ? "var(--mantine-spacing-xs)"
                 : "calc(0.125rem * var(--mantine-scale))",
-          paddingBottom: isCompactDesktop
-            ? "calc(0.25rem * var(--mantine-scale))"
-            : isDesktop
-              ? "var(--mantine-spacing-xs)"
-              : "calc(0.125rem * var(--mantine-scale))",
-          // Marks the chrome's bottom edge while content scrolls beneath it
-          // (the tabs list's own border now sits mid-block, above the nav).
-          borderBottom: "1px solid var(--mantine-color-default-border)",
-          // The Stack is a flex column; never let the chrome be squashed when
-          // a bounded view's remainder gets tight (and keep the page pad math
-          // honest). The grid wrapper is the only item that shrinks.
-          flexShrink: 0,
-        }}
-      >
-        {/* View tabs stay visible in fullscreen — they (plus the trailing
-            Add-view button, the "All views" jump list and the Manage-views
-            gear) are the dashboard's own chrome, not the shell chrome immersive
-            mode hides. The + is the last item INSIDE the horizontal scroll
-            strip and opens the Add-view dialog; the "All views" and gear
-            controls sit to the RIGHT of the strip, outside the scroll area, and
-            the gear opens the Manage-views modal (add / reorder / rename /
-            delete — see below). Two widths drop this whole row to save a full
-            row of vertical space: below `lg` (the floating bottom-right pill
-            carries a compact view-menu button instead) and in the compact
-            desktop tier (`isCompactDesktop` — the narrow 640-799px band, where
-            there is no horizontal room either, or a short wide viewport whose
-            day cell would fit only two event chips). There the date-nav row
-            itself carries the view trigger at its left end (see `navRow`), so the
-            tab list, Add-view and Manage-views all live in that dropdown. */}
-        {isDesktopWide && !isCompactDesktop && (
-          <Group
-            visibleFrom="lg"
-            align="center"
-            wrap="nowrap"
-            gap={0}
-            style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}
-          >
-            <Box style={{ flex: 1, minWidth: 0 }}>
-              <Tabs
-                value={shownTabId}
-                onChange={(next) => {
-                  if (!next) return;
-                  const tab = tabs.find((candidate) => candidate.id === next);
-                  if (tab) switchTab(tab);
-                }}
-                aria-label="Calendar view"
-                styles={{ tab: { flex: "0 0 auto" } }}
-              >
-                <Tabs.List ref={tabListElRef} style={{ flexWrap: "nowrap", overflowX: "auto" }}>
-                  {tabs.map((tab) => {
-                    const meta = VIEW_TAB_META[tab.kind];
-                    return (
-                      <DashboardTab
-                        key={tab.id}
-                        tab={tab}
-                        icon={meta.icon}
-                        onIntent={() => prefetchTab(tab)}
-                      />
-                    );
-                  })}
-                  {/* Trailing "Add view" affordance: the last item in the
-                    scrolling strip, so creating a view is one tap — it opens
-                    the Add-view dialog directly, no trip through the
-                    Manage-views modal. `role="presentation"` keeps the button
-                    out of the tablist's direct children. */}
-                  {canManageViews && (
-                    <Box
-                      component="span"
-                      role="presentation"
-                      style={{ display: "inline-flex", alignItems: "center" }}
-                    >
-                      <Tooltip
-                        label="Add view"
-                        position="bottom"
-                        events={{ hover: true, focus: true, touch: true }}
-                      >
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          size={36}
-                          ml={4}
-                          aria-label="Add view"
-                          title="Add view"
-                          onClick={openAddView}
-                          style={{ flex: "0 0 auto" }}
-                        >
-                          <IconPlus size={18} />
-                        </ActionIcon>
-                      </Tooltip>
-                    </Box>
-                  )}
-                </Tabs.List>
-              </Tabs>
-            </Box>
-            {/* Quick "All views" jump list: with many content-sized tabs the
-                strip overflows into a long horizontal scroll, so this menu
-                lists every tab (kind icon + name, the active one ticked) for
-                a one-tap switch — no scrolling the strip. */}
-            {canManageViews && tabs.length > 1 && (
-              <Menu
-                shadow="md"
-                width={240}
-                position="bottom-end"
-                withinPortal
-                transitionProps={{
-                  transition: "pop-top-right",
-                  duration: motion.duration.popover,
-                  timingFunction: motion.easing.out,
-                }}
-                styles={{
-                  dropdown: { maxHeight: "min(60vh, 380px)", overflowY: "auto" },
-                }}
-              >
-                <Menu.Target>
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    size={36}
-                    ml={4}
-                    aria-label="All views"
-                    title="All views"
-                    style={{ flex: "0 0 auto" }}
-                  >
-                    <IconChevronDown size={18} />
-                  </ActionIcon>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  {tabs.map((tab) => {
-                    const meta = VIEW_TAB_META[tab.kind];
-                    const isActive = tab.id === shownTabId;
-                    return (
-                      <Menu.Item
-                        key={tab.id}
-                        leftSection={meta.icon}
-                        rightSection={isActive ? <IconCheck size={14} aria-hidden /> : undefined}
-                        role="menuitemradio"
-                        aria-checked={isActive}
-                        onClick={() => switchTab(tab)}
-                        onPointerEnter={() => {
-                          warmViewChunk(tab.kind);
-                          prefetchTab(tab);
-                        }}
-                        onFocus={() => {
-                          warmViewChunk(tab.kind);
-                          prefetchTab(tab);
-                        }}
-                        onPointerDown={() => {
-                          warmViewChunk(tab.kind);
-                          prefetchTab(tab);
-                        }}
-                        onTouchStart={() => {
-                          warmViewChunk(tab.kind);
-                          prefetchTab(tab);
-                        }}
-                      >
-                        <Text
-                          size="sm"
-                          fw={isActive ? 700 : 500}
-                          truncate
-                          title={tab.name}
-                          style={{ maxWidth: 160 }}
-                        >
-                          {tab.name}
-                        </Text>
-                      </Menu.Item>
-                    );
-                  })}
-                </Menu.Dropdown>
-              </Menu>
-            )}
-            {canManageViews && (
-              <Tooltip
-                label="Manage views"
-                position="bottom"
-                events={{ hover: true, focus: true, touch: true }}
-              >
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  size={36}
-                  ml={4}
-                  mr={4}
-                  aria-label="Manage views"
-                  title="Manage views"
-                  onClick={() => {
-                    warmEditViewsChunk();
-                    openEdit();
-                  }}
-                  {...warmOnIntent(warmEditViewsChunk)}
-                  style={{ flex: "0 0 auto" }}
-                >
-                  <IconSettings size={18} />
-                </ActionIcon>
-              </Tooltip>
-            )}
-          </Group>
-        )}
+            // Marks the chrome's bottom edge while content scrolls beneath it
+            // (the tabs list's own border now sits mid-block, above the nav).
+            borderBottom: "1px solid var(--mantine-color-default-border)",
+            // The Stack is a flex column; never let the chrome be squashed when
+            // a bounded view's remainder gets tight (and keep the page pad math
+            // honest). The grid wrapper is the only item that shrinks.
+            flexShrink: 0,
+          }}
+        >
+          {/* View tabs stay visible in fullscreen — they (plus the trailing
+            Add-view button and the "All views" popover) are the dashboard's own
+            chrome, not the shell chrome immersive mode hides. The strip IS the
+            management surface at this size: each tab carries a hover-revealed
+            drag handle and ⋮ menu (Share / Edit / Delete), the + opens the
+            Add-view dialog, and the chevron opens the same manageable popover
+            the mobile pill and the compact trigger open (see `ViewTabStrip`).
+            Two widths drop this whole row to save a full row of vertical space:
+            below `lg` (the floating bottom-right pill carries a compact
+            view-list button instead) and in the compact desktop tier
+            (`isCompactDesktop` — the narrow 640-799px band, where there is no
+            horizontal room either, or a short wide viewport whose day cell
+            would fit only two event chips). There the date-nav row itself
+            carries the view trigger at its left end (see `navRow`), opening the
+            same popover. */}
+          {isDesktopWide && !isCompactDesktop && (
+            <ViewTabStrip activeId={shownTabId} onSwitch={switchTab} onIntent={tabIntent} />
+          )}
 
-        {/* At the wide desktop the date-nav row rides this box directly under the
+          {/* At the wide desktop the date-nav row rides this box directly under the
             tab strip; in the compact desktop tier it IS the box (the single row,
             with the view trigger at its left end); below `lg` the box keeps only
             the thin view-name line and the row's controls move to the floating
             pill / FAB cluster (see `mobilePill`). */}
-        {isDesktop ? navRow : nameLine}
-      </Box>
+          {isDesktop ? navRow : nameLine}
+        </Box>
 
-      {currentUserName.trim().length <= 2 && (
-        <Alert color="yellow" title="Your display name is incomplete" style={{ flexShrink: 0 }}>
-          Your current display name &ldquo;{currentUserName}&rdquo; is too short — you&apos;ll be
-          difficult to identify in the calendar, schedule view, and event titles.
-          <Text component="p" mt="xs" size="sm">
-            <b>If you are an admin:</b> Go to{" "}
-            <Text component="span" fw={700}>
-              Settings → Users
-            </Text>{" "}
-            → find this user → edit and set a full display name (e.g. &ldquo;Lim Kah Hwee&rdquo;).
-          </Text>
-          <Text component="p" mt="xs" size="sm">
-            <b>If you are not an admin:</b> Ask an admin to update your name via{" "}
-            <Text component="span" fw={700}>
-              Settings → Users
+        {currentUserName.trim().length <= 2 && (
+          <Alert color="yellow" title="Your display name is incomplete" style={{ flexShrink: 0 }}>
+            Your current display name &ldquo;{currentUserName}&rdquo; is too short — you&apos;ll be
+            difficult to identify in the calendar, schedule view, and event titles.
+            <Text component="p" mt="xs" size="sm">
+              <b>If you are an admin:</b> Go to{" "}
+              <Text component="span" fw={700}>
+                Settings → Users
+              </Text>{" "}
+              → find this user → edit and set a full display name (e.g. &ldquo;Lim Kah Hwee&rdquo;).
             </Text>
-            .
-          </Text>
-          <Text component="p" mt="xs" size="sm" c="dimmed">
-            Without a proper name, your events will show the short name to everyone, you&apos;ll be
-            hard to pick in invitee lists, and KAH group emails may reference you by initials only.
-          </Text>
-        </Alert>
-      )}
+            <Text component="p" mt="xs" size="sm">
+              <b>If you are not an admin:</b> Ask an admin to update your name via{" "}
+              <Text component="span" fw={700}>
+                Settings → Users
+              </Text>
+              .
+            </Text>
+            <Text component="p" mt="xs" size="sm" c="dimmed">
+              Without a proper name, your events will show the short name to everyone, you&apos;ll
+              be hard to pick in invitee lists, and KAH group emails may reference you by initials
+              only.
+            </Text>
+          </Alert>
+        )}
 
-      {!googleConfigured && (
-        <Alert color="yellow" title="Google Calendar is not configured" style={{ flexShrink: 0 }}>
-          Events cannot be created or edited until Google service-account credentials are set.
-        </Alert>
-      )}
+        {!googleConfigured && (
+          <Alert color="yellow" title="Google Calendar is not configured" style={{ flexShrink: 0 }}>
+            Events cannot be created or edited until Google service-account credentials are set.
+          </Alert>
+        )}
 
-      {editLinkFailed && (
-        <Alert
-          color="yellow"
-          title="Could not open that event"
-          withCloseButton
-          onClose={() => setEditLinkFailed(false)}
-          style={{ flexShrink: 0 }}
-        >
-          It is not in your current view — adjust the calendar filters or check the date of the
-          event.
-        </Alert>
-      )}
+        {editLinkFailed && (
+          <Alert
+            color="yellow"
+            title="Could not open that event"
+            withCloseButton
+            onClose={() => setEditLinkFailed(false)}
+            style={{ flexShrink: 0 }}
+          >
+            It is not in your current view — adjust the calendar filters or check the date of the
+            event.
+          </Alert>
+        )}
 
-      {/* `weekBoxRef` stays the padded box: it is the fixed-position anchor for
+        {/* `weekBoxRef` stays the padded box: it is the fixed-position anchor for
           the floating zoom/pan controls and the fullscreen toggle, so they must
           not move when the canvas bleeds. It also publishes the shared zoom
           inputs — `--c2-zoom` (the active view's target multiplier),
@@ -4963,819 +4587,819 @@ function DashboardViewImpl({
           wrapper carries the corner-to-corner bleed when zoomed in
           (`reclaimGutter`) and the slide clip; its gutter `margin-inline`
           morphs via `.c2-gutter-anim`. */}
-      <Box
-        ref={weekBoxRef}
-        className={CONTENT_ENTER_CLASS}
-        style={
-          {
-            "--c2-zoom": activeZoom,
-            "--c2-row-zoom": gridWeekRowZoom,
-            "--c2-slot-base": scheduleSlotBase,
-            "--ruler-slot": `calc(var(--c2-slot-base) * ${ZOOM_VAR})`,
-            // The Stack's flexible item for the bounded views: it takes the
-            // remaining height and hands it to the inner gutter/slide wrapper,
-            // so the grid below can flex-fill with no measured-chrome term.
-            ...(boundedPage
-              ? { flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column" }
-              : null),
-          } as CSSProperties
-        }
-      >
         <Box
-          className="c2-gutter-anim"
-          style={{
-            overflow: "clip",
-            // Viewport-bounded views at `lg`: the wrapper is the Stack's flex
-            // remainder (the Stack is exactly `100dvh − header − footer`), so
-            // its height tracks resizes natively — the weekday strip is the
-            // Month column's fixed header and the grid box below fills the rest
-            // to the viewport bottom (`month-page-pad` zeroes the page padding
-            // and reclaims Main's, so the column totals exactly `100dvh` with no
-            // document scroll). No measured-chrome term in the height: a chrome
-            // tier flip can't leave a stale blank strip.
-            display: boundedPage ? "flex" : undefined,
-            flexDirection: boundedPage ? "column" : undefined,
-            ...(boundedPage ? { flex: "1 1 0", minHeight: 0 } : null),
-            // Month view: the pinned weekday strip is the grid's header, so it
-            // must dock flush under the sticky top chrome (its sticky `top`),
-            // not 12px below it (the Stack's page gap). Cancelling the gap
-            // makes the rest position equal the pinned one — no gap at the top
-            // of the page and no jump on scroll.
-            // Week (Grid) at lg: lift the whole grid behind the sticky chrome
-            // (cancel the page gap AND the chrome height) so its hour rows scroll
-            // under the frosted chrome like every other week view; the grid's own
-            // day header / all-day row are re-pinned below the chrome (see the
-            // WeekView `styles` below). Below lg it keeps the page gap.
-            marginTop:
-              shownView === "month"
-                ? "calc(-1 * var(--mantine-spacing-sm))"
-                : isDesktop && shownIsGridWeek
-                  ? `calc(-1 * var(--mantine-spacing-sm) - ${topChromeHeight}px)`
-                  : undefined,
-            marginInline: reclaimGutter ? "calc(-1 * var(--app-shell-padding))" : undefined,
-          }}
+          ref={weekBoxRef}
+          className={CONTENT_ENTER_CLASS}
+          style={
+            {
+              "--c2-zoom": activeZoom,
+              "--c2-row-zoom": gridWeekRowZoom,
+              "--c2-slot-base": scheduleSlotBase,
+              "--ruler-slot": `calc(var(--c2-slot-base) * ${ZOOM_VAR})`,
+              // The Stack's flexible item for the bounded views: it takes the
+              // remaining height and hands it to the inner gutter/slide wrapper,
+              // so the grid below can flex-fill with no measured-chrome term.
+              ...(boundedPage
+                ? { flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column" }
+                : null),
+            } as CSSProperties
+          }
         >
-          {view === "week" && week && (
-            <WeekDayLabelStrip
-              days={week}
-              hasGroups={scheduleResources.groups !== undefined}
-              resourceLabelWidth={scheduleLabelWidths.resource}
-              groupLabelWidth={scheduleLabelWidths.group}
-              chromeOffset={topChromeHeight}
-              innerRef={weekDayLabelRef}
-              windowChangeRef={advanceWeekLabelRef}
-            />
-          )}
-          {/* Pinned hour rulers for the schedule views. Only rendered with the
+          <Box
+            className="c2-gutter-anim"
+            style={{
+              overflow: "clip",
+              // Viewport-bounded views at `lg`: the wrapper is the Stack's flex
+              // remainder (the Stack is exactly `100dvh − header − footer`), so
+              // its height tracks resizes natively — the weekday strip is the
+              // Month column's fixed header and the grid box below fills the rest
+              // to the viewport bottom (`month-page-pad` zeroes the page padding
+              // and reclaims Main's, so the column totals exactly `100dvh` with no
+              // document scroll). No measured-chrome term in the height: a chrome
+              // tier flip can't leave a stale blank strip.
+              display: boundedPage ? "flex" : undefined,
+              flexDirection: boundedPage ? "column" : undefined,
+              ...(boundedPage ? { flex: "1 1 0", minHeight: 0 } : null),
+              // Month view: the pinned weekday strip is the grid's header, so it
+              // must dock flush under the sticky top chrome (its sticky `top`),
+              // not 12px below it (the Stack's page gap). Cancelling the gap
+              // makes the rest position equal the pinned one — no gap at the top
+              // of the page and no jump on scroll.
+              // Week (Grid) at lg: lift the whole grid behind the sticky chrome
+              // (cancel the page gap AND the chrome height) so its hour rows scroll
+              // under the frosted chrome like every other week view; the grid's own
+              // day header / all-day row are re-pinned below the chrome (see the
+              // WeekView `styles` below). Below lg it keeps the page gap.
+              marginTop:
+                shownView === "month"
+                  ? "calc(-1 * var(--mantine-spacing-sm))"
+                  : isDesktop && shownIsGridWeek
+                    ? `calc(-1 * var(--mantine-spacing-sm) - ${topChromeHeight}px)`
+                    : undefined,
+              marginInline: reclaimGutter ? "calc(-1 * var(--app-shell-padding))" : undefined,
+            }}
+          >
+            {view === "week" && week && (
+              <WeekDayLabelStrip
+                days={week}
+                hasGroups={scheduleResources.groups !== undefined}
+                resourceLabelWidth={scheduleLabelWidths.resource}
+                groupLabelWidth={scheduleLabelWidths.group}
+                chromeOffset={topChromeHeight}
+                innerRef={weekDayLabelRef}
+                windowChangeRef={advanceWeekLabelRef}
+              />
+            )}
+            {/* Pinned hour rulers for the schedule views. Only rendered with the
             real grid (not skeleton/empty state) so the measured slot width is
             meaningful; the Week one stacks beneath its day-label strip. */}
-          {!gridLoading && view === "week" && week && scheduleResources.resources.length > 0 && (
-            <TimeRulerStrip
-              hasGroups={scheduleResources.groups !== undefined}
-              resourceLabelWidth={scheduleLabelWidths.resource}
-              groupLabelWidth={scheduleLabelWidths.group}
-              chromeOffset={topChromeHeight}
-              stackBelowHeight="calc(var(--mantine-scale) * 2rem)"
-              innerRef={weekRulerRef}
-              days={7}
-              windowChangeRef={advanceWeekRulerRef}
-            />
-          )}
-          {!gridLoading && view === "schedule" && scheduleResources.resources.length > 0 && (
-            <TimeRulerStrip
-              hasGroups={scheduleResources.groups !== undefined}
-              resourceLabelWidth={scheduleLabelWidths.resource}
-              groupLabelWidth={scheduleLabelWidths.group}
-              chromeOffset={topChromeHeight}
-              innerRef={dayRulerRef}
-              windowChangeRef={advanceDayRulerRef}
-            />
-          )}
-          {/* Pinned weekday-initials strip for the Month view (replaces Mantine's
+            {!gridLoading && view === "week" && week && scheduleResources.resources.length > 0 && (
+              <TimeRulerStrip
+                hasGroups={scheduleResources.groups !== undefined}
+                resourceLabelWidth={scheduleLabelWidths.resource}
+                groupLabelWidth={scheduleLabelWidths.group}
+                chromeOffset={topChromeHeight}
+                stackBelowHeight="calc(var(--mantine-scale) * 2rem)"
+                innerRef={weekRulerRef}
+                days={7}
+                windowChangeRef={advanceWeekRulerRef}
+              />
+            )}
+            {!gridLoading && view === "schedule" && scheduleResources.resources.length > 0 && (
+              <TimeRulerStrip
+                hasGroups={scheduleResources.groups !== undefined}
+                resourceLabelWidth={scheduleLabelWidths.resource}
+                groupLabelWidth={scheduleLabelWidths.group}
+                chromeOffset={topChromeHeight}
+                innerRef={dayRulerRef}
+                windowChangeRef={advanceDayRulerRef}
+              />
+            )}
+            {/* Pinned weekday-initials strip for the Month view (replaces Mantine's
             own row, which scrolls away inside the grid's ScrollArea). Its track
             is sized to the zoomed grid so the initials stay over their columns. */}
-          {/* Rendered during the month skeleton too: it is the real grid's
+            {/* Rendered during the month skeleton too: it is the real grid's
               header and lives outside the animated/view-transition box, so the
               header never disappears or jumps mid-step. */}
-          {shownView === "month" && (
-            <MonthWeekdayStrip
-              chromeOffset={topChromeHeight}
-              innerRef={monthWeekdayTrackRef}
-              weekStartsOn={weekStartsOn}
-              // In the fit-to-height column at `lg` the strip is the column's
-              // fixed header (the box is bounded, so nothing scrolls to pin
-              // against); below `lg` it stays the classic pinned strip.
-              sticky={!isDesktop}
-            />
-          )}
-          {/* Grid/skeleton swipe on a view/date change: `gridSlideRef` is
+            {shownView === "month" && (
+              <MonthWeekdayStrip
+                chromeOffset={topChromeHeight}
+                innerRef={monthWeekdayTrackRef}
+                weekStartsOn={weekStartsOn}
+                // In the fit-to-height column at `lg` the strip is the column's
+                // fixed header (the box is bounded, so nothing scrolls to pin
+                // against); below `lg` it stays the classic pinned strip.
+                sticky={!isDesktop}
+              />
+            )}
+            {/* Grid/skeleton swipe on a view/date change: `gridSlideRef` is
             animated via `el.animate` (Web Animations API) on the change; the
             inner bleed wrapper's overflow clip contains the transient offset.
             The pinned strips/rulers and pan controls stay outside, static. */}
-          <Box
-            ref={monthFitRef}
-            style={{
-              position: "relative",
-              // Fit-to-height month (`lg`): this box is the column's flexible
-              // remainder (measured for the fill math); the grid's rows land
-              // exactly inside it, so it never scrolls.
-              ...(monthFitActive ? { flex: "1 1 auto", minHeight: 0, overflowY: "auto" } : null),
-            }}
-          >
-            <CrossfadeSwap
-              loading={gridLoading}
-              label="Loading calendar"
-              fill={boundedPage}
-              skeleton={
-                // Skeleton flavor follows the optimistic view: the shape you
-                // tapped is what appears to load (same contract as loading.tsx,
-                // which resolves the remembered view from the cookie).
-                <>
-                  {shownView === "month" ? (
-                    <MonthGridSkeleton
-                      rows={monthGridRows(shownMonth, weekStartsOn)}
-                      fill={monthFitActive}
-                      // The pinned weekday strip below is the real header and
-                      // sits outside the animated box, so the skeleton must not
-                      // draw its own (that offset was the "blob" on the slide).
-                      withWeekdayRow={false}
-                      // Match the real grid's fitted chip/row variables.
-                      style={monthFitStyle}
-                    />
-                  ) : shownIsWeekV2 ? (
-                    <WeekMatrixSkeleton />
-                  ) : shownIsGridWeek ? (
-                    <WeekGridViewSkeleton chromeOffset={topChromeHeight} />
-                  ) : shownIsWeek ? (
-                    <WeekGridSkeleton />
-                  ) : shownIsAgenda ? (
-                    <AgendaListSkeleton />
-                  ) : (
-                    <ScheduleGridSkeleton />
-                  )}
-                </>
-              }
+            <Box
+              ref={monthFitRef}
+              style={{
+                position: "relative",
+                // Fit-to-height month (`lg`): this box is the column's flexible
+                // remainder (measured for the fill math); the grid's rows land
+                // exactly inside it, so it never scrolls.
+                ...(monthFitActive ? { flex: "1 1 auto", minHeight: 0, overflowY: "auto" } : null),
+              }}
             >
-              {view === "month" ? (
-                <MonthView
-                  // While an adjacent month is loading, anchor the grid to the tapped
-                  // month (`shownMonth`) so it draws immediately from the held events
-                  // (which already cover it) instead of showing the previous month;
-                  // the read then swaps the full event set in place.
-                  date={`${monthOptimistic ? shownMonth : month}-01 00:00:00`}
-                  firstDayOfWeek={firstDayOfWeek(weekStartsOn)}
-                  // Pre-sorted so the user's events claim the top rows of each day
-                  // (the grid assigns rows greedily in input order); their chips get
-                  // the amber ring via renderEvent.
-                  events={monthEvents}
-                  // The page range-reads the months the natural grid spans
-                  // (monthGridMonths), so the dimmed adjacent-month days render
-                  // their events too.
-                  withHeader={false}
-                  // No consistent-weeks padding: the grid renders only the weeks
-                  // that overlap the month (4–6 rows), never a full trailing week
-                  // pulled in from the next month. `monthGridRows` mirrors this.
-                  consistentWeeks={false}
-                  // The built-in weekday row scrolls away (its ScrollArea is
-                  // content-height); the pinned MonthWeekdayStrip replaces it.
-                  withWeekDays={false}
-                  // Zoomed scroll-content width (see ZOOM_VAR above): 100% at zoom 1
-                  // (the whole week fits), wider when zoomed in. The width and the
-                  // scroll re-anchor are both driven by the JS zoom animation.
-                  // Fit-to-height (`lg`): the fractional fill var on the view root
-                  // makes the natural rows land exactly inside the bounded box
-                  // (`monthFitStyle` above); below `lg` it is undefined and the
-                  // library's natural row height applies.
-                  style={monthFitStyle}
-                  styles={{ monthViewInner: MONTH_INNER_STYLE }}
-                  // Full desktop only (≥800px, not the compact tier): make the
-                  // in-cell chip text match the 14px day number (globals.css).
-                  classNames={{
-                    monthView:
-                      isDesktopWide && !isCompactDesktop
-                        ? "c2-month-grid--full-desktop"
-                        : undefined,
-                  }}
-                  scrollAreaProps={monthScrollAreaProps}
-                  // Fit-height chip count (`lg`): 4 while the fitted row can hold
-                  // 21px slots, fewer when it can't, so the chip text never falls
-                  // into the library's 9px auto-size tier (see `monthFitChips`
-                  // above); below `lg` the natural mobile count stays 3.
-                  maxEventsPerDay={monthFitActive ? (monthFitChips ?? 4) : isDesktop ? 4 : 3}
-                  moreEventsProps={{
-                    // On the fit-to-width zoom the 7 columns drop to ~45-51px on
-                    // narrow phones; the library's "+ more" button has no nowrap /
-                    // ellipsis (unlike the event chips), so a wrapped label bleeds
-                    // into the week below. Pin it to a single line via the Styles
-                    // API root (never `style` — the library spreads its absolute
-                    // positioning inline and that would override it).
-                    styles: {
-                      moreEventsButton: {
+              <CrossfadeSwap
+                loading={gridLoading}
+                label="Loading calendar"
+                fill={boundedPage}
+                skeleton={
+                  // Skeleton flavor follows the optimistic view: the shape you
+                  // tapped is what appears to load (same contract as loading.tsx,
+                  // which resolves the remembered view from the cookie).
+                  <>
+                    {shownView === "month" ? (
+                      <MonthGridSkeleton
+                        rows={monthGridRows(shownMonth, weekStartsOn)}
+                        fill={monthFitActive}
+                        // The pinned weekday strip below is the real header and
+                        // sits outside the animated box, so the skeleton must not
+                        // draw its own (that offset was the "blob" on the slide).
+                        withWeekdayRow={false}
+                        // Match the real grid's fitted chip/row variables.
+                        style={monthFitStyle}
+                      />
+                    ) : shownIsWeekV2 ? (
+                      <WeekMatrixSkeleton />
+                    ) : shownIsGridWeek ? (
+                      <WeekGridViewSkeleton chromeOffset={topChromeHeight} />
+                    ) : shownIsWeek ? (
+                      <WeekGridSkeleton />
+                    ) : shownIsAgenda ? (
+                      <AgendaListSkeleton />
+                    ) : (
+                      <ScheduleGridSkeleton />
+                    )}
+                  </>
+                }
+              >
+                {view === "month" ? (
+                  <MonthView
+                    // While an adjacent month is loading, anchor the grid to the tapped
+                    // month (`shownMonth`) so it draws immediately from the held events
+                    // (which already cover it) instead of showing the previous month;
+                    // the read then swaps the full event set in place.
+                    date={`${monthOptimistic ? shownMonth : month}-01 00:00:00`}
+                    firstDayOfWeek={firstDayOfWeek(weekStartsOn)}
+                    // Pre-sorted so the user's events claim the top rows of each day
+                    // (the grid assigns rows greedily in input order); their chips get
+                    // the amber ring via renderEvent.
+                    events={monthEvents}
+                    // The page range-reads the months the natural grid spans
+                    // (monthGridMonths), so the dimmed adjacent-month days render
+                    // their events too.
+                    withHeader={false}
+                    // No consistent-weeks padding: the grid renders only the weeks
+                    // that overlap the month (4–6 rows), never a full trailing week
+                    // pulled in from the next month. `monthGridRows` mirrors this.
+                    consistentWeeks={false}
+                    // The built-in weekday row scrolls away (its ScrollArea is
+                    // content-height); the pinned MonthWeekdayStrip replaces it.
+                    withWeekDays={false}
+                    // Zoomed scroll-content width (see ZOOM_VAR above): 100% at zoom 1
+                    // (the whole week fits), wider when zoomed in. The width and the
+                    // scroll re-anchor are both driven by the JS zoom animation.
+                    // Fit-to-height (`lg`): the fractional fill var on the view root
+                    // makes the natural rows land exactly inside the bounded box
+                    // (`monthFitStyle` above); below `lg` it is undefined and the
+                    // library's natural row height applies.
+                    style={monthFitStyle}
+                    styles={{ monthViewInner: MONTH_INNER_STYLE }}
+                    // Full desktop only (≥800px, not the compact tier): make the
+                    // in-cell chip text match the 14px day number (globals.css).
+                    classNames={{
+                      monthView:
+                        isDesktopWide && !isCompactDesktop
+                          ? "c2-month-grid--full-desktop"
+                          : undefined,
+                    }}
+                    scrollAreaProps={monthScrollAreaProps}
+                    // Fit-height chip count (`lg`): 4 while the fitted row can hold
+                    // 21px slots, fewer when it can't, so the chip text never falls
+                    // into the library's 9px auto-size tier (see `monthFitChips`
+                    // above); below `lg` the natural mobile count stays 3.
+                    maxEventsPerDay={monthFitActive ? (monthFitChips ?? 4) : isDesktop ? 4 : 3}
+                    moreEventsProps={{
+                      // On the fit-to-width zoom the 7 columns drop to ~45-51px on
+                      // narrow phones; the library's "+ more" button has no nowrap /
+                      // ellipsis (unlike the event chips), so a wrapped label bleeds
+                      // into the week below. Pin it to a single line via the Styles
+                      // API root (never `style` — the library spreads its absolute
+                      // positioning inline and that would override it).
+                      styles: {
+                        moreEventsButton: {
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        },
+                      },
+                    }}
+                    renderEvent={renderMyMonthEvent}
+                    onEventClick={(event, e) => {
+                      // Stand-ins have no real Google id yet — ignore taps on them.
+                      if (isOptimisticStandIn(event as CalendarEvent)) return;
+                      setDetailOriginRect(e.currentTarget.getBoundingClientRect());
+                      setDetailEvent(event as unknown as CalendarEvent);
+                    }}
+                    onDayClick={(d, e) => openDayModal(d, e.currentTarget.getBoundingClientRect())}
+                  />
+                ) : isAgenda ? (
+                  <div
+                    ref={agendaTabSwipeRef}
+                    style={{ touchAction: "pan-y", overflow: "hidden" }}
+                    onPointerDown={resetSwipeSuppression}
+                    onClickCapture={(event) => {
+                      if (swipedRef.current) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        swipedRef.current = false;
+                      }
+                    }}
+                  >
+                    {/* The day key restarts the directional slide-in on every day
+                change; month edges get the reveal fade instead (slide dir is
+                cleared for those). */}
+                    <div
+                      key={headerDate}
+                      className={
+                        agendaSlideDir === 1
+                          ? "agenda-slide-next"
+                          : agendaSlideDir === -1
+                            ? "agenda-slide-prev"
+                            : undefined
+                      }
+                    >
+                      <AgendaView
+                        rangeStart={headerDate}
+                        rangeEnd={headerDate}
+                        events={agendaTabEvents}
+                        // The view root is an unstyled Box, so the shared boxed look of
+                        // the other views comes from here. The nav row above already
+                        // shows the day, so the AgendaView's own range and per-day date
+                        // headers are hidden.
+                        style={{
+                          border: "1px solid var(--mantine-color-default-border)",
+                          borderRadius: "var(--mantine-radius-md)",
+                          overflow: "hidden",
+                        }}
+                        styles={{
+                          agendaViewHeader: { display: "none" },
+                          agendaViewDateHeader: { display: "none" },
+                        }}
+                        // The user's entries get the amber bar/tint + bold title
+                        // (c2-my-agenda-event, globals.css); time order is kept.
+                        renderEvent={renderMyAgendaEvent}
+                        onEventClick={(event, e) => {
+                          if (isOptimisticStandIn(event as CalendarEvent)) return;
+                          setDetailOriginRect(e.currentTarget.getBoundingClientRect());
+                          setDetailEvent(event as unknown as CalendarEvent);
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : isGridWeek && week ? (
+                  // Week (Grid): Mantine's conventional 7-day week grid with time on
+                  // the vertical axis. It needs no department rows, so it renders
+                  // above the empty-resource guard. `withHeader={false}` drops the
+                  // library's own nav controls (the app's nav row drives the period)
+                  // but keeps its weekday/day-number row and all-day section. The grid
+                  // is viewport-bounded (`scrollAreaProps` below) so it scrolls
+                  // internally with its day header + all-day row pinned at the top —
+                  // unlike the other views, whose grids page-scroll with pinned strips
+                  // rendered outside their scrollers. Its
+                  // zoom is two-axis: the slot height always scales, and the day
+                  // columns widen past the fit level (styles below) so events grow
+                  // both ways and the grid pans horizontally.
+                  <WeekView
+                    date={date}
+                    firstDayOfWeek={firstDayOfWeek(weekStartsOn)}
+                    events={viewEvents}
+                    startTime="00:00:00"
+                    endTime="23:59:59"
+                    intervalMinutes={60}
+                    slotHeight={gridWeekSlotHeightValue}
+                    withHeader={false}
+                    withCurrentTimeIndicator
+                    // Week containing today opens at the current time, other weeks at
+                    // the week's first day 07:00 (mount-only, re-applied after each
+                    // tab switch / date navigation remounts the grid via the skeleton).
+                    startScrollTime={
+                      week.includes(today) ? `${today} ${currentScrollTime}` : `${week[0]} 07:00:00`
+                    }
+                    // Stable hooks for the scrolled-only separation rule in
+                    // globals.css (the library flags the day header with
+                    // `data-scrolled` once the grid scrolls).
+                    classNames={{
+                      weekViewHeader: "c2-weekgrid-head",
+                      weekViewAllDaySlots: "c2-weekgrid-allday",
+                    }}
+                    // Horizontal zoom: the day-header, all-day and column rows all
+                    // take the same width multiplier (WEEK_GRID_COLUMN_WIDTH, driven
+                    // by the shared ZOOM_VAR and animated by `animateZoom`), so they
+                    // stay aligned while the grid overflows into the pan. At the fit
+                    // level the width is 100% (the library's own layout), so nothing
+                    // changes until zoomed in.
+                    styles={{
+                      // Sticky chrome ladder: regular events (3) < highlighted events
+                      // (4 — the app's c2-my-event / c2-ext-event classes in
+                      // globals.css) < hour labels (5) < all-day row (6) < day header
+                      // (7). Everything above 3 exists because the library's
+                      // timed-event root is 3 and the highlight classes are 4: the
+                      // all-day row must clear the in-day chips (else they paint over
+                      // it once the grid scrolls — it opens at the current time), and
+                      // the pinned hour column must clear the highlighted chips.
+                      weekViewHeader: {
+                        width: WEEK_GRID_COLUMN_WIDTH,
+                        zIndex: 7,
+                        // At lg the scroller is lifted behind the chrome, so pin the
+                        // day header just below it (the scroller's top is now the
+                        // header offset, so `top: topChromeHeight` = chrome bottom).
+                        // Below lg the library's `top: 0` stands.
+                        top: isDesktop ? `${topChromeHeight}px` : undefined,
+                      },
+                      // Left label column pinned while panning (the columns overflow
+                      // by default at the 2× fit zoom): the week-number corner, the
+                      // "All day" label and the hour labels each stick to the
+                      // scroller's left edge, opaque so the day columns scroll under.
+                      weekViewCorner: {
+                        position: "sticky",
+                        left: 0,
+                        zIndex: 1,
+                        backgroundColor: "var(--mantine-color-body)",
+                      },
+                      // Pin the all-day row under the day header so both stay
+                      // visible while the hour rows scroll. The header is
+                      // `--week-view-week-day-height` tall with a -1px bottom margin.
+                      // At lg both are offset below the lifted chrome (`top:
+                      // topChromeHeight`).
+                      weekViewAllDaySlots: {
+                        width: WEEK_GRID_COLUMN_WIDTH,
+                        position: "sticky",
+                        top: isDesktop
+                          ? `calc(${topChromeHeight}px + var(--week-view-week-day-height) - 1px)`
+                          : "calc(var(--week-view-week-day-height) - 1px)",
+                        zIndex: 6,
+                        backgroundColor: "var(--mantine-color-body)",
+                      },
+                      // Above the all-day event chips (the library gives those
+                      // z-index 2 inside the row's stacking context).
+                      weekViewAllDaySlotsLabel: {
+                        position: "sticky",
+                        left: 0,
+                        zIndex: 3,
+                        backgroundColor: "var(--mantine-color-body)",
+                        // When all-day events overflow the strip's two lanes the label
+                        // is replaced by the inline "+N more" trigger overlay below;
+                        // zero the font so the stock "All day" text can't show through.
+                        fontSize: gridWeekAllDay.hidden.length > 0 ? 0 : undefined,
+                      },
+                      weekViewSlotLabels: {
+                        position: "sticky",
+                        left: 0,
+                        // Above the highlighted event chips (the app's c2-my-event /
+                        // c2-ext-event set z-index 4 in globals.css).
+                        zIndex: 5,
+                      },
+                      // The library clips the inner (overflow: hidden), which traps
+                      // the hour labels' sticky-left in a scrollport that never
+                      // scrolls; releasing it lets them pin to the scroller.
+                      weekViewInner: { width: WEEK_GRID_COLUMN_WIDTH, overflow: "visible" },
+                    }}
+                    // The merged viewport serves both the slot-height zoom re-anchor
+                    // (layout effect above) and the drag/edge pan.
+                    scrollAreaProps={gridWeekScrollAreaProps}
+                    // External events get the purple ring (c2-ext-event), the user's
+                    // own get the amber one (c2-my-event) — same pass-through root as
+                    // the Month grid, plus the all-day overflow suppression (§1.7.1).
+                    renderEvent={renderGridWeekEvent}
+                    onEventClick={(event, e) => {
+                      if (isOptimisticStandIn(event as CalendarEvent)) return;
+                      setDetailOriginRect(e.currentTarget.getBoundingClientRect());
+                      setDetailEvent(event as unknown as CalendarEvent);
+                    }}
+                  />
+                ) : scheduleResources.resources.length === 0 ? (
+                  <Paper withBorder radius="md">
+                    {userFilterActive ? (
+                      <EmptyState
+                        icon={<IconUserOff size={18} />}
+                        description="No active users match the Users filter."
+                        actionLabel="Clear filters"
+                        onAction={clearFilters}
+                      />
+                    ) : (
+                      <EmptyState
+                        icon={<IconUserOff size={18} />}
+                        description="No users in the selected calendars yet. Assign users to a department (Admin Settings) or adjust the filters."
+                        actionLabel="Adjust filters"
+                        onAction={openFilter}
+                      />
+                    )}
+                  </Paper>
+                ) : isWeekV2 && week ? (
+                  <WeekMatrixView
+                    days={week}
+                    resources={scheduleResources.resources}
+                    groups={scheduleResources.groups}
+                    events={viewEvents}
+                    memberships={departmentMemberships}
+                    today={today}
+                    myRowId={currentUser}
+                    renderResourceLabel={renderResourceLabel}
+                    settledIds={justSettledIds}
+                    // The matrix bleeds with the canvas, so its floating controls
+                    // anchor to the padded `weekBoxRef` (not the matrix root) to stay
+                    // fixed when zoomed in.
+                    controlsAnchorRef={weekBoxRef}
+                    onEventClick={(event, e) => {
+                      if (isOptimisticStandIn(event)) return;
+                      setDetailOriginRect(e.currentTarget.getBoundingClientRect());
+                      setDetailEvent(event);
+                    }}
+                    onCellClick={(day, e) => {
+                      if (!googleConfigured) {
+                        return; // Same guard as the "New event" FAB.
+                      }
+                      openCreate(day, e.currentTarget.getBoundingClientRect());
+                    }}
+                    zoom={weekMatrixZoom}
+                    onZoomIn={() => {
+                      const next = stepZoom(weekMatrixZoom, 1);
+                      setWeekMatrixZoom(next);
+                      announce(`Zoom ${Math.round(next * 100)}%`);
+                    }}
+                    onZoomOut={() => {
+                      const next = stepZoom(weekMatrixZoom, -1);
+                      setWeekMatrixZoom(next);
+                      announce(`Zoom ${Math.round(next * 100)}%`);
+                    }}
+                    onZoomChange={setWeekMatrixZoom}
+                    chromeOffset={topChromeHeight}
+                    bottomBarrierRef={isDesktop ? null : fabStackRef}
+                  />
+                ) : isWeek ? (
+                  <ResourcesWeekView
+                    date={date}
+                    firstDayOfWeek={firstDayOfWeek(weekStartsOn)}
+                    resources={scheduleResources.resources}
+                    groups={scheduleResources.groups}
+                    events={scheduleEvents}
+                    startTime="00:00:00"
+                    endTime="23:59:59"
+                    intervalMinutes={60}
+                    rowHeight={56}
+                    withHeader={false}
+                    withCurrentTimeIndicator
+                    // Week containing today opens at the current time, other weeks at
+                    // the week's first day 07:00 (mount-only effect, re-applied after
+                    // each tab switch / date navigation remounts the grid via the
+                    // skeleton).
+                    startScrollDateTime={
+                      week
+                        ? week.includes(today)
+                          ? `${today} ${currentScrollTime}`
+                          : `${week[0]} 07:00:00`
+                        : undefined
+                    }
+                    onEventClick={(event, e) => {
+                      if (isOptimisticStandIn(event as CalendarEvent)) return;
+                      setDetailOriginRect(e.currentTarget.getBoundingClientRect());
+                      setDetailEvent(event as unknown as CalendarEvent);
+                    }}
+                    // The resource-label column width is not a typed ResourcesWeekView
+                    // var, so it is set as a CSS variable on the root (cascades to the
+                    // all-day sticky labels and the time-indicator offset the same way
+                    // the Day view's typed var does). The hour-slot width is derived
+                    // from the shared ZOOM_VAR (`--c2-zoom` / `--c2-zoom-anim`) and the
+                    // `--c2-slot-base` published on the canvas wrapper, so it animates
+                    // in step with the scroll; the pinned day-label strip + hour ruler
+                    // re-measure it on change.
+                    style={
+                      {
+                        "--resources-week-view-resource-label-width": scheduleLabelWidths.resource,
+                        "--resources-week-view-slot-width": `calc(var(--c2-slot-base) * ${ZOOM_VAR})`,
+                      } as CSSProperties
+                    }
+                    vars={() => ({
+                      resourcesWeekView: {
+                        "--resources-week-view-group-label-width": scheduleLabelWidths.group,
+                      },
+                    })}
+                    styles={{
+                      // Replaced by the pinned WeekDayLabelStrip above (Mantine's own
+                      // labels center in each 1440px-wide day column, so they are
+                      // effectively invisible on a phone). The strip must sit directly
+                      // above the grid, so it lives outside the scroll area. The time
+                      // labels are replaced the same way by the pinned TimeRulerStrip.
+                      resourcesWeekViewDayLabelsRow: { display: "none" },
+                      resourcesWeekViewTimeLabelsRow: { display: "none" },
+                      resourcesWeekViewResourceLabel: {
                         whiteSpace: "nowrap",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
+                        paddingInline: 0,
                       },
-                    },
-                  }}
-                  renderEvent={renderMyMonthEvent}
-                  onEventClick={(event, e) => {
-                    // Stand-ins have no real Google id yet — ignore taps on them.
-                    if (isOptimisticStandIn(event as CalendarEvent)) return;
-                    setDetailOriginRect(e.currentTarget.getBoundingClientRect());
-                    setDetailEvent(event as unknown as CalendarEvent);
-                  }}
-                  onDayClick={(d, e) => openDayModal(d, e.currentTarget.getBoundingClientRect())}
-                />
-              ) : isAgenda ? (
-                <div
-                  ref={agendaTabSwipeRef}
-                  style={{ touchAction: "pan-y", overflow: "hidden" }}
-                  onPointerDown={resetSwipeSuppression}
-                  onClickCapture={(event) => {
-                    if (swipedRef.current) {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      swipedRef.current = false;
+                    }}
+                    labels={{ resources: "" }}
+                    // onScrollPositionChange feeds the pinned day-label strip and the
+                    // ruler's translateX tracking; viewportRef syncs the ruler after
+                    // mount/loads (see the layout effect above).
+                    scrollAreaProps={weekScrollAreaProps}
+                    // External events get the purple chip ring (pass-through otherwise,
+                    // so timed and all-day bars keep their default rendering).
+                    renderEvent={renderScheduleEvent}
+                    renderResourceLabel={renderResourceLabel}
+                    renderGroupLabel={renderGroupLabel}
+                  />
+                ) : (
+                  <ResourcesDayView
+                    date={date}
+                    resources={scheduleResources.resources}
+                    groups={scheduleResources.groups}
+                    events={scheduleEvents}
+                    startTime="00:00:00"
+                    endTime="23:59:59"
+                    intervalMinutes={60}
+                    // Today opens at the current time; other days at the 07:00
+                    // working-day default (re-applied on every mount, i.e. after each
+                    // tab switch / date navigation remounts the grid via the skeleton).
+                    startScrollTime={date === today ? currentScrollTime : "07:00:00"}
+                    rowHeight={56}
+                    withHeader={false}
+                    withCurrentTimeIndicator
+                    onEventClick={(event, e) => {
+                      if (isOptimisticStandIn(event as CalendarEvent)) return;
+                      setDetailOriginRect(e.currentTarget.getBoundingClientRect());
+                      setDetailEvent(event as unknown as CalendarEvent);
+                    }}
+                    // Zoomed hour-slot width: derives from the shared ZOOM_VAR and the
+                    // `--c2-slot-base` published on the canvas wrapper (default 80px at
+                    // zoom 1); the pinned hour ruler re-measures it on change (layout
+                    // effect below).
+                    style={
+                      {
+                        "--resources-day-view-slot-width": `calc(var(--c2-slot-base) * ${ZOOM_VAR})`,
+                      } as CSSProperties
                     }
-                  }}
-                >
-                  {/* The day key restarts the directional slide-in on every day
-                change; month edges get the reveal fade instead (slide dir is
-                cleared for those). */}
-                  <div
-                    key={headerDate}
-                    className={
-                      agendaSlideDir === 1
-                        ? "agenda-slide-next"
-                        : agendaSlideDir === -1
-                          ? "agenda-slide-prev"
-                          : undefined
-                    }
-                  >
-                    <AgendaView
-                      rangeStart={headerDate}
-                      rangeEnd={headerDate}
-                      events={agendaTabEvents}
-                      // The view root is an unstyled Box, so the shared boxed look of
-                      // the other views comes from here. The nav row above already
-                      // shows the day, so the AgendaView's own range and per-day date
-                      // headers are hidden.
-                      style={{
-                        border: "1px solid var(--mantine-color-default-border)",
-                        borderRadius: "var(--mantine-radius-md)",
+                    vars={() => ({
+                      resourcesDayView: {
+                        "--resources-day-view-resource-label-width": scheduleLabelWidths.resource,
+                        "--resources-day-view-group-label-width": scheduleLabelWidths.group,
+                      },
+                    })}
+                    styles={{
+                      // Replaced by the pinned TimeRulerStrip above (the library's own
+                      // row is sticky only inside its ScrollArea viewport, which never
+                      // scrolls vertically — the page does).
+                      resourcesDayViewTimeLabelsRow: { display: "none" },
+                      resourcesDayViewResourceLabel: {
+                        whiteSpace: "nowrap",
                         overflow: "hidden",
-                      }}
-                      styles={{
-                        agendaViewHeader: { display: "none" },
-                        agendaViewDateHeader: { display: "none" },
-                      }}
-                      // The user's entries get the amber bar/tint + bold title
-                      // (c2-my-agenda-event, globals.css); time order is kept.
-                      renderEvent={renderMyAgendaEvent}
-                      onEventClick={(event, e) => {
-                        if (isOptimisticStandIn(event as CalendarEvent)) return;
-                        setDetailOriginRect(e.currentTarget.getBoundingClientRect());
-                        setDetailEvent(event as unknown as CalendarEvent);
-                      }}
-                    />
-                  </div>
-                </div>
-              ) : isGridWeek && week ? (
-                // Week (Grid): Mantine's conventional 7-day week grid with time on
-                // the vertical axis. It needs no department rows, so it renders
-                // above the empty-resource guard. `withHeader={false}` drops the
-                // library's own nav controls (the app's nav row drives the period)
-                // but keeps its weekday/day-number row and all-day section. The grid
-                // is viewport-bounded (`scrollAreaProps` below) so it scrolls
-                // internally with its day header + all-day row pinned at the top —
-                // unlike the other views, whose grids page-scroll with pinned strips
-                // rendered outside their scrollers. Its
-                // zoom is two-axis: the slot height always scales, and the day
-                // columns widen past the fit level (styles below) so events grow
-                // both ways and the grid pans horizontally.
-                <WeekView
-                  date={date}
-                  firstDayOfWeek={firstDayOfWeek(weekStartsOn)}
-                  events={viewEvents}
-                  startTime="00:00:00"
-                  endTime="23:59:59"
-                  intervalMinutes={60}
-                  slotHeight={gridWeekSlotHeightValue}
-                  withHeader={false}
-                  withCurrentTimeIndicator
-                  // Week containing today opens at the current time, other weeks at
-                  // the week's first day 07:00 (mount-only, re-applied after each
-                  // tab switch / date navigation remounts the grid via the skeleton).
-                  startScrollTime={
-                    week.includes(today) ? `${today} ${currentScrollTime}` : `${week[0]} 07:00:00`
-                  }
-                  // Stable hooks for the scrolled-only separation rule in
-                  // globals.css (the library flags the day header with
-                  // `data-scrolled` once the grid scrolls).
-                  classNames={{
-                    weekViewHeader: "c2-weekgrid-head",
-                    weekViewAllDaySlots: "c2-weekgrid-allday",
-                  }}
-                  // Horizontal zoom: the day-header, all-day and column rows all
-                  // take the same width multiplier (WEEK_GRID_COLUMN_WIDTH, driven
-                  // by the shared ZOOM_VAR and animated by `animateZoom`), so they
-                  // stay aligned while the grid overflows into the pan. At the fit
-                  // level the width is 100% (the library's own layout), so nothing
-                  // changes until zoomed in.
-                  styles={{
-                    // Sticky chrome ladder: regular events (3) < highlighted events
-                    // (4 — the app's c2-my-event / c2-ext-event classes in
-                    // globals.css) < hour labels (5) < all-day row (6) < day header
-                    // (7). Everything above 3 exists because the library's
-                    // timed-event root is 3 and the highlight classes are 4: the
-                    // all-day row must clear the in-day chips (else they paint over
-                    // it once the grid scrolls — it opens at the current time), and
-                    // the pinned hour column must clear the highlighted chips.
-                    weekViewHeader: {
-                      width: WEEK_GRID_COLUMN_WIDTH,
-                      zIndex: 7,
-                      // At lg the scroller is lifted behind the chrome, so pin the
-                      // day header just below it (the scroller's top is now the
-                      // header offset, so `top: topChromeHeight` = chrome bottom).
-                      // Below lg the library's `top: 0` stands.
-                      top: isDesktop ? `${topChromeHeight}px` : undefined,
-                    },
-                    // Left label column pinned while panning (the columns overflow
-                    // by default at the 2× fit zoom): the week-number corner, the
-                    // "All day" label and the hour labels each stick to the
-                    // scroller's left edge, opaque so the day columns scroll under.
-                    weekViewCorner: {
-                      position: "sticky",
-                      left: 0,
-                      zIndex: 1,
-                      backgroundColor: "var(--mantine-color-body)",
-                    },
-                    // Pin the all-day row under the day header so both stay
-                    // visible while the hour rows scroll. The header is
-                    // `--week-view-week-day-height` tall with a -1px bottom margin.
-                    // At lg both are offset below the lifted chrome (`top:
-                    // topChromeHeight`).
-                    weekViewAllDaySlots: {
-                      width: WEEK_GRID_COLUMN_WIDTH,
-                      position: "sticky",
-                      top: isDesktop
-                        ? `calc(${topChromeHeight}px + var(--week-view-week-day-height) - 1px)`
-                        : "calc(var(--week-view-week-day-height) - 1px)",
-                      zIndex: 6,
-                      backgroundColor: "var(--mantine-color-body)",
-                    },
-                    // Above the all-day event chips (the library gives those
-                    // z-index 2 inside the row's stacking context).
-                    weekViewAllDaySlotsLabel: {
-                      position: "sticky",
-                      left: 0,
-                      zIndex: 3,
-                      backgroundColor: "var(--mantine-color-body)",
-                      // When all-day events overflow the strip's two lanes the label
-                      // is replaced by the inline "+N more" trigger overlay below;
-                      // zero the font so the stock "All day" text can't show through.
-                      fontSize: gridWeekAllDay.hidden.length > 0 ? 0 : undefined,
-                    },
-                    weekViewSlotLabels: {
-                      position: "sticky",
-                      left: 0,
-                      // Above the highlighted event chips (the app's c2-my-event /
-                      // c2-ext-event set z-index 4 in globals.css).
-                      zIndex: 5,
-                    },
-                    // The library clips the inner (overflow: hidden), which traps
-                    // the hour labels' sticky-left in a scrollport that never
-                    // scrolls; releasing it lets them pin to the scroller.
-                    weekViewInner: { width: WEEK_GRID_COLUMN_WIDTH, overflow: "visible" },
-                  }}
-                  // The merged viewport serves both the slot-height zoom re-anchor
-                  // (layout effect above) and the drag/edge pan.
-                  scrollAreaProps={gridWeekScrollAreaProps}
-                  // External events get the purple ring (c2-ext-event), the user's
-                  // own get the amber one (c2-my-event) — same pass-through root as
-                  // the Month grid, plus the all-day overflow suppression (§1.7.1).
-                  renderEvent={renderGridWeekEvent}
-                  onEventClick={(event, e) => {
-                    if (isOptimisticStandIn(event as CalendarEvent)) return;
-                    setDetailOriginRect(e.currentTarget.getBoundingClientRect());
-                    setDetailEvent(event as unknown as CalendarEvent);
-                  }}
-                />
-              ) : scheduleResources.resources.length === 0 ? (
-                <Paper withBorder radius="md">
-                  {userFilterActive ? (
-                    <EmptyState
-                      icon={<IconUserOff size={18} />}
-                      description="No active users match the Users filter."
-                      actionLabel="Clear filters"
-                      onAction={clearFilters}
-                    />
-                  ) : (
-                    <EmptyState
-                      icon={<IconUserOff size={18} />}
-                      description="No users in the selected calendars yet. Assign users to a department (Admin Settings) or adjust the filters."
-                      actionLabel="Adjust filters"
-                      onAction={openFilter}
-                    />
-                  )}
-                </Paper>
-              ) : isWeekV2 && week ? (
-                <WeekMatrixView
-                  days={week}
-                  resources={scheduleResources.resources}
-                  groups={scheduleResources.groups}
-                  events={viewEvents}
-                  memberships={departmentMemberships}
-                  today={today}
-                  myRowId={currentUser}
-                  renderResourceLabel={renderResourceLabel}
-                  settledIds={justSettledIds}
-                  // The matrix bleeds with the canvas, so its floating controls
-                  // anchor to the padded `weekBoxRef` (not the matrix root) to stay
-                  // fixed when zoomed in.
-                  controlsAnchorRef={weekBoxRef}
-                  onEventClick={(event, e) => {
-                    if (isOptimisticStandIn(event)) return;
-                    setDetailOriginRect(e.currentTarget.getBoundingClientRect());
-                    setDetailEvent(event);
-                  }}
-                  onCellClick={(day, e) => {
-                    if (!googleConfigured) {
-                      return; // Same guard as the "New event" FAB.
-                    }
-                    openCreate(day, e.currentTarget.getBoundingClientRect());
-                  }}
-                  zoom={weekMatrixZoom}
-                  onZoomIn={() => {
-                    const next = stepZoom(weekMatrixZoom, 1);
-                    setWeekMatrixZoom(next);
-                    announce(`Zoom ${Math.round(next * 100)}%`);
-                  }}
-                  onZoomOut={() => {
-                    const next = stepZoom(weekMatrixZoom, -1);
-                    setWeekMatrixZoom(next);
-                    announce(`Zoom ${Math.round(next * 100)}%`);
-                  }}
-                  onZoomChange={setWeekMatrixZoom}
-                  chromeOffset={topChromeHeight}
-                  bottomBarrierRef={isDesktop ? null : fabStackRef}
-                />
-              ) : isWeek ? (
-                <ResourcesWeekView
-                  date={date}
-                  firstDayOfWeek={firstDayOfWeek(weekStartsOn)}
-                  resources={scheduleResources.resources}
-                  groups={scheduleResources.groups}
-                  events={scheduleEvents}
-                  startTime="00:00:00"
-                  endTime="23:59:59"
-                  intervalMinutes={60}
-                  rowHeight={56}
-                  withHeader={false}
-                  withCurrentTimeIndicator
-                  // Week containing today opens at the current time, other weeks at
-                  // the week's first day 07:00 (mount-only effect, re-applied after
-                  // each tab switch / date navigation remounts the grid via the
-                  // skeleton).
-                  startScrollDateTime={
-                    week
-                      ? week.includes(today)
-                        ? `${today} ${currentScrollTime}`
-                        : `${week[0]} 07:00:00`
-                      : undefined
-                  }
-                  onEventClick={(event, e) => {
-                    if (isOptimisticStandIn(event as CalendarEvent)) return;
-                    setDetailOriginRect(e.currentTarget.getBoundingClientRect());
-                    setDetailEvent(event as unknown as CalendarEvent);
-                  }}
-                  // The resource-label column width is not a typed ResourcesWeekView
-                  // var, so it is set as a CSS variable on the root (cascades to the
-                  // all-day sticky labels and the time-indicator offset the same way
-                  // the Day view's typed var does). The hour-slot width is derived
-                  // from the shared ZOOM_VAR (`--c2-zoom` / `--c2-zoom-anim`) and the
-                  // `--c2-slot-base` published on the canvas wrapper, so it animates
-                  // in step with the scroll; the pinned day-label strip + hour ruler
-                  // re-measure it on change.
-                  style={
-                    {
-                      "--resources-week-view-resource-label-width": scheduleLabelWidths.resource,
-                      "--resources-week-view-slot-width": `calc(var(--c2-slot-base) * ${ZOOM_VAR})`,
-                    } as CSSProperties
-                  }
-                  vars={() => ({
-                    resourcesWeekView: {
-                      "--resources-week-view-group-label-width": scheduleLabelWidths.group,
-                    },
-                  })}
-                  styles={{
-                    // Replaced by the pinned WeekDayLabelStrip above (Mantine's own
-                    // labels center in each 1440px-wide day column, so they are
-                    // effectively invisible on a phone). The strip must sit directly
-                    // above the grid, so it lives outside the scroll area. The time
-                    // labels are replaced the same way by the pinned TimeRulerStrip.
-                    resourcesWeekViewDayLabelsRow: { display: "none" },
-                    resourcesWeekViewTimeLabelsRow: { display: "none" },
-                    resourcesWeekViewResourceLabel: {
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      paddingInline: 0,
-                    },
-                  }}
-                  labels={{ resources: "" }}
-                  // onScrollPositionChange feeds the pinned day-label strip and the
-                  // ruler's translateX tracking; viewportRef syncs the ruler after
-                  // mount/loads (see the layout effect above).
-                  scrollAreaProps={weekScrollAreaProps}
-                  // External events get the purple chip ring (pass-through otherwise,
-                  // so timed and all-day bars keep their default rendering).
-                  renderEvent={renderScheduleEvent}
-                  renderResourceLabel={renderResourceLabel}
-                  renderGroupLabel={renderGroupLabel}
-                />
-              ) : (
-                <ResourcesDayView
-                  date={date}
-                  resources={scheduleResources.resources}
-                  groups={scheduleResources.groups}
-                  events={scheduleEvents}
-                  startTime="00:00:00"
-                  endTime="23:59:59"
-                  intervalMinutes={60}
-                  // Today opens at the current time; other days at the 07:00
-                  // working-day default (re-applied on every mount, i.e. after each
-                  // tab switch / date navigation remounts the grid via the skeleton).
-                  startScrollTime={date === today ? currentScrollTime : "07:00:00"}
-                  rowHeight={56}
-                  withHeader={false}
-                  withCurrentTimeIndicator
-                  onEventClick={(event, e) => {
-                    if (isOptimisticStandIn(event as CalendarEvent)) return;
-                    setDetailOriginRect(e.currentTarget.getBoundingClientRect());
-                    setDetailEvent(event as unknown as CalendarEvent);
-                  }}
-                  // Zoomed hour-slot width: derives from the shared ZOOM_VAR and the
-                  // `--c2-slot-base` published on the canvas wrapper (default 80px at
-                  // zoom 1); the pinned hour ruler re-measures it on change (layout
-                  // effect below).
-                  style={
-                    {
-                      "--resources-day-view-slot-width": `calc(var(--c2-slot-base) * ${ZOOM_VAR})`,
-                    } as CSSProperties
-                  }
-                  vars={() => ({
-                    resourcesDayView: {
-                      "--resources-day-view-resource-label-width": scheduleLabelWidths.resource,
-                      "--resources-day-view-group-label-width": scheduleLabelWidths.group,
-                    },
-                  })}
-                  styles={{
-                    // Replaced by the pinned TimeRulerStrip above (the library's own
-                    // row is sticky only inside its ScrollArea viewport, which never
-                    // scrolls vertically — the page does).
-                    resourcesDayViewTimeLabelsRow: { display: "none" },
-                    resourcesDayViewResourceLabel: {
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      paddingInline: 0,
-                    },
-                  }}
-                  labels={{ resources: "" }}
-                  // onScrollPositionChange feeds the ruler's translateX tracking;
-                  // viewportRef syncs it after mount/loads (layout effect above).
-                  scrollAreaProps={dayScrollAreaProps}
-                  // All-day events render as full-width bars whose label would scroll
-                  // out of view; the renderEvent hook re-renders only those and pins the
-                  // title with position: sticky beside the sticky resource column.
-                  // External events get c2-ext-slot-event on the root either way: the
-                  // single root child is the chip in both shapes (the ScheduleEvent
-                  // inner box for timed events, the all-day Box above), so the purple
-                  // ring from globals.css lands on it.
-                  renderEvent={(event, rootProps) => {
-                    const payload = (event as unknown as CalendarEvent).payload;
-                    const extra = [
-                      payload.external === true && "c2-ext-slot-event",
-                      isJustSettledRenderEvent(justSettledIds, event) && "c2-chip-settle",
-                    ]
-                      .filter(Boolean)
-                      .join(" ");
-                    const extClass =
-                      extra.length > 0
-                        ? `${rootProps.className ?? ""} ${extra}`.trim()
-                        : rootProps.className;
-                    const warmedRootProps = withDetailWarm(rootProps);
-                    const isAllDay = Boolean(payload.allDay);
-                    if (!isAllDay) {
-                      return <UnstyledButton {...warmedRootProps} className={extClass} />;
-                    }
-                    const stickyLeft =
-                      scheduleResources.groups !== undefined
-                        ? "calc(var(--resources-day-view-group-label-width) + var(--resources-day-view-resource-label-width) + 4px)"
-                        : "calc(var(--resources-day-view-resource-label-width) + 4px)";
-                    return (
-                      <UnstyledButton {...warmedRootProps} className={extClass}>
-                        <Box
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            width: "100%",
-                            height: "100%",
-                            paddingInline: "4px",
-                            backgroundColor: "var(--event-bg)",
-                            color: "var(--event-color)",
-                            borderRadius: "min(var(--event-radius), 50%)",
-                            pointerEvents: "all",
-                            userSelect: "none",
-                          }}
-                        >
-                          <span
+                        textOverflow: "ellipsis",
+                        paddingInline: 0,
+                      },
+                    }}
+                    labels={{ resources: "" }}
+                    // onScrollPositionChange feeds the ruler's translateX tracking;
+                    // viewportRef syncs it after mount/loads (layout effect above).
+                    scrollAreaProps={dayScrollAreaProps}
+                    // All-day events render as full-width bars whose label would scroll
+                    // out of view; the renderEvent hook re-renders only those and pins the
+                    // title with position: sticky beside the sticky resource column.
+                    // External events get c2-ext-slot-event on the root either way: the
+                    // single root child is the chip in both shapes (the ScheduleEvent
+                    // inner box for timed events, the all-day Box above), so the purple
+                    // ring from globals.css lands on it.
+                    renderEvent={(event, rootProps) => {
+                      const payload = (event as unknown as CalendarEvent).payload;
+                      const extra = [
+                        payload.external === true && "c2-ext-slot-event",
+                        isJustSettledRenderEvent(justSettledIds, event) && "c2-chip-settle",
+                      ]
+                        .filter(Boolean)
+                        .join(" ");
+                      const extClass =
+                        extra.length > 0
+                          ? `${rootProps.className ?? ""} ${extra}`.trim()
+                          : rootProps.className;
+                      const warmedRootProps = withDetailWarm(rootProps);
+                      const isAllDay = Boolean(payload.allDay);
+                      if (!isAllDay) {
+                        return <UnstyledButton {...warmedRootProps} className={extClass} />;
+                      }
+                      const stickyLeft =
+                        scheduleResources.groups !== undefined
+                          ? "calc(var(--resources-day-view-group-label-width) + var(--resources-day-view-resource-label-width) + 4px)"
+                          : "calc(var(--resources-day-view-resource-label-width) + 4px)";
+                      return (
+                        <UnstyledButton {...warmedRootProps} className={extClass}>
+                          <Box
                             style={{
-                              position: "sticky",
-                              left: stickyLeft,
-                              minWidth: 0,
-                              maxWidth: "min(70vw, 100%)",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                              fontSize: "calc(0.75rem * var(--mantine-scale))",
-                              fontWeight: "var(--mantine-font-weight-medium)",
-                              lineHeight: 1,
+                              display: "flex",
+                              alignItems: "center",
+                              width: "100%",
+                              height: "100%",
+                              paddingInline: "4px",
+                              backgroundColor: "var(--event-bg)",
+                              color: "var(--event-color)",
+                              borderRadius: "min(var(--event-radius), 50%)",
+                              pointerEvents: "all",
+                              userSelect: "none",
                             }}
                           >
-                            {event.title}
-                          </span>
-                        </Box>
-                      </UnstyledButton>
-                    );
-                  }}
-                  renderResourceLabel={renderResourceLabel}
-                  renderGroupLabel={renderGroupLabel}
-                />
-              )}
-            </CrossfadeSwap>
+                            <span
+                              style={{
+                                position: "sticky",
+                                left: stickyLeft,
+                                minWidth: 0,
+                                maxWidth: "min(70vw, 100%)",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                                fontSize: "calc(0.75rem * var(--mantine-scale))",
+                                fontWeight: "var(--mantine-font-weight-medium)",
+                                lineHeight: 1,
+                              }}
+                            >
+                              {event.title}
+                            </span>
+                          </Box>
+                        </UnstyledButton>
+                      );
+                    }}
+                    renderResourceLabel={renderResourceLabel}
+                    renderGroupLabel={renderGroupLabel}
+                  />
+                )}
+              </CrossfadeSwap>
 
-            {/* Week (Grid) all-day overflow: the strip clips lanes past the
+              {/* Week (Grid) all-day overflow: the strip clips lanes past the
               second, so the rest are surfaced behind a "+N more" trigger that
               replaces the stock "All day" label in the sticky-left cell
               (docs/dashboard-views.md §1.7.1). The overlay sits outside the
               WeekView subtree, so its geometry mirrors the library defaults
               (--week-view-week-day-height / -slots-label-width /
               -all-day-slots-height) instead of inheriting those vars. */}
-            {!gridLoading && isGridWeek && week && gridWeekAllDay.hidden.length > 0 && (
-              <Box
-                style={{
-                  position: "absolute",
-                  top: "calc(3.625rem * var(--mantine-scale))",
-                  left: 0,
-                  width: "calc(5rem * var(--mantine-scale))",
-                  height: "calc(3rem * var(--mantine-scale))",
-                  display: "flex",
-                  zIndex: 7,
-                  pointerEvents: "none",
-                }}
-              >
-                <MoreEvents
-                  events={gridWeekAllDay.hidden}
-                  moreEventsCount={gridWeekAllDay.hidden.length}
-                  aria-label={`Show ${gridWeekAllDay.hidden.length} more all-day events`}
-                  renderEvent={renderMyMonthEvent}
-                  renderEventBody={(event) =>
-                    `${dayjs(event.start).format("ddd, MMM D")} · ${event.title}`
-                  }
-                  popoverProps={{ position: "bottom-start", offset: 4 }}
-                  styles={{
-                    moreEventsButton: {
-                      flex: "1 1 auto",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      whiteSpace: "nowrap",
-                      fontSize: "calc(0.75rem * var(--mantine-scale))",
-                      lineHeight: 1,
-                      pointerEvents: "all",
-                    },
+              {!gridLoading && isGridWeek && week && gridWeekAllDay.hidden.length > 0 && (
+                <Box
+                  style={{
+                    position: "absolute",
+                    top: "calc(3.625rem * var(--mantine-scale))",
+                    left: 0,
+                    width: "calc(5rem * var(--mantine-scale))",
+                    height: "calc(3rem * var(--mantine-scale))",
+                    display: "flex",
+                    zIndex: 7,
+                    pointerEvents: "none",
                   }}
-                  onEventClick={(event, e) => {
-                    if (isOptimisticStandIn(event as CalendarEvent)) return;
-                    setDetailOriginRect(e.currentTarget.getBoundingClientRect());
-                    setDetailEvent(event as unknown as CalendarEvent);
-                  }}
-                />
-              </Box>
-            )}
+                >
+                  <MoreEvents
+                    events={gridWeekAllDay.hidden}
+                    moreEventsCount={gridWeekAllDay.hidden.length}
+                    aria-label={`Show ${gridWeekAllDay.hidden.length} more all-day events`}
+                    renderEvent={renderMyMonthEvent}
+                    renderEventBody={(event) =>
+                      `${dayjs(event.start).format("ddd, MMM D")} · ${event.title}`
+                    }
+                    popoverProps={{ position: "bottom-start", offset: 4 }}
+                    styles={{
+                      moreEventsButton: {
+                        flex: "1 1 auto",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        whiteSpace: "nowrap",
+                        fontSize: "calc(0.75rem * var(--mantine-scale))",
+                        lineHeight: 1,
+                        pointerEvents: "all",
+                      },
+                    }}
+                    onEventClick={(event, e) => {
+                      if (isOptimisticStandIn(event as CalendarEvent)) return;
+                      setDetailOriginRect(e.currentTarget.getBoundingClientRect());
+                      setDetailEvent(event as unknown as CalendarEvent);
+                    }}
+                  />
+                </Box>
+              )}
+            </Box>
           </Box>
         </Box>
-      </Box>
 
-      {/* The floating control pill (below `lg` only): period label + circular
+        {/* The floating control pill (below `lg` only): period label + circular
           filter/date/view/fullscreen buttons, bottom-right below the FAB
           cluster. See `mobilePill` above. */}
-      {mobilePill}
+        {mobilePill}
 
-      {/* Timeline navigation for the Day/Week (H) grids: the zoom in/out pair
+        {/* Timeline navigation for the Day/Week (H) grids: the zoom in/out pair
           and the right pan arrow share one right-edge control cluster, with the
           left pan arrow edge-anchored on the left (see GridNavControls). Gated
           on the real grid, so a stale scroll state can't linger over the
           skeleton; the zoom pair renders even when the grid fits without
           overflowing. */}
-      {!gridLoading &&
-        scheduleResources.resources.length > 0 &&
-        (isSchedule || (view === "week" && week !== null)) && (
+        {!gridLoading &&
+          scheduleResources.resources.length > 0 &&
+          (isSchedule || (view === "week" && week !== null)) && (
+            <GridNavControls
+              anchorRef={weekBoxRef}
+              layoutKey={`${isDesktop}:${topChromeHeight}:${bottomChromeHeight}`}
+              bottomBarrierRef={isDesktop ? null : fabStackRef}
+              canScrollLeft={schedulePan.canScrollLeft}
+              canScrollRight={schedulePan.canScrollRight}
+              onPan={schedulePan.panTo}
+              zoom={zoom}
+              onZoomIn={() => {
+                const next = stepZoom(zoom, 1);
+                setZoom(next);
+                announce(`Zoom ${Math.round(next * 100)}%`);
+              }}
+              onZoomOut={() => {
+                const next = stepZoom(zoom, -1);
+                setZoom(next);
+                announce(`Zoom ${Math.round(next * 100)}%`);
+              }}
+            />
+          )}
+
+        {/* Week (Grid) zoom: two independent pairs in the right-edge cluster —
+          columns on top (floor at fit; pan arrows appear when it overflows),
+          hour rows below. Its own remembered levels; the row pair is the
+          `secondaryZoom` group. */}
+        {!gridLoading && isGridWeek && week !== null && (
           <GridNavControls
             anchorRef={weekBoxRef}
             layoutKey={`${isDesktop}:${topChromeHeight}:${bottomChromeHeight}`}
             bottomBarrierRef={isDesktop ? null : fabStackRef}
-            canScrollLeft={schedulePan.canScrollLeft}
-            canScrollRight={schedulePan.canScrollRight}
-            onPan={schedulePan.panTo}
-            zoom={zoom}
+            canScrollLeft={gridWeekPan.canScrollLeft}
+            canScrollRight={gridWeekPan.canScrollRight}
+            onPan={gridWeekPan.panTo}
+            zoom={gridWeekColZoom}
+            zoomMin={MIN_COLUMN_ZOOM}
+            label="Columns"
+            secondaryZoom={{
+              value: gridWeekRowZoom,
+              label: "Rows",
+              onIn: () => {
+                const next = stepZoom(gridWeekRowZoom, 1);
+                setGridWeekRowZoom(next);
+                announce(`Rows ${Math.round(next * 100)}%`);
+              },
+              onOut: () => {
+                const next = stepZoom(gridWeekRowZoom, -1);
+                setGridWeekRowZoom(next);
+                announce(`Rows ${Math.round(next * 100)}%`);
+              },
+            }}
             onZoomIn={() => {
-              const next = stepZoom(zoom, 1);
-              setZoom(next);
+              const next = stepZoom(gridWeekColZoom, 1);
+              setGridWeekColZoom(next);
+              announce(`Columns ${Math.round(next * 100)}%`);
+            }}
+            onZoomOut={() => {
+              const next = stepZoom(gridWeekColZoom, -1);
+              setGridWeekColZoom(next);
+              announce(`Columns ${Math.round(next * 100)}%`);
+            }}
+          />
+        )}
+
+        {/* Month-grid navigation: the same right-edge cluster (zoom in/out over
+          the right pan arrow) plus the left pan arrow, driven by the month
+          grid's own pan state (monthPan). The zoom pair always shows; the pan
+          arrows appear only once a zoom level makes the grid overflow the
+          viewport. Zooming out stops at 100% — the fit-to-width floor. */}
+        {!gridLoading && view === "month" && (
+          <GridNavControls
+            anchorRef={weekBoxRef}
+            layoutKey={`${isDesktop}:${topChromeHeight}:${bottomChromeHeight}`}
+            bottomBarrierRef={isDesktop ? null : fabStackRef}
+            canScrollLeft={monthPan.canScrollLeft}
+            canScrollRight={monthPan.canScrollRight}
+            onPan={monthPan.panTo}
+            zoom={monthZoom}
+            zoomMin={MIN_MONTH_ZOOM}
+            zoomMax={MAX_MONTH_ZOOM}
+            onZoomIn={() => {
+              const next = stepMonthZoom(monthZoom, 1);
+              setMonthZoom(next);
               announce(`Zoom ${Math.round(next * 100)}%`);
             }}
             onZoomOut={() => {
-              const next = stepZoom(zoom, -1);
-              setZoom(next);
+              const next = stepMonthZoom(monthZoom, -1);
+              setMonthZoom(next);
               announce(`Zoom ${Math.round(next * 100)}%`);
             }}
           />
         )}
 
-      {/* Week (Grid) zoom: two independent pairs in the right-edge cluster —
-          columns on top (floor at fit; pan arrows appear when it overflows),
-          hour rows below. Its own remembered levels; the row pair is the
-          `secondaryZoom` group. */}
-      {!gridLoading && isGridWeek && week !== null && (
-        <GridNavControls
-          anchorRef={weekBoxRef}
-          layoutKey={`${isDesktop}:${topChromeHeight}:${bottomChromeHeight}`}
-          bottomBarrierRef={isDesktop ? null : fabStackRef}
-          canScrollLeft={gridWeekPan.canScrollLeft}
-          canScrollRight={gridWeekPan.canScrollRight}
-          onPan={gridWeekPan.panTo}
-          zoom={gridWeekColZoom}
-          zoomMin={MIN_COLUMN_ZOOM}
-          label="Columns"
-          secondaryZoom={{
-            value: gridWeekRowZoom,
-            label: "Rows",
-            onIn: () => {
-              const next = stepZoom(gridWeekRowZoom, 1);
-              setGridWeekRowZoom(next);
-              announce(`Rows ${Math.round(next * 100)}%`);
-            },
-            onOut: () => {
-              const next = stepZoom(gridWeekRowZoom, -1);
-              setGridWeekRowZoom(next);
-              announce(`Rows ${Math.round(next * 100)}%`);
-            },
-          }}
-          onZoomIn={() => {
-            const next = stepZoom(gridWeekColZoom, 1);
-            setGridWeekColZoom(next);
-            announce(`Columns ${Math.round(next * 100)}%`);
-          }}
-          onZoomOut={() => {
-            const next = stepZoom(gridWeekColZoom, -1);
-            setGridWeekColZoom(next);
-            announce(`Columns ${Math.round(next * 100)}%`);
-          }}
-        />
-      )}
-
-      {/* Month-grid navigation: the same right-edge cluster (zoom in/out over
-          the right pan arrow) plus the left pan arrow, driven by the month
-          grid's own pan state (monthPan). The zoom pair always shows; the pan
-          arrows appear only once a zoom level makes the grid overflow the
-          viewport. Zooming out stops at 100% — the fit-to-width floor. */}
-      {!gridLoading && view === "month" && (
-        <GridNavControls
-          anchorRef={weekBoxRef}
-          layoutKey={`${isDesktop}:${topChromeHeight}:${bottomChromeHeight}`}
-          bottomBarrierRef={isDesktop ? null : fabStackRef}
-          canScrollLeft={monthPan.canScrollLeft}
-          canScrollRight={monthPan.canScrollRight}
-          onPan={monthPan.panTo}
-          zoom={monthZoom}
-          zoomMin={MIN_MONTH_ZOOM}
-          zoomMax={MAX_MONTH_ZOOM}
-          onZoomIn={() => {
-            const next = stepMonthZoom(monthZoom, 1);
-            setMonthZoom(next);
-            announce(`Zoom ${Math.round(next * 100)}%`);
-          }}
-          onZoomOut={() => {
-            const next = stepMonthZoom(monthZoom, -1);
-            setMonthZoom(next);
-            announce(`Zoom ${Math.round(next * 100)}%`);
-          }}
-        />
-      )}
-
-      {/* Floating fullscreen (immersive) toggle — anchored to the top-right of
+        {/* Floating fullscreen (immersive) toggle — anchored to the top-right of
           the calendar at lg+, beside the zoom/pan cluster. Below `lg` the
           control pill's inline FullscreenButton takes over (visibleFrom="lg"),
           so it is not gated on grid content like GridNavControls. In the
@@ -5783,521 +5407,500 @@ function DashboardViewImpl({
           stacked below it (that tier's nav row is full — the squircle fills it
           — so the jump docks into this top-right cluster; the wide tier anchors
           its pill immediately left of the date-nav chevrons instead). */}
-      <FullscreenToggle
-        anchorRef={weekBoxRef}
-        chromeRef={tabsListRef}
-        layoutKey={`${isDesktop}:${topChromeHeight}:${bottomChromeHeight}`}
-        visibleFrom="lg"
-        active={immersiveMode.active}
-        onToggle={immersiveMode.active ? immersiveMode.exit : immersiveMode.enter}
-        below={
-          isCompactDesktop && offToday ? (
-            <ActionIcon
-              size={40}
-              radius="50%"
-              variant="default"
-              className="c2-glass-btn c2-glass-btn--bordered"
-              aria-label="Back to Today"
-              title="Back to Today"
-              onClick={() => goToday()}
-              onPointerEnter={() => prefetchTodayContext(false)}
-              onFocus={() => prefetchTodayContext(true)}
-              onPointerDown={() => prefetchTodayContext(true)}
-              onTouchStart={() => prefetchTodayContext(true)}
-            >
-              <IconCalendarClock size={18} />
-            </ActionIcon>
-          ) : null
-        }
-      />
+        <FullscreenToggle
+          anchorRef={weekBoxRef}
+          chromeRef={tabsListRef}
+          layoutKey={`${isDesktop}:${topChromeHeight}:${bottomChromeHeight}`}
+          visibleFrom="lg"
+          active={immersiveMode.active}
+          onToggle={immersiveMode.active ? immersiveMode.exit : immersiveMode.enter}
+          below={
+            isCompactDesktop && offToday ? (
+              <ActionIcon
+                size={40}
+                radius="50%"
+                variant="default"
+                className="c2-glass-btn c2-glass-btn--bordered"
+                aria-label="Back to Today"
+                title="Back to Today"
+                onClick={() => goToday()}
+                onPointerEnter={() => prefetchTodayContext(false)}
+                onFocus={() => prefetchTodayContext(true)}
+                onPointerDown={() => prefetchTodayContext(true)}
+                onTouchStart={() => prefetchTodayContext(true)}
+              >
+                <IconCalendarClock size={18} />
+              </ActionIcon>
+            ) : null
+          }
+        />
 
-      <MotionModal
-        opened={agendaDate !== null}
-        onClose={() => setAgendaDate(null)}
-        title={
-          agendaViewDate ? (
-            <Group gap="xs" justify="center" w="100%">
-              <Text fw={600} size="sm" style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
-                {dayjs(agendaViewDate).format("dddd, MMMM D, YYYY")}
-              </Text>
-              <ActionIcon
-                variant="subtle"
-                size="sm"
-                aria-label="Previous day"
-                onClick={() => shiftAgendaDay(-1)}
+        <MotionModal
+          opened={agendaDate !== null}
+          onClose={() => setAgendaDate(null)}
+          title={
+            agendaViewDate ? (
+              <Group gap="xs" justify="center" w="100%">
+                <Text fw={600} size="sm" style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+                  {dayjs(agendaViewDate).format("dddd, MMMM D, YYYY")}
+                </Text>
+                <ActionIcon
+                  variant="subtle"
+                  size="sm"
+                  aria-label="Previous day"
+                  onClick={() => shiftAgendaDay(-1)}
+                >
+                  <IconChevronLeft size={16} />
+                </ActionIcon>
+                <ActionIcon
+                  variant="subtle"
+                  size="sm"
+                  aria-label="Next day"
+                  onClick={() => shiftAgendaDay(1)}
+                >
+                  <IconChevronRight size={16} />
+                </ActionIcon>
+              </Group>
+            ) : (
+              ""
+            )
+          }
+          centered
+          size={isNarrow ? "xs" : isDesktop ? "md" : "sm"}
+          transitionProps={agendaTransitionProps}
+          // One scrollport, not two. Mantine makes the dialog's content
+          // (`[data-modal-content]`) an `overflow-y: auto` box capped at 90dvh;
+          // the day list inside it is a second scroller. Capping that inner list
+          // at 84dvh left header + button + padding overflowing the outer box on
+          // virtually every desktop height, so both boxes scrolled and chained
+          // into each other. Instead the dialog is a fixed flex column: the
+          // header and the "New event" footer keep their height, the body takes
+          // the remainder, and only the list scrolls. `minHeight: 0` on the body
+          // and list is what lets the flex column shrink below their content
+          // instead of overflowing.
+          styles={{
+            content: { display: "flex", flexDirection: "column", overflow: "hidden" },
+            header: { flexShrink: 0 },
+            body: {
+              display: "flex",
+              flexDirection: "column",
+              flex: "1 1 auto",
+              minHeight: 0,
+              overflow: "hidden",
+            },
+          }}
+        >
+          {agendaViewDate && (
+            <>
+              <div
+                ref={agendaSwipeRef}
+                style={{
+                  touchAction: "pan-y",
+                  overflowY: "auto",
+                  // The only scroller: desktop fills the dialog (the flex math
+                  // above bounds it), phones keep the 56dvh cap because the
+                  // floating chrome owns the bottom. On a very short viewport the
+                  // flex column shrinks it below the cap rather than scrolling
+                  // the dialog.
+                  flex: "1 1 auto",
+                  minHeight: 0,
+                  maxHeight: isDesktop ? undefined : "56dvh",
+                  overscrollBehavior: "contain",
+                }}
+                onPointerDown={resetSwipeSuppression}
+                onClickCapture={(event) => {
+                  if (swipedRef.current) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    swipedRef.current = false;
+                  }
+                }}
               >
-                <IconChevronLeft size={16} />
-              </ActionIcon>
-              <ActionIcon
-                variant="subtle"
-                size="sm"
-                aria-label="Next day"
-                onClick={() => shiftAgendaDay(1)}
-              >
-                <IconChevronRight size={16} />
-              </ActionIcon>
-            </Group>
-          ) : (
-            ""
-          )
-        }
-        centered
-        size={isNarrow ? "xs" : isDesktop ? "md" : "sm"}
-        transitionProps={agendaTransitionProps}
-        // One scrollport, not two. Mantine makes the dialog's content
-        // (`[data-modal-content]`) an `overflow-y: auto` box capped at 90dvh;
-        // the day list inside it is a second scroller. Capping that inner list
-        // at 84dvh left header + button + padding overflowing the outer box on
-        // virtually every desktop height, so both boxes scrolled and chained
-        // into each other. Instead the dialog is a fixed flex column: the
-        // header and the "New event" footer keep their height, the body takes
-        // the remainder, and only the list scrolls. `minHeight: 0` on the body
-        // and list is what lets the flex column shrink below their content
-        // instead of overflowing.
-        styles={{
-          content: { display: "flex", flexDirection: "column", overflow: "hidden" },
-          header: { flexShrink: 0 },
-          body: {
-            display: "flex",
-            flexDirection: "column",
-            flex: "1 1 auto",
-            minHeight: 0,
-            overflow: "hidden",
-          },
-        }}
-      >
-        {agendaViewDate && (
-          <>
-            <div
-              ref={agendaSwipeRef}
-              style={{
-                touchAction: "pan-y",
-                overflowY: "auto",
-                // The only scroller: desktop fills the dialog (the flex math
-                // above bounds it), phones keep the 56dvh cap because the
-                // floating chrome owns the bottom. On a very short viewport the
-                // flex column shrinks it below the cap rather than scrolling
-                // the dialog.
-                flex: "1 1 auto",
-                minHeight: 0,
-                maxHeight: isDesktop ? undefined : "56dvh",
-                overscrollBehavior: "contain",
-              }}
-              onPointerDown={resetSwipeSuppression}
-              onClickCapture={(event) => {
-                if (swipedRef.current) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  swipedRef.current = false;
-                }
-              }}
-            >
-              {/* The day key restarts the directional slide-in animation on
+                {/* The day key restarts the directional slide-in animation on
                   every day change; on close the key stays put via
                   displayAgendaDate, so the shrink-out never replays it. */}
-              <div
-                key={agendaViewDate}
-                className={
-                  agendaSlideDir === 1
-                    ? "agenda-slide-next"
-                    : agendaSlideDir === -1
-                      ? "agenda-slide-prev"
-                      : undefined
-                }
-              >
-                <AgendaView
-                  rangeStart={agendaViewDate}
-                  rangeEnd={agendaViewDate}
-                  events={agendaModalEvents}
-                  styles={{
-                    agendaViewHeader: { display: "none" },
-                    agendaViewDateHeader: { display: "none" },
-                  }}
-                  renderEvent={renderMyAgendaEvent}
-                  onEventClick={(event, e) => {
-                    if (isOptimisticStandIn(event as CalendarEvent)) return;
-                    setDetailOriginRect(e.currentTarget.getBoundingClientRect());
-                    setDetailEvent(event as unknown as CalendarEvent);
-                  }}
-                />
+                <div
+                  key={agendaViewDate}
+                  className={
+                    agendaSlideDir === 1
+                      ? "agenda-slide-next"
+                      : agendaSlideDir === -1
+                        ? "agenda-slide-prev"
+                        : undefined
+                  }
+                >
+                  <AgendaView
+                    rangeStart={agendaViewDate}
+                    rangeEnd={agendaViewDate}
+                    events={agendaModalEvents}
+                    styles={{
+                      agendaViewHeader: { display: "none" },
+                      agendaViewDateHeader: { display: "none" },
+                    }}
+                    renderEvent={renderMyAgendaEvent}
+                    onEventClick={(event, e) => {
+                      if (isOptimisticStandIn(event as CalendarEvent)) return;
+                      setDetailOriginRect(e.currentTarget.getBoundingClientRect());
+                      setDetailEvent(event as unknown as CalendarEvent);
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-            <Button
-              w="100%"
-              mt="sm"
-              leftSection={<IconPlus size={20} />}
-              disabled={!googleConfigured || offline}
-              // Never squeezed by the scrolling list above it.
-              style={{ flexShrink: 0 }}
-              onClick={(e) => {
-                // Close the agenda and grow the event form out of the button,
-                // prefilled with the day being viewed.
-                const targetDate = agendaViewDate;
-                setAgendaDate(null);
-                openCreate(targetDate, e.currentTarget.getBoundingClientRect());
-              }}
-            >
-              New event
-            </Button>
-          </>
+              <Button
+                w="100%"
+                mt="sm"
+                leftSection={<IconPlus size={20} />}
+                disabled={!googleConfigured || offline}
+                // Never squeezed by the scrolling list above it.
+                style={{ flexShrink: 0 }}
+                onClick={(e) => {
+                  // Close the agenda and grow the event form out of the button,
+                  // prefilled with the day being viewed.
+                  const targetDate = agendaViewDate;
+                  setAgendaDate(null);
+                  openCreate(targetDate, e.currentTarget.getBoundingClientRect());
+                }}
+              >
+                New event
+              </Button>
+            </>
+          )}
+        </MotionModal>
+
+        {(detailEvent !== null || detailLinkPending || detailEverOpened) && (
+          <EventDetail
+            event={detailEvent}
+            // A deep link opens the modal before its target resolves, so the skeleton
+            // (EventDetail's `loading` body) is the first paint — the app's standard
+            // "open now, fetch underneath" pattern.
+            loading={detailLinkPending && detailEvent === null}
+            onClose={() => {
+              setDetailEvent(null);
+              setDetailLinkPending(false);
+              setPendingDetailLinkId(null);
+              // Closing while the independent target read is still in flight must
+              // not leave the one-shot param behind (it would reopen on a later
+              // navigation). The settled-path strip normally handles this.
+              if (initialDetailEventId) {
+                detailParamClearedRef.current = true;
+                router.replace(buildHref({ event: null, _eventCal: null }), { scroll: false });
+              }
+            }}
+            onEdit={(event, originRect, editScope) => {
+              setDetailEvent(null);
+              requestFormStart({
+                state: {
+                  event,
+                  templateEvent: null,
+                  defaultDate: event.start.slice(0, 10),
+                  scope: editScope ?? null,
+                },
+                originRect,
+              });
+            }}
+            onDuplicate={(event, originRect) => {
+              setDetailEvent(null);
+              requestFormStart({
+                state: {
+                  event: null,
+                  templateEvent: event,
+                  defaultDate: event.start.slice(0, 10),
+                },
+                originRect,
+              });
+            }}
+            onDeleted={() => {
+              setDetailEvent(null);
+              setAgendaDate(null);
+              window.dispatchEvent(new CustomEvent(PINNED_EVENTS_CHANGED_EVENT));
+              notifyEventsChanged();
+              refreshAfterSave();
+            }}
+            onRegistrationChanged={() => {
+              notifyEventsChanged();
+              refreshAfterSave();
+            }}
+            onViewDeletedHistory={setDeletedHistory}
+            onOptimistic={applyOptimistic}
+            onOptimisticSettled={settleOptimistic}
+            onOptimisticRollback={rollbackOptimistic}
+            peopleNames={peopleNames}
+            calendarNames={calendarNames}
+            originRect={detailOriginRect}
+            currentUserId={currentUser}
+            isAdmin={isAdmin}
+            myActiveDepartmentIds={myActiveDepartmentIds}
+          />
         )}
-      </MotionModal>
 
-      {(detailEvent !== null || detailLinkPending || detailEverOpened) && (
-        <EventDetail
-          event={detailEvent}
-          // A deep link opens the modal before its target resolves, so the skeleton
-          // (EventDetail's `loading` body) is the first paint — the app's standard
-          // "open now, fetch underneath" pattern.
-          loading={detailLinkPending && detailEvent === null}
-          onClose={() => {
-            setDetailEvent(null);
-            setDetailLinkPending(false);
-            setPendingDetailLinkId(null);
-            // Closing while the independent target read is still in flight must
-            // not leave the one-shot param behind (it would reopen on a later
-            // navigation). The settled-path strip normally handles this.
-            if (initialDetailEventId) {
-              detailParamClearedRef.current = true;
-              router.replace(buildHref({ event: null, _eventCal: null }), { scroll: false });
-            }
-          }}
-          onEdit={(event, originRect, editScope) => {
-            setDetailEvent(null);
-            requestFormStart({
-              state: {
-                event,
-                templateEvent: null,
-                defaultDate: event.start.slice(0, 10),
-                scope: editScope ?? null,
-              },
-              originRect,
-            });
-          }}
-          onDuplicate={(event, originRect) => {
-            setDetailEvent(null);
-            requestFormStart({
-              state: {
-                event: null,
-                templateEvent: event,
-                defaultDate: event.start.slice(0, 10),
-              },
-              originRect,
-            });
-          }}
-          onDeleted={() => {
-            setDetailEvent(null);
-            setAgendaDate(null);
-            window.dispatchEvent(new CustomEvent(PINNED_EVENTS_CHANGED_EVENT));
-            notifyEventsChanged();
-            refreshAfterSave();
-          }}
-          onRegistrationChanged={() => {
-            notifyEventsChanged();
-            refreshAfterSave();
-          }}
-          onViewDeletedHistory={setDeletedHistory}
-          onOptimistic={applyOptimistic}
-          onOptimisticSettled={settleOptimistic}
-          onOptimisticRollback={rollbackOptimistic}
-          peopleNames={peopleNames}
-          calendarNames={calendarNames}
-          originRect={detailOriginRect}
-          currentUserId={currentUser}
-          isAdmin={isAdmin}
-          myActiveDepartmentIds={myActiveDepartmentIds}
-        />
-      )}
-
-      {/* Post-delete history trail (docs/ui-ux-improvements.md D6): the pill's
+        {/* Post-delete history trail (docs/ui-ux-improvements.md D6): the pill's
           "History" action arrives seconds after the details modal closed, so
           the trail modal is hosted at the view level. No `detailLink` — the
           copies are gone, so there is nothing to open in the calendar. */}
-      <EventHistoryModal
-        eventId={deletedHistory?.eventId ?? null}
-        title={deletedHistory?.title}
-        originRect={null}
-        onClose={() => setDeletedHistory(null)}
-      />
+        <EventHistoryModal
+          eventId={deletedHistory?.eventId ?? null}
+          title={deletedHistory?.title}
+          originRect={null}
+          onClose={() => setDeletedHistory(null)}
+        />
 
-      <Modal.Root
-        opened={formModalOpened}
-        onClose={minimizeForm}
-        closeOnEscape={!discardConfirmOpen}
-        keepMounted
-        keepMountedMode="display-none"
-        centered
-        // A fixed vertical gutter keeps the centered wizard's top/bottom gaps
-        // equal (Mantine centers inside a `100dvh - 2*gutter` box). The wizard
-        // body fills the box (WIZARD_BODY_HEIGHT_MOBILE) and caps at the same
-        // `100dvh - 108px` ceiling on desktop (WIZARD_BODY_HEIGHT_DESKTOP), so
-        // the gaps stay equal instead of collapsing to the bottom edge.
-        yOffset="16px"
-        size={
-          isNarrow ? "xs" : isDesktopWide ? WIZARD_MODAL_WIDTH_PX.wide : isDesktop ? "md" : "sm"
-        }
-        // While minimized, the mounted modal root must drop out of the floating
-        // control layer so the docked draft bar remains visible with the month
-        // chevrons / Create / Quick-links FABs.
-        zIndex={formMinimized ? 1 : 250}
-        transitionProps={formTransitionProps}
-      >
-        <Modal.Overlay />
-        <Modal.Content>
-          <Modal.Header py={8}>
-            <Modal.Title>
-              {formState?.event
-                ? "Edit event"
-                : formState?.templateEvent
-                  ? "Duplicate event"
-                  : "New event"}
-            </Modal.Title>
-            <Group gap="xs" ml="auto">
-              <Tooltip label="Minimize (Esc)" position="bottom">
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  size="xl"
-                  aria-label="Minimize event form"
-                  aria-keyshortcuts="Escape"
-                  onClick={minimizeForm}
-                >
-                  <IconChevronDown size={20} />
-                </ActionIcon>
-              </Tooltip>
-              {/* Custom X: Modal.CloseButton would route through onClose (which
+        <Modal.Root
+          opened={formModalOpened}
+          onClose={minimizeForm}
+          closeOnEscape={!discardConfirmOpen}
+          keepMounted
+          keepMountedMode="display-none"
+          centered
+          // A fixed vertical gutter keeps the centered wizard's top/bottom gaps
+          // equal (Mantine centers inside a `100dvh - 2*gutter` box). The wizard
+          // body fills the box (WIZARD_BODY_HEIGHT_MOBILE) and caps at the same
+          // `100dvh - 108px` ceiling on desktop (WIZARD_BODY_HEIGHT_DESKTOP), so
+          // the gaps stay equal instead of collapsing to the bottom edge.
+          yOffset="16px"
+          size={
+            isNarrow ? "xs" : isDesktopWide ? WIZARD_MODAL_WIDTH_PX.wide : isDesktop ? "md" : "sm"
+          }
+          // While minimized, the mounted modal root must drop out of the floating
+          // control layer so the docked draft bar remains visible with the month
+          // chevrons / Create / Quick-links FABs.
+          zIndex={formMinimized ? 1 : 250}
+          transitionProps={formTransitionProps}
+        >
+          <Modal.Overlay />
+          <Modal.Content>
+            <Modal.Header py={8}>
+              <Modal.Title>
+                {formState?.event
+                  ? "Edit event"
+                  : formState?.templateEvent
+                    ? "Duplicate event"
+                    : "New event"}
+              </Modal.Title>
+              <Group gap="xs" ml="auto">
+                <Tooltip label="Minimize (Esc)" position="bottom">
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    size="xl"
+                    aria-label="Minimize event form"
+                    aria-keyshortcuts="Escape"
+                    onClick={minimizeForm}
+                  >
+                    <IconChevronDown size={20} />
+                  </ActionIcon>
+                </Tooltip>
+                {/* Custom X: Modal.CloseButton would route through onClose (which
                   minimizes), but this control must discard the draft — after
                   the shared confirmation. */}
-              <Tooltip label="Discard draft" position="bottom">
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  size="xl"
-                  aria-label="Discard draft"
-                  onClick={requestDiscard}
-                >
-                  <IconX size={20} />
-                </ActionIcon>
-              </Tooltip>
-            </Group>
-          </Modal.Header>
-          <Modal.Body>
-            <CrossfadeSwap
-              loading={formIsOpen && !eventFormReady}
-              minHoldMs={MIN_SKELETON_HOLD_MS}
-              mode="overlay"
-              animateHeight
-              skeleton={<EventFormSkeleton />}
-            >
-              {formState ? (
-                <EventForm
-                  key={
-                    formState.event
-                      ? `${formState.event.id}-${formState.scope ?? "none"}`
-                      : formState.templateEvent
-                        ? `dup-${formState.templateEvent.id}`
-                        : `new-${formState.defaultDate}`
-                  }
-                  event={formState.event}
-                  templateEvent={formState.templateEvent}
-                  defaultDate={formState.defaultDate}
-                  scope={formState.scope ?? null}
-                  onSubmittingChange={setFormSubmitting}
-                  hidden={formMinimized}
-                  eventTypes={eventTypes}
-                  eventTypeGroups={eventTypeGroups}
-                  eventTitleRecipe={eventTitleRecipe}
-                  viewEventTitleRecipe={viewEventTitleRecipe}
-                  viewLabel={activeView.name}
-                  savedEventToastVariant={savedEventToastVariant}
-                  wizardStepIndicator={wizardStepIndicator}
-                  currentUser={currentUser}
-                  isAdmin={isAdmin}
-                  inviteeDepartments={inviteeDepartments}
-                  inviteeUsers={inviteeUsers}
-                  onOptimistic={applyOptimistic}
-                  onOptimisticSettled={settleOptimistic}
-                  onOptimisticRollback={rollbackOptimistic}
-                  onViewSaved={openSavedEventDetail}
-                  onOpenInCalendar={openClashEventInCalendar}
-                  optimisticHome={optimisticHome}
-                  onDone={() => {
-                    closeForm();
-                    window.dispatchEvent(new CustomEvent(PINNED_EVENTS_CHANGED_EVENT));
-                    notifyEventsChanged();
-                    refreshAfterSave();
-                  }}
-                />
-              ) : null}
-            </CrossfadeSwap>
-          </Modal.Body>
-        </Modal.Content>
-      </Modal.Root>
+                <Tooltip label="Discard draft" position="bottom">
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    size="xl"
+                    aria-label="Discard draft"
+                    onClick={requestDiscard}
+                  >
+                    <IconX size={20} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
+            </Modal.Header>
+            <Modal.Body>
+              <CrossfadeSwap
+                loading={formIsOpen && !eventFormReady}
+                minHoldMs={MIN_SKELETON_HOLD_MS}
+                mode="overlay"
+                animateHeight
+                skeleton={<EventFormSkeleton />}
+              >
+                {formState ? (
+                  <EventForm
+                    key={
+                      formState.event
+                        ? `${formState.event.id}-${formState.scope ?? "none"}`
+                        : formState.templateEvent
+                          ? `dup-${formState.templateEvent.id}`
+                          : `new-${formState.defaultDate}`
+                    }
+                    event={formState.event}
+                    templateEvent={formState.templateEvent}
+                    defaultDate={formState.defaultDate}
+                    scope={formState.scope ?? null}
+                    onSubmittingChange={setFormSubmitting}
+                    hidden={formMinimized}
+                    eventTypes={eventTypes}
+                    eventTypeGroups={eventTypeGroups}
+                    eventTitleRecipe={eventTitleRecipe}
+                    viewEventTitleRecipe={viewEventTitleRecipe}
+                    viewLabel={activeView.name}
+                    savedEventToastVariant={savedEventToastVariant}
+                    wizardStepIndicator={wizardStepIndicator}
+                    currentUser={currentUser}
+                    isAdmin={isAdmin}
+                    inviteeDepartments={inviteeDepartments}
+                    inviteeUsers={inviteeUsers}
+                    onOptimistic={applyOptimistic}
+                    onOptimisticSettled={settleOptimistic}
+                    onOptimisticRollback={rollbackOptimistic}
+                    onViewSaved={openSavedEventDetail}
+                    onOpenInCalendar={openClashEventInCalendar}
+                    optimisticHome={optimisticHome}
+                    onDone={() => {
+                      closeForm();
+                      window.dispatchEvent(new CustomEvent(PINNED_EVENTS_CHANGED_EVENT));
+                      notifyEventsChanged();
+                      refreshAfterSave();
+                    }}
+                  />
+                ) : null}
+              </CrossfadeSwap>
+            </Modal.Body>
+          </Modal.Content>
+        </Modal.Root>
 
-      {/* The standalone minimized-draft bar is the desktop (`lg`+) dock — there is
+        {/* The standalone minimized-draft bar is the desktop (`lg`+) dock — there is
           no mobile FAB row there to dock the chip into. Below `lg` the draft always
           docks inside the FAB row (see the chip below). */}
-      {formState && formMinimized && isDesktop && (
-        <EventDraftBar
-          kind={draftKind}
-          title={draftTitle}
-          bottomOffset={floatingBaseOffset}
-          onResume={restoreForm}
-          onDiscard={requestDiscard}
-          resumeRef={resumeDraftRef}
-        />
-      )}
+        {formState && formMinimized && isDesktop && (
+          <EventDraftBar
+            kind={draftKind}
+            title={draftTitle}
+            bottomOffset={floatingBaseOffset}
+            onResume={restoreForm}
+            onDiscard={requestDiscard}
+            resumeRef={resumeDraftRef}
+          />
+        )}
 
-      <MotionModal
-        opened={discardConfirmOpen}
-        onClose={cancelDiscard}
-        title={pendingFormStart ? "Discard draft and continue?" : "Discard draft?"}
-        centered
-        size="sm"
-        withCloseButton={false}
-        zIndex={400}
-      >
-        <Text size="sm">
-          {pendingFormStart
-            ? "Starting another event will discard your current draft. This cannot be undone."
-            : "Your unsaved event details will be lost. This cannot be undone."}
-        </Text>
-        <Group justify="flex-end" mt="md">
-          <Button variant="default" onClick={cancelDiscard}>
-            Keep editing
-          </Button>
-          <Button color="red" onClick={confirmDiscard}>
-            {pendingFormStart ? "Discard and continue" : "Discard draft"}
-          </Button>
-        </Group>
-      </MotionModal>
+        <MotionModal
+          opened={discardConfirmOpen}
+          onClose={cancelDiscard}
+          title={pendingFormStart ? "Discard draft and continue?" : "Discard draft?"}
+          centered
+          size="sm"
+          withCloseButton={false}
+          zIndex={400}
+        >
+          <Text size="sm">
+            {pendingFormStart
+              ? "Starting another event will discard your current draft. This cannot be undone."
+              : "Your unsaved event details will be lost. This cannot be undone."}
+          </Text>
+          <Group justify="flex-end" mt="md">
+            <Button variant="default" onClick={cancelDiscard}>
+              Keep editing
+            </Button>
+            <Button color="red" onClick={confirmDiscard}>
+              {pendingFormStart ? "Discard and continue" : "Discard draft"}
+            </Button>
+          </Group>
+        </MotionModal>
 
-      {(pickerOpened || pickerEverOpened) && (
-        <DateSelectorModal
-          opened={pickerOpened}
-          kind={view === "month" ? "month" : isWeek ? "week" : "day"}
-          date={view === "month" ? month : isAgenda ? headerDate : date}
-          onPick={view === "month" ? pickMonth : isAgenda ? applyAgendaDay : pickDate}
-          onToday={goToday}
-          onClose={closePicker}
-          originRect={pickerOriginRect}
-          weekStartsOn={weekStartsOn}
-        />
-      )}
+        {(pickerOpened || pickerEverOpened) && (
+          <DateSelectorModal
+            opened={pickerOpened}
+            kind={view === "month" ? "month" : isWeek ? "week" : "day"}
+            date={view === "month" ? month : isAgenda ? headerDate : date}
+            onPick={view === "month" ? pickMonth : isAgenda ? applyAgendaDay : pickDate}
+            onToday={goToday}
+            onClose={closePicker}
+            originRect={pickerOriginRect}
+            weekStartsOn={weekStartsOn}
+          />
+        )}
 
-      {filterEverOpened && (
-        <FilterModal
-          opened={filterOpened}
-          onClose={closeFilter}
-          title="Filters"
-          groups={filterGroups}
-          values={filterValues}
-          textFilter={{
-            label: "Event name",
-            value: selectedText ?? "",
-            placeholder: "Filter by event name…",
-          }}
-          onApply={handleApplyFilters}
-          originRect={filterOriginRect}
-        />
-      )}
+        {filterEverOpened && (
+          <FilterModal
+            opened={filterOpened}
+            onClose={closeFilter}
+            title="Filters"
+            groups={filterGroups}
+            values={filterValues}
+            textFilter={{
+              label: "Event name",
+              value: selectedText ?? "",
+              placeholder: "Filter by event name…",
+            }}
+            onApply={handleApplyFilters}
+            originRect={filterOriginRect}
+          />
+        )}
 
-      {/* Manage-views dialog: house-style management modal (src/components
-          conventions — see EventTypeGroupsModal). ↑/↓ reorder, a per-row Edit
-          dialog (name + type + an Edit-filters button that switches to the view
-          and opens its filter dialog) and delete behind a nested confirm; its
-          Add-view button reuses the quick dialog above. Only shown when the
-          account owns stored views (canManageViews). */}
-      {canManageViews && (editOpened || editEverOpened) && (
-        <EditViewsModal
-          opened={editOpened}
-          onClose={closeEdit}
-          tabs={tabs}
-          activeView={activeView}
-          onMutated={refreshAfterViewsSave}
-          onNavigateToView={switchTab}
-          onApplyViewTab={applyViewTab}
-          onEditFilters={handleEditFilters}
-          onAddView={openAddView}
-          reorderDrag={reorderDrag}
-        />
-      )}
-
-      {/* Shared-view link: the recipient reviews the decoded definition and
+        {/* Shared-view link: the recipient reviews the decoded definition and
           adds an independent copy. Closing strips the one-shot `?share=`
           param; adding navigates to the new tab (which strips it too). */}
-      {shareEverOpened && (
-        <ShareImportDialog
-          opened={shareImportOpen}
-          token={shareToken}
-          onClose={() => {
-            setDismissedShareToken(shareToken);
-            router.replace(buildHref({ share: null }), { scroll: false });
-          }}
-          onAdded={(tab) => {
-            setDismissedShareToken(shareToken);
-            switchTab(tab, { force: true });
-          }}
-        />
-      )}
+        {shareEverOpened && (
+          <ShareImportDialog
+            opened={shareImportOpen}
+            token={shareToken}
+            onClose={() => {
+              setDismissedShareToken(shareToken);
+              router.replace(buildHref({ share: null }), { scroll: false });
+            }}
+            onAdded={(tab) => {
+              setDismissedShareToken(shareToken);
+              switchTab(tab, { force: true });
+            }}
+          />
+        )}
 
-      {/* Quick "Add view" dialog: opened by the strip's + and by the
+        {/* Quick "Add view" dialog: opened by the strip's + and by the
           Manage-views modal's Add-view button (kind picker + name). Only shown
           when the account owns stored views (canManageViews). */}
-      {canManageViews && (
-        <MotionModal
-          opened={createOpened}
-          onClose={closeCreateView}
-          title="Add view"
-          centered
-          transitionProps={{
-            transition: "pop",
-            duration: motion.duration.popover,
-            timingFunction: motion.easing.out,
-          }}
-        >
-          <Stack>
-            <FocusTrap.InitialFocus />
-            <div>
-              <Text fw={600} size="sm" mb={6}>
-                View type
-              </Text>
-              <ViewTypePicker value={createKind} onSelect={pickCreateKind} variant="thumbnail" />
-            </div>
-            <TextInput
-              label="Name"
-              value={createName}
-              maxLength={40}
-              error={createError ?? undefined}
-              onChange={(event) => {
-                setCreateName(event.currentTarget.value);
-                setCreateError(null);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  void submitCreateView();
-                }
-              }}
-            />
-            <Group justify="flex-end">
-              <Button variant="default" onClick={closeCreateView}>
-                Cancel
-              </Button>
-              <Button
-                onClick={() => void submitCreateView()}
-                loading={creating}
-                loaderProps={BUTTON_LOADER_PROPS}
-                disabled={createName.trim().length === 0}
-              >
-                Add view
-              </Button>
-            </Group>
-          </Stack>
-        </MotionModal>
-      )}
+        {canManageViews && (
+          <MotionModal
+            opened={createOpened}
+            onClose={closeCreateView}
+            title="Add view"
+            centered
+            transitionProps={{
+              transition: "pop",
+              duration: motion.duration.popover,
+              timingFunction: motion.easing.out,
+            }}
+          >
+            <Stack>
+              <FocusTrap.InitialFocus />
+              <div>
+                <Text fw={600} size="sm" mb={6}>
+                  View type
+                </Text>
+                <ViewTypePicker value={createKind} onSelect={pickCreateKind} variant="thumbnail" />
+              </div>
+              <TextInput
+                label="Name"
+                value={createName}
+                maxLength={40}
+                error={createError ?? undefined}
+                onChange={(event) => {
+                  setCreateName(event.currentTarget.value);
+                  setCreateError(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void submitCreateView();
+                  }
+                }}
+              />
+              <Group justify="flex-end">
+                <Button variant="default" onClick={closeCreateView}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => void submitCreateView()}
+                  loading={creating}
+                  loaderProps={BUTTON_LOADER_PROPS}
+                  disabled={createName.trim().length === 0}
+                >
+                  Add view
+                </Button>
+              </Group>
+            </Stack>
+          </MotionModal>
+        )}
 
-      {/* Mobile-only: at lg the "New event" / "Quick links" buttons in the nav
+        {/* Mobile-only: at lg the "New event" / "Quick links" buttons in the nav
           row replace these FABs, and the row is always mounted below `lg` (the
           Affix carries `hiddenFrom="lg"`) so its measured width never goes stale
           while the wizard modal is open — it just sits behind the modal overlay.
@@ -6318,147 +5921,151 @@ function DashboardViewImpl({
           wrapper itself is tap-through (`pointer-events: none`) with the controls
           re-enabling it, so the empty stretch of the row never swallows taps on the
           grid beneath. */}
-      {!isDesktop && (
-        <FloatingToolbar hiddenFrom="lg" bottomOffset={fabBottomOffset} leftOffset={16}>
-          <Box
-            ref={fabStackRef}
-            className={`c2-chrome-hide-able${chromeHidden ? " c2-chrome-hidden" : ""}`}
-            style={{
-              display: "flex",
-              flex: 1,
-              minWidth: 0,
-              gap: "var(--mantine-spacing-xs)",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              pointerEvents: "none",
-            }}
-          >
-            {formState && formMinimized && (
-              <EventDraftChip
-                kind={draftKind}
-                title={draftTitle}
-                compact={chipCompact}
-                detail={chipDetail}
-                discard={chipDiscard}
-                onResume={restoreForm}
-                onDiscard={requestDiscard}
-                resumeRef={resumeDraftRef}
-              />
-            )}
+        {!isDesktop && (
+          <FloatingToolbar hiddenFrom="lg" bottomOffset={fabBottomOffset} leftOffset={16}>
             <Box
-              ref={fabControlsRef}
+              ref={fabStackRef}
+              className={`c2-chrome-hide-able${chromeHidden ? " c2-chrome-hidden" : ""}`}
               style={{
                 display: "flex",
+                flex: 1,
+                minWidth: 0,
                 gap: "var(--mantine-spacing-xs)",
                 alignItems: "center",
-                flexShrink: 0,
-                pointerEvents: "auto",
+                justifyContent: "flex-end",
+                pointerEvents: "none",
               }}
             >
-              {offToday && (
-                <ActionIcon
-                  size={56}
-                  radius="50%"
-                  variant="default"
-                  className="c2-glass-btn c2-glass-btn--bordered"
-                  aria-label="Back to Today"
-                  title="Back to Today"
-                  onClick={() => goToday()}
-                  onPointerEnter={() => prefetchTodayContext(false)}
-                  onFocus={() => prefetchTodayContext(true)}
-                  onPointerDown={() => prefetchTodayContext(true)}
-                  onTouchStart={() => prefetchTodayContext(true)}
-                >
-                  <IconCalendarClock size={24} />
-                </ActionIcon>
-              )}
-              <Box
-                className="c2-glass-surface c2-period-pill"
-                style={{ display: "flex", alignItems: "center" }}
-              >
-                <Group align="center" gap={0} wrap="nowrap">
-                  <ActionIcon
-                    size={56}
-                    radius="50%"
-                    variant="transparent"
-                    aria-label={periodStepLabel("Previous")}
-                    onClick={() => navigatePeriod(-1)}
-                    onPointerEnter={() => prefetchPeriod(-1, false)}
-                    onFocus={() => prefetchPeriod(-1, true)}
-                    onPointerDown={() => prefetchPeriod(-1, true)}
-                    onTouchStart={() => prefetchPeriod(-1, true)}
-                  >
-                    <IconChevronLeft size={24} />
-                  </ActionIcon>
-                  <Box
-                    aria-hidden
-                    style={{
-                      width: 1,
-                      height: 18,
-                      background: "var(--mantine-color-default-border)",
-                    }}
-                  />
-                  <ActionIcon
-                    size={56}
-                    radius="50%"
-                    variant="transparent"
-                    aria-label={periodStepLabel("Next")}
-                    onClick={() => navigatePeriod(1)}
-                    onPointerEnter={() => prefetchPeriod(1, false)}
-                    onFocus={() => prefetchPeriod(1, true)}
-                    onPointerDown={() => prefetchPeriod(1, true)}
-                    onTouchStart={() => prefetchPeriod(1, true)}
-                  >
-                    <IconChevronRight size={24} />
-                  </ActionIcon>
-                </Group>
-              </Box>
-              {/* Quick links: the same menu the lg nav row launches, moved here
-                  as an amber circle beside the New-event circle (the pill it used
-                  to occupy now carries the fullscreen toggle). */}
-              {quickLinks.length > 0 && (
-                <QuickLinksMenu
-                  links={quickLinks}
-                  position="top-end"
-                  trigger={
-                    <Button
-                      className="c2-fab-link c2-glass-btn c2-glass-fab--accent-solid"
-                      aria-label="Quick links"
-                      radius="50%"
-                      w={56}
-                      h={56}
-                    >
-                      <IconLink size={24} />
-                    </Button>
-                  }
+              {formState && formMinimized && (
+                <EventDraftChip
+                  kind={draftKind}
+                  title={draftTitle}
+                  compact={chipCompact}
+                  detail={chipDetail}
+                  discard={chipDiscard}
+                  onResume={restoreForm}
+                  onDiscard={requestDiscard}
+                  resumeRef={resumeDraftRef}
                 />
               )}
-            </Box>
-            {/* The New-event circle is a sibling of the measured controls box so the
+              <Box
+                ref={fabControlsRef}
+                style={{
+                  display: "flex",
+                  gap: "var(--mantine-spacing-xs)",
+                  alignItems: "center",
+                  flexShrink: 0,
+                  pointerEvents: "auto",
+                }}
+              >
+                {offToday && (
+                  <ActionIcon
+                    size={56}
+                    radius="50%"
+                    variant="default"
+                    className="c2-glass-btn c2-glass-btn--bordered"
+                    aria-label="Back to Today"
+                    title="Back to Today"
+                    onClick={() => goToday()}
+                    onPointerEnter={() => prefetchTodayContext(false)}
+                    onFocus={() => prefetchTodayContext(true)}
+                    onPointerDown={() => prefetchTodayContext(true)}
+                    onTouchStart={() => prefetchTodayContext(true)}
+                  >
+                    <IconCalendarClock size={24} />
+                  </ActionIcon>
+                )}
+                <Box
+                  className="c2-glass-surface c2-period-pill"
+                  style={{ display: "flex", alignItems: "center" }}
+                >
+                  <Group align="center" gap={0} wrap="nowrap">
+                    <ActionIcon
+                      size={56}
+                      radius="50%"
+                      variant="transparent"
+                      aria-label={periodStepLabel("Previous")}
+                      onClick={() => navigatePeriod(-1)}
+                      onPointerEnter={() => prefetchPeriod(-1, false)}
+                      onFocus={() => prefetchPeriod(-1, true)}
+                      onPointerDown={() => prefetchPeriod(-1, true)}
+                      onTouchStart={() => prefetchPeriod(-1, true)}
+                    >
+                      <IconChevronLeft size={24} />
+                    </ActionIcon>
+                    <Box
+                      aria-hidden
+                      style={{
+                        width: 1,
+                        height: 18,
+                        background: "var(--mantine-color-default-border)",
+                      }}
+                    />
+                    <ActionIcon
+                      size={56}
+                      radius="50%"
+                      variant="transparent"
+                      aria-label={periodStepLabel("Next")}
+                      onClick={() => navigatePeriod(1)}
+                      onPointerEnter={() => prefetchPeriod(1, false)}
+                      onFocus={() => prefetchPeriod(1, true)}
+                      onPointerDown={() => prefetchPeriod(1, true)}
+                      onTouchStart={() => prefetchPeriod(1, true)}
+                    >
+                      <IconChevronRight size={24} />
+                    </ActionIcon>
+                  </Group>
+                </Box>
+                {/* Quick links: the same menu the lg nav row launches, moved here
+                  as an amber circle beside the New-event circle (the pill it used
+                  to occupy now carries the fullscreen toggle). */}
+                {quickLinks.length > 0 && (
+                  <QuickLinksMenu
+                    links={quickLinks}
+                    position="top-end"
+                    trigger={
+                      <Button
+                        className="c2-fab-link c2-glass-btn c2-glass-fab--accent-solid"
+                        aria-label="Quick links"
+                        radius="50%"
+                        w={56}
+                        h={56}
+                      >
+                        <IconLink size={24} />
+                      </Button>
+                    }
+                  />
+                )}
+              </Box>
+              {/* The New-event circle is a sibling of the measured controls box so the
                 swap decision never measures the row mid-swap. On very narrow phones it
                 yields its slot to the docked draft chip, which already carries the
                 create/resume affordance. */}
-            {!createYielded && (
-              <Button
-                className="c2-fab-create c2-glass-btn c2-glass-fab--brand-solid"
-                aria-label="New event"
-                radius="50%"
-                w={56}
-                h={56}
-                {...warmOnIntent(warmWizardChunk)}
-                onClick={(e) =>
-                  openCreate(isAgenda ? headerDate : today, e.currentTarget.getBoundingClientRect())
-                }
-                disabled={!googleConfigured || offline}
-                style={{ flexShrink: 0, pointerEvents: "auto" }}
-              >
-                <IconPlus size={24} />
-              </Button>
-            )}
-          </Box>
-        </FloatingToolbar>
-      )}
-    </Stack>
+              {!createYielded && (
+                <Button
+                  className="c2-fab-create c2-glass-btn c2-glass-fab--brand-solid"
+                  aria-label="New event"
+                  radius="50%"
+                  w={56}
+                  h={56}
+                  {...warmOnIntent(warmWizardChunk)}
+                  onClick={(e) =>
+                    openCreate(
+                      isAgenda ? headerDate : today,
+                      e.currentTarget.getBoundingClientRect(),
+                    )
+                  }
+                  disabled={!googleConfigured || offline}
+                  style={{ flexShrink: 0, pointerEvents: "auto" }}
+                >
+                  <IconPlus size={24} />
+                </Button>
+              )}
+            </Box>
+          </FloatingToolbar>
+        )}
+      </Stack>
+    </ViewActionsProvider>
   );
 }
 
