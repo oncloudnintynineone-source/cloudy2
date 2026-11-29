@@ -4,6 +4,7 @@ import { Button, Group, Paper, SegmentedControl, Stack, Text } from "@mantine/co
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { useActivityRefresh } from "@/components/ActivityBar";
 import { updateFeatureFlags, type SettingsActionResult } from "@/lib/settings/actions";
 import {
@@ -68,7 +69,7 @@ export function FeatureFlagsForm({ initialValues }: FeatureFlagsFormProps) {
       const result: SettingsActionResult = await updateFeatureFlags(values);
 
       if (result.ok) {
-        notifications.show({ color: "green", message: "Feature flags updated" });
+        showToastNotification({ title: "Feature flags updated" });
         refreshAfterSave();
         return;
       }

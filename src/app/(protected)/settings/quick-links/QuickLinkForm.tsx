@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
+import { showToastNotification } from "@/components/ToastNotification";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { FormFooterActions } from "@/components/FormFooterActions";
 import { useForm } from "@mantine/form";
@@ -78,7 +79,7 @@ export function QuickLinkForm({ link, onDone }: QuickLinkFormProps) {
       await runConfirm({
         call: () => deleteQuickLink(link.id),
         onSuccess: () => {
-          notifications.show({ color: "green", message: "Quick link deleted" });
+          showToastNotification({ title: "Quick link deleted" });
           onDone();
         },
         onError: (message) => notifications.show({ color: "red", message }),

@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
+import { showToastNotification } from "@/components/ToastNotification";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { FormFooterActions } from "@/components/FormFooterActions";
 import { useForm } from "@mantine/form";
@@ -103,7 +104,7 @@ export function KahGroupForm({ group, defaultPercentage, pickerUsers, onDone }: 
       await runConfirm({
         call: () => deleteKahGroup(group.id),
         onSuccess: () => {
-          notifications.show({ color: "green", message: "KAH group deleted" });
+          showToastNotification({ title: "KAH group deleted" });
           onDone();
         },
         onError: (message) => notifications.show({ color: "red", message }),

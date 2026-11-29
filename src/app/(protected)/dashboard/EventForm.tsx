@@ -38,7 +38,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { PickerBadges, PickerField, type PickerBadgeItem } from "@/components/PickerField";
 import { NoKeyboardSelect } from "@/components/NoKeyboardSelect";
 import { EventTypeGroupGrid } from "@/components/EventTypeGroupGrid";
-import { useActionPill } from "@/components/ActionPill";
+import { showToastNotification } from "@/components/ToastNotification";
 import { useMotion } from "@/components/MotionProvider";
 import { TimeSelectField } from "@/components/TimeSelectField";
 import { UserSelectModal } from "@/components/UserSelectModal";
@@ -113,7 +113,7 @@ import {
   type TitleRecipe,
 } from "@/lib/settings/titleRecipe";
 import { BUTTON_LOADER_PROPS, DESKTOP_WIDE_MEDIA_QUERY } from "@/lib/theme";
-import type { SavedEventToastVariant, WizardStepIndicator } from "@/lib/settings/featureFlags";
+import type { WizardStepIndicator } from "@/lib/settings/featureFlags";
 import { announce } from "@/lib/ui/announcer";
 import { useIsOffline } from "@/lib/ui/onlineStatus";
 import { firstErrorField, showValidationFailure } from "@/lib/ui/validationFeedback";
@@ -154,12 +154,6 @@ interface EventFormProps {
   eventTitleRecipe: TitleRecipe;
   viewEventTitleRecipe?: TitleRecipe;
   viewLabel?: string;
-  /**
-   * Post-save event confirmation style (Settings → Feature Flags): `pill`
-   * (classic) | `pillRestyle` | `toastAction` | `toastPlain`. Picked by the
-   * submit handler's success branch.
-   */
-  savedEventToastVariant?: SavedEventToastVariant;
   /** How the wizard names its steps (Settings → Feature Flags). */
   wizardStepIndicator: WizardStepIndicator;
   /** Session user id; stored as the event organizer on create. */
@@ -270,7 +264,6 @@ export function EventForm({
   eventTitleRecipe,
   viewEventTitleRecipe,
   viewLabel,
-  savedEventToastVariant,
   wizardStepIndicator,
   currentUser,
   isAdmin,
@@ -307,7 +300,6 @@ export function EventForm({
   // locked to `guided`, so the flag is really just the width query — kept
   // explicit so the rail can never appear on the `rail`/`classic` variants.
   const verticalSteps = wizardStepIndicator === "guided" && isDesktopWide;
-  const { show: showActionPill } = useActionPill();
   // Offline (docs/ui-ux-improvements.md D7): the submit button goes
   // unavailable with a one-line reason next to it — minimizing keeps the
   // draft alive (a full reload still starts fresh; persisting the draft is
@@ -1315,43 +1307,13 @@ export function EventForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStep.id, isEdit, event, effectiveTimeOption, form.values, isAdmin]);
 
-  // Post-save confirmation, styled per the `savedEventToastVariant` feature
-  // flag. `eventId` is the group id returned by the server (a string, so the
-  // toast faces can capture it directly without a stale-closure risk).
+  // Post-save confirmation: the Toast Notification with its follow-up tap. The
+  // group id arrives with the response, so the action closes over the id of the
+  // event that was actually written — never a value re-read at click time.
   const showSavedEventConfirmation = (updated: boolean, eventId: string | null) => {
-    const savedTitle = updated ? "Event updated" : "Event created";
-    const variant = savedEventToastVariant ?? "pill";
-    if (variant === "toastPlain") {
-      notifications.show({ color: "green", message: savedTitle });
-      return;
-    }
-    if (variant === "toastAction") {
-      const toastId = crypto.randomUUID();
-      notifications.show({
-        id: toastId,
-        color: "green",
-        title: savedTitle,
-        message: (
-          <Button
-            size="compact-sm"
-            variant="light"
-            color="brand"
-            onClick={() => {
-              notifications.hide(toastId);
-              onViewSaved?.(eventId);
-            }}
-          >
-            View event
-          </Button>
-        ),
-      });
-      return;
-    }
-    showActionPill({
-      title: savedTitle,
-      label: "View event",
-      variant: variant === "pillRestyle" ? "toast" : "default",
-      onAction: () => onViewSaved?.(eventId),
+    showToastNotification({
+      title: updated ? "Event updated" : "Event created",
+      action: { label: "View event", onClick: () => onViewSaved?.(eventId) },
     });
   };
 
@@ -1435,13 +1397,10 @@ export function EventForm({
           onOptimisticSettled(optimisticId, result);
         }
         onDone();
-        // Post-save confirmation, styled per the `savedEventToastVariant`
-        // feature flag (Settings → Feature Flags): the classic two-tone pill,
-        // a confirmation-styled pill, a standard toast with a "View event"
-        // action, or a plain toast. The classic/restyled pill resolve their
-        // click target from the optimistic stand-in via the latest-ref behind
-        // `onViewSaved`, so the details modal opens before the post-save
-        // refresh lands; the toast faces capture `eventId` directly.
+        // Post-save confirmation: the Toast Notification's "View event" action
+        // resolves its target through `onViewSaved`, which DashboardView keeps
+        // pointed at the optimistic stand-in, so the details modal opens before
+        // the post-save refresh lands.
         showSavedEventConfirmation(isEdit, result.eventId);
         return;
       }

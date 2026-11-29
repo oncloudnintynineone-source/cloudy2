@@ -17,6 +17,7 @@ import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { IconCopy, IconPencil, IconTrash } from "@tabler/icons-react";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { useActivityRefresh } from "@/components/ActivityBar";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { LazyModal } from "@/components/LazyModal";
@@ -268,7 +269,7 @@ export function TemplatesManager({
     try {
       const result = await deleteEventTitleTemplate(deleting.id);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Template deleted" });
+        showToastNotification({ title: "Template deleted" });
         setDeleting(null);
         refreshAfterSave();
       } else {
@@ -288,7 +289,7 @@ export function TemplatesManager({
   const duplicateTemplate = async (id: string) => {
     const result = await duplicateEventTitleTemplate(id);
     if (result.ok) {
-      notifications.show({ color: "green", message: "Template duplicated" });
+      showToastNotification({ title: "Template duplicated" });
       refreshAfterSave();
     } else {
       notifications.show({ color: "red", message: result.error });
@@ -538,7 +539,7 @@ function AssignmentsDialog({
         cleaned as Record<string, string | null>,
       );
       if (result.ok) {
-        notifications.show({ color: "green", message: "Assignments updated" });
+        showToastNotification({ title: "Assignments updated" });
         onSaved();
         return;
       }
@@ -654,7 +655,7 @@ function NameTemplateDialog({
     try {
       const result: SettingsActionResult = await updateNameTemplate(draft);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Name template updated" });
+        showToastNotification({ title: "Name template updated" });
         onSaved();
         return;
       }

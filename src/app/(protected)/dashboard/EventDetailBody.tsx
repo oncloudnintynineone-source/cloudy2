@@ -35,7 +35,7 @@ import { EventHistoryModal } from "@/components/EventHistoryModal";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { LinkifiedText } from "@/components/LinkifiedText";
 import { RadioCardGroup, type RadioCardOption } from "@/components/RadioCardGroup";
-import { useActionPill } from "@/components/ActionPill";
+import { showToastNotification } from "@/components/ToastNotification";
 import { PickerBadges, type PickerBadgeItem } from "@/components/PickerField";
 import { RichRemarks } from "@/components/RichRemarks";
 import {
@@ -249,7 +249,6 @@ export function EventDetailBody({
   loading = false,
 }: Omit<EventDetailProps, "originRect" | "zIndex" | "onClose">) {
   const pathname = usePathname();
-  const { show: showActionPill } = useActionPill();
   // The calendar page itself: this body's details modal is already open there,
   // so the history modal's "Open in calendar" would navigate to what the user
   // is looking at — it is hidden on `/dashboard` and offered from the read-only
@@ -467,35 +466,25 @@ export function EventDetailBody({
         }
         close();
         onDeleted();
-        // Actionable confirmation → action pill (docs/ui-ux-improvements.md
-        // D6): the trail is the one follow-up worth offering after a delete.
+        // Actionable confirmation → the Toast Notification offers the one
+        // follow-up worth taking after a delete (docs/ui-ux-improvements.md D6).
         // External (payload-less) events have no history rows, and callers
-        // without a hosted trail modal can't offer the action either — both
-        // fall back to the inert green toast.
-        if (ref.eventId && onViewDeletedHistory) {
-          const eventId = ref.eventId;
-          const title = showEvent.title;
-          showActionPill({
-            title:
-              scope === "following"
-                ? "Future events deleted"
-                : scope === "series"
-                  ? "Event series deleted"
-                  : "Event deleted",
-            label: "History",
-            onAction: () => onViewDeletedHistory({ eventId, title }),
-          });
-        } else {
-          notifications.show({
-            color: "green",
-            message:
-              scope === "following"
-                ? "Future events deleted"
-                : scope === "series"
-                  ? "Event series deleted"
-                  : "Event deleted",
-          });
-        }
+        // without a hosted trail modal cannot offer the action either — both
+        // get the same surface, just without the tap.
+        const eventId = ref.eventId;
+        const title = showEvent.title;
+        showToastNotification({
+          title:
+            scope === "following"
+              ? "Future events deleted"
+              : scope === "series"
+                ? "Event series deleted"
+                : "Event deleted",
+          action:
+            eventId && onViewDeletedHistory
+              ? { label: "History", onClick: () => onViewDeletedHistory({ eventId, title }) }
+              : undefined,
+        });
       } else {
         notifications.show({ color: "red", message: result.error });
         if (optimisticId) {
@@ -640,9 +629,8 @@ export function EventDetailBody({
         if (key) {
           setRegistrationPatch({ key, inviteeUserIds: next });
         }
-        notifications.show({
-          color: "green",
-          message: intent === "register" ? "Registered for event" : "Deregistered from event",
+        showToastNotification({
+          title: intent === "register" ? "Registered for event" : "Deregistered from event",
         });
         onRegistrationChanged?.();
       } else {

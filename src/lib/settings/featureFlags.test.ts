@@ -10,7 +10,6 @@ import {
   resolveFlagValue,
   validateFeatureFlags,
   motionProfileFlag,
-  savedEventToastVariantFlag,
 } from "./featureFlags";
 
 describe("feature flag registry", () => {
@@ -33,11 +32,8 @@ describe("feature flag registry", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("only keeps the two live flags", () => {
-    expect(FEATURE_FLAGS.map((def) => def.key)).toEqual([
-      "savedEventToastVariant",
-      "motionProfile",
-    ]);
+  it("keeps only the motion profile flag", () => {
+    expect(FEATURE_FLAGS.map((def) => def.key)).toEqual(["motionProfile"]);
   });
 });
 
@@ -55,13 +51,11 @@ describe("LOCKED_VARIANTS", () => {
 
 describe("resolveFlagValue", () => {
   it("returns a valid stored value unchanged", () => {
-    expect(resolveFlagValue(savedEventToastVariantFlag, "toastPlain")).toBe("toastPlain");
     expect(resolveFlagValue(motionProfileFlag, "playful")).toBe("playful");
   });
 
   it("falls back to the default for unknown values", () => {
     for (const unknown of ["fancy", "", 42, null, undefined, {}, "classic"]) {
-      expect(resolveFlagValue(savedEventToastVariantFlag, unknown)).toBe("pill");
       expect(resolveFlagValue(motionProfileFlag, unknown)).toBe("standard");
     }
   });
@@ -69,36 +63,28 @@ describe("resolveFlagValue", () => {
 
 describe("normalizeFeatureFlags", () => {
   it("resolves each registered key from the raw row", () => {
-    const flags = normalizeFeatureFlags({
-      savedEventToastVariant: "toastAction",
-      motionProfile: "snappy",
-    });
-    expect(flags).toEqual({
-      savedEventToastVariant: "toastAction",
-      motionProfile: "snappy",
-    });
+    const flags = normalizeFeatureFlags({ motionProfile: "snappy" });
+    expect(flags).toEqual({ motionProfile: "snappy" });
   });
 
-  it("ignores unknown keys and retired flags, falling back to defaults", () => {
+  it("ignores unknown keys, retired flags and the deleted saved-event flag", () => {
     const flags = normalizeFeatureFlags({
       notAFlag: "x",
+      savedEventToastVariant: "toastAction",
       pinnedTickerIndicator: "badge",
       translucencyLevel: "strong",
       reorderDrag: "arrows",
       bottomNavVariant: "wide",
       wizardStepIndicator: "classic",
     });
-    expect(flags).toEqual({
-      savedEventToastVariant: "pill",
-      motionProfile: "standard",
-    });
+    expect(flags).toEqual({ motionProfile: "standard" });
   });
 });
 
 describe("isFeatureFlagKey", () => {
-  it("accepts a live key and rejects retired or unknown keys", () => {
-    expect(isFeatureFlagKey("savedEventToastVariant")).toBe(true);
+  it("accepts the live key and rejects retired or unknown keys", () => {
     expect(isFeatureFlagKey("motionProfile")).toBe(true);
+    expect(isFeatureFlagKey("savedEventToastVariant")).toBe(false);
     expect(isFeatureFlagKey("pinnedTickerIndicator")).toBe(false);
     expect(isFeatureFlagKey("translucencyLevel")).toBe(false);
     expect(isFeatureFlagKey("reorderDrag")).toBe(false);
@@ -128,20 +114,11 @@ describe("isReorderArrowsEnabled", () => {
 
 describe("validateFeatureFlags", () => {
   it("accepts values within each flag's option set", () => {
-    expect(
-      validateFeatureFlags({
-        savedEventToastVariant: "pillRestyle",
-        motionProfile: "playful",
-      }),
-    ).toEqual({});
+    expect(validateFeatureFlags({ motionProfile: "playful" })).toEqual({});
   });
 
   it("flags values outside the option set", () => {
-    const errors = validateFeatureFlags({
-      savedEventToastVariant: "fancy",
-      motionProfile: "fancy",
-    } as never);
-    expect(errors.savedEventToastVariant).toBeTruthy();
+    const errors = validateFeatureFlags({ motionProfile: "fancy" } as never);
     expect(errors.motionProfile).toBeTruthy();
   });
 });

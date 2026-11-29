@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm } from "@mantine/form";
 import { Button, Checkbox, Grid, Stack, Text, TextInput } from "@mantine/core";
+import { showToastNotification } from "@/components/ToastNotification";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { FormFooterActions } from "@/components/FormFooterActions";
 import { useDisclosure } from "@mantine/hooks";
@@ -117,7 +118,7 @@ export function EventTypeForm({ eventType, groups, onDone }: EventTypeFormProps)
       await runConfirm({
         call: () => deleteEventType(eventType.id),
         onSuccess: () => {
-          notifications.show({ color: "green", message: "Event type deleted" });
+          showToastNotification({ title: "Event type deleted" });
           onDone();
         },
         onError: (message) => notifications.show({ color: "red", message }),

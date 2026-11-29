@@ -15,6 +15,7 @@ import {
   useMantineTheme,
   VisuallyHidden,
 } from "@mantine/core";
+import { showToastNotification } from "@/components/ToastNotification";
 import { LazyModal } from "@/components/LazyModal";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { IconLink, IconPlus, IconTrash } from "@tabler/icons-react";
@@ -120,7 +121,7 @@ export function QuickLinkTable({ links, reorderDrag }: QuickLinkTableProps) {
       const result = await deleteQuickLink(pendingDelete.id);
       setPendingDelete(null);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Quick link deleted" });
+        showToastNotification({ title: "Quick link deleted" });
         refreshAfterSave();
       } else {
         notifications.show({ color: "red", message: result.error });

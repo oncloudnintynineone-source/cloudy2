@@ -11015,6 +11015,87 @@ Kept as known out of scope: the department **edit** modal's access list keeps it
 after the chrome's chunk gate, so it still plays a follow-up reveal of its own (it never collapses;
 the fix is not aimed at it). No schema, DB, API, URL or cookie change.
 
+## Unified confirmations: the Toast Notification (1.452)
+
+**Goal.** The app confirmed the same kind of moment in two visual languages: an outcome with a
+follow-up was the bespoke **action pill**, an outcome without one was a green or yellow Mantine
+`notifications.show`. Both say "this happened"; the reader had to learn that one of them might be
+tappable and the other never is. Unify them into **one surface** — the **Toast Notification** — that
+is a button when there is a follow-up and a plain read when there is not, and move every
+confirmation in the app onto it.
+
+**Implementation.**
+
+- **`src/lib/ui/toastModel.ts` (new, pure).** The decision module: `success` / `warning` tones with
+  their four colours each, the cadences (5000 ms, 8000 ms for a warning), the `persist` rule, and
+  `toastAnnouncement` — the headline · detail · verb string the screen reader hears. Unit-tested
+  without a DOM (`toastModel.test.ts`, 12 cases), which is why the component itself has no logic to
+  test.
+- **`src/components/ToastNotification.tsx` (new).** `ToastNotificationProvider` +
+  `useToastNotification()` for in-provider consumers (`SWUpdateNotice`) and the module accessor
+  `showToastNotification()` for the ~40 call sites — the same singleton shape as `announce()`
+  (`lib/ui/announcer.tsx`), so a confirmation stays one line and nothing drills a prop. Actionable →
+  a `<button>` whose `aria-label` is the whole outcome, with the two-tone sweep; inert → a `<div>`,
+  no focus stop. `Escape` dismisses. The surface is **not** a live region: it calls `announce()` on
+  show, so the app keeps exactly one polite region.
+- **`src/app/globals.css`.** `.c2-toast*` replaces `.c2-action-pill*`: same bottom-center geometry
+  (`--app-floating-bottom-offset`, z-index 400 under the skip link), same clip-path sweep, plus a
+  `detail` line. The copy **wraps instead of truncating** — the ellipsis is off the headline and the
+  detail, because a warning like "Could not share with: a@x.com, b@y.com" that gets cut off is a
+  confirmation that hides its own information.
+- **Two defects the visual pass caught and fixed.** The host was anchored `left: 50%` +
+  `translateX(-50%)`, which leaves a fixed element only the viewport to its *right* to lay out in:
+  at 390px the warning detail wrapped at 195px into four lines. It is now a full-width box with
+  `margin-inline: auto` + `width: fit-content` — 358px wide, the same copy in two lines. And the
+  inert surface is `pointer-events: none`: below `lg` it parks in the band the page's control pill
+  occupies (measured 79–115px above the viewport bottom at 360×800), and a five-second read with
+  nothing to tap must not disable that pill; a tap now falls through to the content underneath
+  (hit-tested). The actionable surface keeps pointer events, because capturing its tap is the point.
+- **Tone colours carry a fourth token.** Body / text / fill / **fill-text**: `brand-7` copy over the
+  `brand-3` fill measures 3.65:1, so the fill's copy uses `brand-9` (5.57:1). White on `brand-7` is
+  8.6:1, `dark-8` on `accent-6` 10.7:1 and on `accent-3` 9.8:1 — every pair clears AA at the size the
+  surface sets.
+- **The boundary moved from *pill vs toast* to *outcome vs interruption*.** Every success and
+  partial-success confirmation in the app now goes through the surface — 36 call sites across 24
+  files (settings CRUD, view actions, audit purge, parade-state copy, preferences, push test, the
+  SW-update prompt) plus the shared `submitCrudForm`, whose `notify` seam became `onConfirm` /
+  `onError` so a CRUD write confirms on the surface and its warnings arrive in the `warning` tone.
+  Red errors, `showValidationFailure` and the orange pre-flight advisories stay Mantine toasts:
+  they interrupt, and stacking an interruption in a receipt makes an error look like one.
+- **`savedEventToastVariant` retired by deletion, not locking.** The flag's four post-save
+  presentations collapsed into the surface that replaced them, so the settings column
+  (migration `0076`), the registry def, the `DashboardSharedConfig` field and all four
+  implementations are gone — the one retirement with no `LOCKED_VARIANTS` entry, and the reason
+  Settings → Feature Flags now shows a single control. `motionProfile` stays live.
+  `DASHBOARD_SNAPSHOT_VERSION` was deliberately **not** bumped: dropping a field is additive for a
+  stored snapshot, which revalidates on paint regardless.
+- **`src/components/ActionPill.tsx` deleted rather than parked** — the surface that replaces it is
+  the same code path, not a variant of it.
+- **Docs.** `docs/action-pill.md` → [`docs/toast-notification.md`](docs/toast-notification.md)
+  (shape, the outcome/interruption boundary, tone + sweep, API, accessibility, file index), with
+  `feature-flags.md` §1.5.1 (retired by deletion), `accessibility.md` §1.2 (the surface reports
+  through the one live region), `optimistic-mutations.md` §1.7, `pwa-offline.md` §1.8,
+  `loading-transitions.md`, `ui-ux-improvements.md` D6 (annotated, not deleted) and a
+  **Confirmation surface** entry in `GLOSSARY.md`.
+
+**Verification.** `pnpm lint` (0 errors; the one pre-existing warning in
+`src/lib/metrics/running.test.ts`), `pnpm typecheck`, `pnpm test` (177 files / 2340 tests, including
+the new `toastModel.test.ts` and the rewritten `submitCrudForm.test.ts`), `pnpm build` green.
+Rendered and inspected in **headless Microsoft Edge over raw CDP** (Chrome DevTools MCP is not
+configured in this session; the service worker is bypassed so the page under test is what the dev
+server serves now) at 360×800, 390×844, 640×900 and 1280×900, light and dark, in the actionable,
+inert, warning and `persist` states, with `prefers-reduced-motion: reduce` and the `c2-low-end` tier
+re-checked; shots and `report.json` under `.scratch/toast-unify/`. Measured: bottom gap 16px at
+`lg`+ and 72px below it (clear of the 56px nav), z-index 400, radius 32px, one copy layer inert /
+two actionable, no line truncated anywhere, the sweep's `clip-path` inset moving 3.7% → 21.7% over
+900ms of a 5s drain (and 99.3% → 96.3% of the 30s `persist` fill), `transition-duration: 0s` under
+reduced motion, `Escape` adding `.c2-toast-closing` then unmounting, auto-dismiss gone at 5.6s, and
+the only console message a pre-existing dev-mode hydration warning unrelated to this surface.
+`APP_VERSION` → `2026.11.30-2`.
+
+**Schema.** `drizzle/0076_silly_lockheed.sql` drops `settings.saved_event_toast_variant` — commit it
+with `drizzle/meta/`; the migration auto-applies on push per environment.
+
 
 
 

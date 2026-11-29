@@ -16,6 +16,7 @@ import {
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconPencil, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { MotionModal } from "@/components/MotionModal";
 import { useMotion } from "@/components/MotionProvider";
@@ -149,7 +150,7 @@ export function EventTypeGroupsModal({
       if (result.ok) {
         setNewName("");
         setNameError(null);
-        notifications.show({ color: "green", message: "Event type group created" });
+        showToastNotification({ title: "Event type group created" });
         onMutated();
       } else {
         if (result.field === "name") {
@@ -175,7 +176,7 @@ export function EventTypeGroupsModal({
     try {
       const result = await renameEventTypeGroup(renaming.id, renameDraft);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Event type group renamed" });
+        showToastNotification({ title: "Event type group renamed" });
         setRenaming(null);
         onMutated();
       } else {
@@ -214,7 +215,7 @@ export function EventTypeGroupsModal({
       const result = await deleteEventTypeGroup(deleting.id);
       setDeleting(null);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Event type group deleted" });
+        showToastNotification({ title: "Event type group deleted" });
         onMutated();
       } else {
         notifications.show({ color: "red", message: result.error });

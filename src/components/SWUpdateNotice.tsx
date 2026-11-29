@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { useActionPill } from "@/components/ActionPill";
+import { useToastNotification } from "@/components/ToastNotification";
 import { APP_VERSION } from "@/lib/appVersion";
 import { clearAllSavedPages } from "@/lib/pwa/client";
 import {
@@ -30,7 +30,7 @@ const SW_UPDATE_APPLIED_KEY = "cloudy2.swUpdateApplied";
  * deploy. This component polls `GET /api/version` while visible (plus on
  * `visibilitychange` / `focus` / `online`) and compares the server's build
  * with the `APP_VERSION` baked into this page's bundle: a mismatch means this
- * page is stale, and it shows the shared action pill
+ * page is stale, and it shows the Toast Notification in its warning tone
  * ("New version available — Reload").
  *
  * Detection is deliberately **not** the service worker's `registration.waiting`
@@ -48,11 +48,11 @@ const SW_UPDATE_APPLIED_KEY = "cloudy2.swUpdateApplied";
  * precache), and reloads — `SerwistProvider` then installs the current build's
  * worker from a clean slate.
  *
- * Mounted inside `ActionPillProvider` (see `AppProviders`) so it can reach the
- * pill context.
+ * Mounted inside `ToastNotificationProvider` (see `AppProviders`) so it can
+ * reach the surface through the hook.
  */
 export function SWUpdateNotice(): null {
-  const { show } = useActionPill();
+  const { show } = useToastNotification();
 
   const promptedForRef = useRef<string | null>(null);
   const serverVersionRef = useRef<string | null>(null);
@@ -147,12 +147,12 @@ export function SWUpdateNotice(): null {
         serverVersionRef.current = serverVersion;
         show({
           title: "New version available",
-          label: "Reload",
-          // "fill" sweeps once over the grace window, then persists until
-          // actioned — the sweep is the warned countdown to the auto-apply.
-          direction: "fill",
+          tone: "warning",
+          // The sweep grows across the grace window and then stays: it is the
+          // warned countdown to the auto-apply, not something to beat.
+          persist: true,
           duration: SW_UPDATE_PROMPT_GRACE_MS,
-          onAction: applyUpdate,
+          action: { label: "Reload", onClick: applyUpdate },
         });
         clearGraceTimer();
         graceTimerRef.current = window.setTimeout(applyUpdate, SW_UPDATE_PROMPT_GRACE_MS);

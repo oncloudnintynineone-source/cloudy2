@@ -13,6 +13,7 @@ import {
   Textarea,
   TextInput,
 } from "@mantine/core";
+import { showToastNotification } from "@/components/ToastNotification";
 import { LazyModal } from "@/components/LazyModal";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
@@ -94,7 +95,7 @@ export function KahGroupTable({
       const result: SettingsActionResult = await updateKahNotifications(values);
 
       if (result.ok) {
-        notifications.show({ color: "green", message: "KAH breach email templates updated" });
+        showToastNotification({ title: "KAH breach email templates updated" });
         refreshAfterSave();
         return;
       }

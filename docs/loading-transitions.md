@@ -1344,7 +1344,7 @@ tier (§1.15). None change layout logic — removing any of them is always safe.
   attendance mode bar (mobile floating bar) no longer plays a mount entrance —
   it is a named view-transition group held above the page groups (§1.14). On
   exit `exitAttendance` holds it mounted for the closing transition (the shared
-  `action-pill` closing pattern) so it slides back down before it unmounts.
+  `c2-toast` closing pattern) so it slides back down before it unmounts.
 - **Attendance toggle icon swap** (`c2-icon-swap`): the Parade pill's toggle
   icon is keyed by the mode, so it remounts and replays a fade + scale-in while
   the circle's tint cross-fades (above).

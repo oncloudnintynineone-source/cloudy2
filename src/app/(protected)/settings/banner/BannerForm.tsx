@@ -22,6 +22,7 @@ import {
   validateBannerForm,
   type BannerFormValues,
 } from "@/lib/banner/banner";
+import { showToastNotification } from "@/components/ToastNotification";
 import { CONTENT_ENTER_CLASS } from "@/lib/loading/contentEnter";
 import { updateBanner, type SettingsActionResult } from "@/lib/settings/actions";
 import { BUTTON_LOADER_PROPS } from "@/lib/theme";
@@ -75,10 +76,7 @@ export function BannerForm({ initial }: BannerFormProps) {
       const result: SettingsActionResult = await updateBanner(values);
 
       if (result.ok) {
-        notifications.show({
-          color: "green",
-          message: values.enabled ? "Banner updated" : "Banner disabled",
-        });
+        showToastNotification({ title: values.enabled ? "Banner updated" : "Banner disabled" });
         refreshAfterSave();
         return;
       }

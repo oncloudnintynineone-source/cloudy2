@@ -7,7 +7,7 @@ import { useMediaQuery } from "@mantine/hooks";
 
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { SystemBarSync } from "@/components/SystemBarSync";
-import { ActionPillProvider } from "@/components/ActionPill";
+import { ToastNotificationProvider } from "@/components/ToastNotification";
 import { SWUpdateNotice } from "@/components/SWUpdateNotice";
 import { useStaleDocumentReconcile } from "@/lib/pwa/client";
 import { isLowEndDevice } from "@/lib/motion/lowEndDevice";
@@ -89,10 +89,11 @@ export default function AppProviders({ children }: { children: ReactNode }) {
   useSessionExpiryRedirect();
   // Drop compositor-bound motion on genuinely weak devices (see the hook).
   useLowEndMotionTier();
-  // Toasts default to the bottom-right corner, which is exactly where the
-  // FloatingToolbar FABs sit on mobile (both portaled to <body>) — a success
-  // toast would cover the button the user just tapped. Mobile gets
-  // top-center instead; desktop has no FABs, so bottom-right stays.
+  // Mantine's toasts (errors, validation failures, pre-flight advisories — every
+  // confirmation is a Toast Notification instead) default to the bottom-right
+  // corner, which is exactly where the FloatingToolbar FABs sit on mobile (both
+  // portaled to <body>) — a toast would cover the button the user just tapped.
+  // Mobile gets top-center instead; desktop has no FABs, so bottom-right stays.
   // `useMediaQuery` resolves after mount, before any notification exists.
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   return (
@@ -100,10 +101,10 @@ export default function AppProviders({ children }: { children: ReactNode }) {
       <SystemBarSync />
       <Notifications position={isDesktop ? "bottom-right" : "top-center"} />
       <OfflineBanner />
-      <ActionPillProvider>
+      <ToastNotificationProvider>
         <SWUpdateNotice />
         {children}
-      </ActionPillProvider>
+      </ToastNotificationProvider>
     </MantineProvider>
   );
 }

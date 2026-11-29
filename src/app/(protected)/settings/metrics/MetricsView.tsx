@@ -15,6 +15,7 @@ import {
 import { notifications } from "@mantine/notifications";
 import { IconAlertTriangle, IconPower, IconRefresh } from "@tabler/icons-react";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { useMotion } from "@/components/MotionProvider";
 import type { LedgerSummary } from "@/lib/metrics/queries";
 import type { MetricsFormValues } from "@/lib/metrics/validate";
@@ -62,9 +63,8 @@ export function MetricsView({
         notifications.show({ color: "red", message: result.error ?? "Snapshot failed" });
         return;
       }
-      notifications.show({
-        color: "green",
-        message:
+      showToastNotification({
+        title:
           result.days && result.days.length > 0
             ? `Closed ${result.days.join(", ")}`
             : "Today is already closed — the ledger runs once a day",

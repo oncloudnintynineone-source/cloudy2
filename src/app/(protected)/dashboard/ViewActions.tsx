@@ -5,6 +5,7 @@ import { ActionIcon, Menu } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconDotsVertical, IconPencil, IconShare, IconTrash } from "@tabler/icons-react";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { useMotion } from "@/components/MotionProvider";
 import { ROW_ACTION_ICON_SIZE, ROW_ACTION_SIZE } from "@/components/reorderUpDown";
 import {
@@ -208,7 +209,7 @@ export function ViewActionsProvider({
           updatedTab = result.tab;
         }
       }
-      notifications.show({ color: "green", message: "View updated" });
+      showToastNotification({ title: "View updated" });
       setEditing(null);
       // Paint the new name/kind into the strip and the popover immediately; the
       // revalidate below reconciles against the server.
@@ -243,7 +244,7 @@ export function ViewActionsProvider({
         notifications.show({ color: "red", message: result.error });
         return;
       }
-      notifications.show({ color: "green", message: "View deleted" });
+      showToastNotification({ title: "View deleted" });
       const target = deleting;
       setDeleting(null);
       const remaining = tabs.filter((tab) => tab.id !== target.id);

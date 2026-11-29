@@ -9,6 +9,7 @@ import {
   Stack,
   Text,
 } from "@mantine/core";
+import { showToastNotification } from "@/components/ToastNotification";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
@@ -50,7 +51,7 @@ export function SettingsForm({ retentionDays }: SettingsFormProps) {
       const result: SettingsActionResult = await updateAuditLogRetention(values.retentionDays);
 
       if (result.ok) {
-        notifications.show({ color: "green", message: "Audit log retention updated" });
+        showToastNotification({ title: "Audit log retention updated" });
         refreshAfterSave();
         return;
       }
@@ -71,7 +72,7 @@ export function SettingsForm({ retentionDays }: SettingsFormProps) {
     try {
       const result: SettingsActionResult = await purgeCalendarCache();
       if (result.ok) {
-        notifications.show({ color: "green", message: "Calendar cache purged" });
+        showToastNotification({ title: "Calendar cache purged" });
         setPurgeOpened(false);
         refreshAfterSave();
       } else {

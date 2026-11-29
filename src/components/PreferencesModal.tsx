@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { SegmentedControl, Skeleton, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { InlineError } from "@/components/InlineError";
 import { clearAllDashboardSnapshots } from "@/lib/dashboard/localStore";
 import type { WeekStart } from "@/lib/events/datetime";
@@ -65,10 +66,7 @@ export function PreferencesModal({ opened, onClose }: PreferencesModalProps) {
           console.error("[prefs] Failed to clear dashboard snapshots", error);
         }
         notifyPrefsChanged();
-        notifications.show({
-          color: "green",
-          message: `Week starts on ${next === "monday" ? "Monday" : "Sunday"}`,
-        });
+        showToastNotification({ title: `Week starts on ${next === "monday" ? "Monday" : "Sunday"}` });
         onClose();
       } catch (error) {
         console.error("[prefs] Failed to save week start", error);

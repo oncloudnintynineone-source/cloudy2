@@ -9,6 +9,7 @@ names in code, docs, and reviews.
 - [2. Settings write](#2-settings-write)
 - [3. Dashboard snapshot](#3-dashboard-snapshot)
 - [4. Registration event](#4-registration-event)
+- [5. Confirmation surface](#5-confirmation-surface)
 
 ## 1. Dashboard navigation
 
@@ -52,3 +53,13 @@ auto-registered), and keep the organizer's home department as a stable calendar 
 Departments are not participants on registration events, and an optional per-event
 **registration cap** (`registrationCap`; empty = unlimited) limits explicit registrants
 and blocks self-registration once full. See `docs/registration-events.md`.
+
+## 5. Confirmation surface
+
+The **Toast Notification** is the app's one confirmation surface: the pill that floats
+bottom-center and reports an **outcome** — what the app just finished doing — with an
+optional follow-up tap. Say _confirmation surface_, never "toast", when the distinction
+matters: an **interruption** (a red error, a validation failure, a pre-flight advisory)
+is a different kind of moment and stays a Mantine toast. The vocabulary is exact because
+the boundary is a rule, not a style: outcomes confirm, interruptions interrupt. See
+`docs/toast-notification.md`.

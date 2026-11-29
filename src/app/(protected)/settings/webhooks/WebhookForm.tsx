@@ -7,6 +7,7 @@ import {
   Stack,
   TextInput,
 } from "@mantine/core";
+import { showToastNotification } from "@/components/ToastNotification";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { FormFooterActions } from "@/components/FormFooterActions";
 import { useForm } from "@mantine/form";
@@ -72,7 +73,7 @@ export function WebhookForm({ webhook, onDone }: WebhookFormProps) {
       await runConfirm({
         call: () => deleteWebhook(webhook.id),
         onSuccess: () => {
-          notifications.show({ color: "green", message: "Webhook endpoint deleted" });
+          showToastNotification({ title: "Webhook endpoint deleted" });
           onDone();
         },
         onError: (message) => notifications.show({ color: "red", message }),

@@ -17,6 +17,7 @@ import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { IconPlus } from "@tabler/icons-react";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { FormFooterActions } from "@/components/FormFooterActions";
 import { AccessLevelSelect, AccessRow } from "@/components/AccessRows";
@@ -188,10 +189,7 @@ export function UserForm({ user, departments, access, onDirtyChange, onDone }: U
       const result = await setUserStatus(user.id, next);
       closeConfirm();
       if (result.ok) {
-        notifications.show({
-          color: "green",
-          message: next === "active" ? "User activated" : "User deactivated",
-        });
+        showToastNotification({ title: next === "active" ? "User activated" : "User deactivated" });
         onDone();
       } else {
         notifications.show({ color: "red", message: result.error });

@@ -16,6 +16,7 @@ import { TimeInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { useActivityRefresh } from "@/components/ActivityBar";
 import { WEEKDAY_ABBREVIATIONS } from "@/lib/events/datetime";
 import {
@@ -49,7 +50,7 @@ export function ConfigForm({ initial }: { initial: MetricsFormValues }) {
     async (values) => {
       const result = await saveMetricsSettings(values);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Resource usage settings saved" });
+        showToastNotification({ title: "Resource usage settings saved" });
         refreshAfterSave();
         return;
       }

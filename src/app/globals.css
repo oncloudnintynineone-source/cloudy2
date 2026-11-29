@@ -4824,59 +4824,78 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 /*
-  Floating action pill (docs/action-pill.md): the bespoke actionable toast that
-  replaces Mantine's `message: <Button/>` "View event" notification. A pill
-  button anchored bottom-center (above the bottom nav on mobile via the FAB
-  clearance var, 16px from the viewport edge on desktop). Two-tone: the body is
-  the darker color with white text; a lighter fill sweeps across as a progress
-  indicator. The fill is a full-size layer whose `clip-path` reveals its leading
-  edge, so the label is rendered twice — white over the dark body and a dark
-  copy clipped to the light fill — keeping the text legible on both tones.
+  Toast Notification (docs/toast-notification.md): the app's single confirmation
+  surface. One pill anchored bottom-center (above the bottom nav on mobile via
+  the FAB clearance var, 16px from the viewport edge on desktop) carrying every
+  success/warning outcome — actionable or not. Two-tone: the body is the tone's
+  darker colour with its own copy colour; a lighter fill sweeps across as the
+  progress indicator. The fill is a full-size layer whose `clip-path` reveals
+  its leading edge, so the copy is rendered twice — once over the body, once
+  clipped to the fill — keeping the text legible on both tones at any point of
+  the sweep. An inert confirmation renders no fill at all. The copy stacks as
+  headline · detail · verb, each line wrapping rather than truncating.
 
-  `--c2-pill-dark`, `--c2-pill-light`, `--c2-pill-progress` and
-  `--c2-pill-duration` are set inline by the component (colors are per-call
-  overridable, defaulting to the brand blue pair). The fill's `clip-path`
-  transition runs the full `--c2-pill-duration`, so a "empty" countdown drains
-  in step with the auto-dismiss timer and a "fill" growth completes exactly
-  when the fill is full.
+  `--c2-toast-body/-text/-fill/-fill-text` come from the tone
+  (`src/lib/ui/toastModel.ts`); `--c2-toast-progress` and
+  `--c2-toast-duration` are set by the component. The fill's `clip-path`
+  transition runs the full `--c2-toast-duration`, so a countdown drains in step
+  with the auto-dismiss timer and a `persist` growth completes exactly when the
+  fill is full.
 */
-.c2-action-pill-host {
+.c2-toast-host {
   position: fixed;
-  left: 50%;
+  /* Full-width box + auto margins, NOT `left: 50%` + `translateX(-50%)`: a
+     half-anchored fixed element only gets the viewport to its right to lay out
+     in, so the copy would wrap at half the screen width on a phone. */
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
   bottom: var(--app-floating-bottom-offset);
-  transform: translateX(-50%);
   z-index: 400;
   max-width: calc(100vw - 2 * var(--mantine-spacing-md));
-  /* Keep the centered pill clear of the FloatingToolbar FABs (bottom-right) on
-     the rare occasion both are visible at once. */
-  pointer-events: auto;
+  /* The host is a positioning box only: it never eats a tap. Below `lg` this
+     band also carries the page's control pill and the dashboard FAB row, so an
+     inert confirmation must not sit over them like a shield — only the
+     actionable surface takes pointer events (see `.c2-toast` / `--inert`). */
+  pointer-events: none;
 }
 
-.c2-action-pill {
+.c2-toast {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: none;
   border-radius: calc(2rem * var(--mantine-scale));
-  background: var(--c2-pill-dark);
-  color: var(--mantine-color-white);
-  cursor: pointer;
+  background: var(--c2-toast-body);
+  color: var(--c2-toast-text);
   overflow: hidden;
   box-shadow: var(--mantine-shadow-md);
   font-family: var(--mantine-font-family);
   max-width: 100%;
+  /* Actionable: the tap is the point, so it is the one surface in the band that
+     captures the pointer. */
+  pointer-events: auto;
 }
 
-.c2-action-pill:focus-visible {
+/* Inert confirmation: nothing to tap, so nothing to block — taps fall straight
+   through to the chrome underneath (measured at 360px: the pill shares the band
+   with the control pill there, and a 5-second read must not disable it). */
+.c2-toast--inert {
+  cursor: default;
+  pointer-events: none;
+}
+
+.c2-toast:focus-visible {
   outline: 2px solid var(--mantine-color-accent-6);
   outline-offset: 2px;
 }
 
-/* The label (and optional title) — the in-flow copy defines the pill's size.
-   Both tones render this same structure with identical padding so the light
-   fill's clipped dark copy stays perfectly aligned over the white copy. */
-.c2-action-pill-copy {
+/* The copy defines the pill's size. Both layers render this same structure with
+   identical padding so the fill's clipped copy stays perfectly aligned over the
+   copy underneath. */
+.c2-toast-copy {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -4884,92 +4903,62 @@ html.c2-low-end::view-transition-group(*) {
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-xl);
   line-height: 1.2;
   text-align: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
-.c2-action-pill-title {
-  font-size: var(--mantine-font-size-xs);
-  opacity: 0.85;
-}
-
-.c2-action-pill-label {
+/* The outcome is the primary line. It wraps rather than truncating — a
+   confirmation that hides its own words is not a confirmation. */
+.c2-toast-title {
   font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-semibold);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* What to know about the outcome (a partial success's what-didn't-happen).
+   Quieter than the headline and it wraps freely: the point of a warning is the
+   part that failed, so nothing here may be cut. */
+.c2-toast-detail {
+  font-size: var(--mantine-font-size-xs);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* The verb is the tap affordance, and the underline is the part of it that
+   survives being re-coloured by the sweep. */
+.c2-toast-action {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-semibold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: calc(0.125rem * var(--mantine-scale));
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Light progress fill: full-size, left-anchored, clipped to the progress width
-   so its inner dark copy stays aligned with the white copy underneath. */
-.c2-action-pill-fill {
+   so its inner copy stays aligned with the copy underneath. */
+.c2-toast-fill {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--c2-pill-light);
-  clip-path: inset(0 calc(100% - var(--c2-pill-progress, 0%)) 0 0);
-  transition: clip-path var(--c2-pill-duration, var(--c2-dur-pillProgress)) var(--c2-ease-linear);
+  background: var(--c2-toast-fill);
+  clip-path: inset(0 calc(100% - var(--c2-toast-progress, 0%)) 0 0);
+  transition: clip-path var(--c2-toast-duration, var(--c2-dur-pillProgress)) var(--c2-ease-linear);
   pointer-events: none;
 }
 
-.c2-action-pill-copy-invert {
-  color: var(--c2-pill-dark);
-}
-
-/* "toast" variant: a confirmation read, not a countdown. Light surface + border
-   (no two-tone sweep), a green success rail, single-line copy with the action
-   verb in the pill's dark color. The host nests into the notification corners
-   — top-center on mobile, bottom-right on desktop — instead of bottom-center,
-   so the pill sits where users expect toast feedback (Notifications' own
-   positions, AppProviders.tsx). */
-.c2-action-pill-host--toast {
-  top: calc(var(--mantine-spacing-sm) + env(safe-area-inset-top));
-  bottom: auto;
-}
-
-.c2-action-pill--toast {
-  background: var(--mantine-color-body);
-  color: var(--mantine-color-text);
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
-}
-
-/* Success rail on the leading edge. */
-.c2-action-pill--toast::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: calc(0.25rem * var(--mantine-scale));
-  background: var(--mantine-color-green-6);
-}
-
-.c2-action-pill--toast .c2-action-pill-copy {
-  flex-direction: row;
-  gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-}
-
-.c2-action-pill--toast .c2-action-pill-title {
-  font-size: var(--mantine-font-size-sm);
-  opacity: 1;
-}
-
-.c2-action-pill--toast .c2-action-pill-label {
-  color: var(--c2-pill-dark);
-}
-
-@media (min-width: 40em) {
-  .c2-action-pill-host--toast {
-    top: auto;
-    bottom: var(--app-floating-bottom-offset);
-    right: 16px;
-    left: auto;
-    transform: none;
-  }
+.c2-toast-copy-invert {
+  color: var(--c2-toast-fill-text);
 }
 
 /* Entrance: quick pop-in from just below the resting spot. */
-@keyframes c2-pill-enter {
+@keyframes c2-toast-enter {
   from {
     opacity: 0;
     transform: translateY(calc(0.75rem * var(--mantine-scale))) scale(var(--c2-scale-pop));
@@ -4977,14 +4966,14 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .c2-action-pill {
-    animation: c2-pill-enter var(--c2-dur-emphasized) var(--c2-ease-pop);
+  .c2-toast {
+    animation: c2-toast-enter var(--c2-dur-emphasized) var(--c2-ease-pop);
   }
 }
 
 /* Exit: fade + slide down a touch (the target state carries the transition, so
-   the pill never vanishes in a single frame). */
-.c2-action-pill-closing {
+   the surface never vanishes in a single frame). */
+.c2-toast-closing {
   opacity: 0;
   transform: translateY(calc(0.75rem * var(--mantine-scale))) scale(0.98);
   pointer-events: none;
@@ -4993,17 +4982,17 @@ html.c2-low-end::view-transition-group(*) {
     transform var(--c2-dur-quick) var(--c2-ease-in);
 }
 
-/* Reduced motion: no pop-in/fade and no fill sweep — the pill appears
-   instantly and the fill snaps to its target; the "empty" auto-dismiss timer
-   still runs. */
+/* Reduced motion: no pop-in/fade and no fill sweep — the surface appears
+   instantly and the fill snaps to its target; the auto-dismiss timer still
+   runs. */
 @media (prefers-reduced-motion: reduce) {
-  .c2-action-pill {
+  .c2-toast {
     animation: none;
   }
-  .c2-action-pill-fill {
+  .c2-toast-fill {
     transition: none;
   }
-  .c2-action-pill-closing {
+  .c2-toast-closing {
     transition: none;
   }
 }

@@ -962,7 +962,6 @@ function DashboardViewImpl({
   eventTitleRecipe,
   viewEventTitleRecipe,
   googleConfigured,
-  savedEventToastVariant,
   reorderDrag,
   wizardStepIndicator,
   weekStartsOn,
@@ -5733,7 +5732,6 @@ function DashboardViewImpl({
                     eventTitleRecipe={eventTitleRecipe}
                     viewEventTitleRecipe={viewEventTitleRecipe}
                     viewLabel={activeView.name}
-                    savedEventToastVariant={savedEventToastVariant}
                     wizardStepIndicator={wizardStepIndicator}
                     currentUser={currentUser}
                     isAdmin={isAdmin}

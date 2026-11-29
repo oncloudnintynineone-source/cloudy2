@@ -19,6 +19,7 @@ import {
   useMantineTheme,
   VisuallyHidden,
 } from "@mantine/core";
+import { showToastNotification } from "@/components/ToastNotification";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { MotionModal } from "@/components/MotionModal";
 import { DatePickerInput } from "@mantine/dates";
@@ -340,9 +341,8 @@ export function AuditLogView({
     try {
       const result = await purgeAuditLogs(retentionDays);
       if (result.ok) {
-        notifications.show({
-          color: "green",
-          message:
+        showToastNotification({
+          title:
             result.deleted === 0
               ? "No entries older than the retention period"
               : `Deleted ${result.deleted} old log entr${result.deleted === 1 ? "y" : "ies"}`,

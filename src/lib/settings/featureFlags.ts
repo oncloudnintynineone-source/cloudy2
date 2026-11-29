@@ -62,35 +62,11 @@ export const LOCKED_VARIANTS = {
 };
 
 // --- Live flags ------------------------------------------------------------
-
-export const SAVED_EVENT_TOAST_OPTIONS = [
-  "pill",
-  "pillRestyle",
-  "toastAction",
-  "toastPlain",
-] as const;
-export type SavedEventToastVariant = (typeof SAVED_EVENT_TOAST_OPTIONS)[number];
-
-export const savedEventToastVariantFlag: FeatureFlagDef<
-  "savedEventToastVariant",
-  SavedEventToastVariant
-> = {
-  key: "savedEventToastVariant",
-  label: "Saved-event confirmation",
-  description:
-    'How the post-save "Event created/updated" feedback presents: the classic ' +
-    'two-tone pill, a confirmation-styled pill, a standard toast with a "View ' +
-    'event" action, or a plain toast. Toggle to compare the variants live, then ' +
-    "keep the one you want.",
-  options: SAVED_EVENT_TOAST_OPTIONS,
-  optionLabels: {
-    pill: "Classic pill",
-    pillRestyle: "Restyled pill",
-    toastAction: "Toast + View event",
-    toastPlain: "Toast only",
-  },
-  defaultValue: "pill",
-};
+//
+// `savedEventToastVariant` was retired by *deletion*, not locking: its four
+// post-save presentations collapsed into one surface (the Toast Notification,
+// `docs/toast-notification.md`), so there is no winner to pin and no variant
+// left in code.
 
 export const motionProfileFlag: FeatureFlagDef<"motionProfile", MotionProfile> = {
   key: "motionProfile",
@@ -112,7 +88,7 @@ export const motionProfileFlag: FeatureFlagDef<"motionProfile", MotionProfile> =
   defaultValue: "standard",
 };
 
-export const FEATURE_FLAGS = [savedEventToastVariantFlag, motionProfileFlag] as const;
+export const FEATURE_FLAGS = [motionProfileFlag] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[number]["key"];
 
 /** True when the locked reorder mode shows the drag handle. */

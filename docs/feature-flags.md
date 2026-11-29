@@ -1,12 +1,13 @@
 # 1. Feature Flags
 
 Admin-controlled, org-wide switches that let UI variants be tested **live** before
-one is shipped as the default. Two flags remain live: the post-save event
-confirmation's presentation and the app-wide motion cadence. Five earlier flags
-have finished their trial and are now **locked in** — their winning variants are
-fixed in code (`LOCKED_VARIANTS` in `src/lib/settings/featureFlags.ts`), their
-settings columns and controls are gone, and consumers read the constant instead.
-New flags join the same registry (Settings → Feature Flags, last strip tab).
+one is shipped as the default. One flag remains live: the app-wide motion cadence.
+Six earlier flags have finished their trial — five are **locked in** (their winning
+variants are fixed in code as `LOCKED_VARIANTS` in
+`src/lib/settings/featureFlags.ts`, their settings columns and controls are gone,
+and consumers read the constant instead) and one was **retired by deletion**
+(`savedEventToastVariant`, whose four variants collapsed into a single surface —
+§1.5). New flags join the same registry (Settings → Feature Flags, last strip tab).
 
 ## Table of contents
 
@@ -64,7 +65,7 @@ interface FeatureFlagDef<TOption extends string> {
 generically: one `SegmentedControl` per registered flag (label + description),
 a **Save** button in the standard form pattern (`validateInputOnBlur`,
 button-local loading, amber activity-bar refresh on success, validation-failure
-toast). Today it shows **Saved-event confirmation** and **Motion profile**; the
+toast). Today it shows **Motion profile** only; the
 motion flag also carries the live animation preview. `FeatureFlagsForm` owns the
 preview renderers keyed by flag key — the control rendering itself needs no
 change when a flag is added.
@@ -75,14 +76,13 @@ change when a flag is added.
    with a default matching the registry default), then `pnpm db:generate` and
    commit the migration + `drizzle/meta/` alongside the code.
 2. **Register it** in `src/lib/settings/featureFlags.ts` with a
-   `FeatureFlagDef` (the flag constant pattern: `savedEventToastVariantFlag`).
+   `FeatureFlagDef` (the flag constant pattern: `motionProfileFlag`).
    `FEATURE_FLAGS` picks it up automatically.
 3. **Ship it somewhere**: read it via `getFeatureFlags()`/`SettingsView.featureFlags`
    and pass it down (the shell's header receives its values as props from the
    `(protected)` layout, resolved through the registry — see
-   [`pinned-events.md`](pinned-events.md) §1.4; the dashboard's event-save
-   confirmation travels through `DashboardSharedConfig` into `EventForm` — see
-   [`action-pill.md`](action-pill.md)).
+   [`pinned-events.md`](pinned-events.md) §1.4; the dashboard's wizard step
+   indicator travels through `DashboardSharedConfig` into `EventForm`).
 4. **Preview (optional)**: add a renderer to `FeatureFlagsForm.previewFor`.
 
 Run `pnpm test -- src/lib/settings/featureFlags.test.ts` (registry invariants +
@@ -105,6 +105,19 @@ These flags were compared live and then retired. `LOCKED_VARIANTS` in
 The other variant implementations remain in the components for a future
 experiment, but no setting can select them.
 
+### 1.5.1 Retired by deletion: `savedEventToastVariant`
+
+`savedEventToastVariant` (Settings → Feature Flags) offered four presentations of
+the post-save event confirmation: classic pill, restyled pill, toast + **View
+event**, plain toast. It is the one retirement with **no entry in
+`LOCKED_VARIANTS`**: the four presentations did not narrow to a winner, they
+collapsed into one surface — the [`toast-notification.md`](toast-notification.md)
+confirmation, which is the classic pill's shape and sweep with the follow-up tap
+the toast variants existed to offer. Its settings column was dropped
+(migration `0076`) and all four implementations were **deleted rather than
+parked**, because the surface that replaces them is the same code path, not a
+variant of it.
+
 ## 1.6 File index & related docs
 
 | File | Role |
@@ -116,14 +129,14 @@ experiment, but no setting can select them.
 | `src/app/(protected)/settings/feature-flags/` | Page + generic `FeatureFlagsForm` + skeleton |
 | `src/app/(protected)/layout.tsx` | Resolves the shell-facing flags and the `motionProfile` into the shell (publishes the motion CSS vars + wraps in `MotionProvider`); passes the locked ticker/translucency/rail values |
 | `src/lib/bottomNav.ts` | `footerPrimaryFor` — the pure rail tile rule (unit-tested in `bottomNav.test.ts`) |
-| `src/lib/dashboard/data.ts` | Resolves the dashboard-facing `savedEventToastVariant` into `DashboardSharedConfig`; uses the locked reorder/wizard values |
+| `src/lib/dashboard/data.ts` | Resolves the locked reorder/wizard values into `DashboardSharedConfig` |
 
 Related docs:
 
 - [`pinned-events.md`](pinned-events.md) — the header pill (now locked to the
   split indicator).
-- [`action-pill.md`](action-pill.md) — the `savedEventToastVariant` flag: the four
-  post-save confirmation variants and the action pill's `toast` presentation.
+- [`toast-notification.md`](toast-notification.md) — the surface that replaced the
+  retired `savedEventToastVariant` flag's four presentations (§1.5.1).
 - [`dashboard-views.md`](dashboard-views.md) §1.1 — the locked `subtle`
   translucent surfaces.
 - [`reorder.md`](reorder.md) — the shared drag-to-reorder plumbing (locked to

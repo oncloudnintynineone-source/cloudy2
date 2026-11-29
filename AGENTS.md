@@ -465,7 +465,7 @@ the floating fullscreen button — never over the canvas
   served at any age and reconciled after paint by `useStaleDocumentReconcile` (the one
   `router.refresh()` site that must **not** invalidate the document cache). Return-from-
   background auto-refresh via `useInactivityRefresh` + `SWUpdateNotice` (the SW runs
-  `skipWaiting: false`; `GET /api/version` is polled while visible and the shared action pill
+  `skipWaiting: false`; `GET /api/version` is polled while visible and the Toast Notification
   offers "New version available — Reload" when this page's `APP_VERSION` differs from the
   server's, then clears caches + unregisters the worker + reloads; `/serwist/*` is served
   `no-cache` with `updateViaCache: "none"`).
@@ -579,10 +579,15 @@ a compact tier via `NARROW_MEDIA_QUERY` (`src/lib/theme.ts`) + `useMediaQuery` `
   (`src/components/FloatingToolbar.tsx`) anchored bottom-right — never a raw `Button`.
   Mobile-only toolbars hide via `hiddenFrom="lg"` **on `FloatingToolbar` itself** (its Affix
   portals to `<body>`, so a wrapper's `display:none` can't reach it).
-- **Actionable toasts** use the shared **action pill** (`ActionPillProvider` +
-  `useActionPill()`, `src/components/ActionPill.tsx`) — a bottom-floating two-tone pill
-  with a light progress fill — never `notifications.show({ message: <Button/> })`.
-  Design: [docs/action-pill.md](docs/action-pill.md).
+- **Confirmations** use the shared **Toast Notification** (`ToastNotificationProvider` +
+  `showToastNotification()` / `useToastNotification()`,
+  `src/components/ToastNotification.tsx`; rules in `src/lib/ui/toastModel.ts`) — a
+  bottom-floating two-tone pill with a light progress fill, actionable (a button carrying the
+  one follow-up tap) or inert (a plain read). Every **outcome** confirmation goes through it,
+  app-wide: never `notifications.show({ color: "green" | "yellow" })` for a success or partial
+  success, and never `notifications.show({ message: <Button/> })`. An **interruption** — a red
+  error, `showValidationFailure`, an orange pre-flight advisory — stays a Mantine toast.
+  Design: [docs/toast-notification.md](docs/toast-notification.md).
 - **Global bottom nav** (`AppShell.Footer`): below `lg` the footer is always a
   **scrolling rail** — every destination is a full-size fixed tile in the bar
   (one tap to reach any page), in the fixed `RAIL_ORDER` order (`src/lib/bottomNav.ts`,
@@ -611,11 +616,7 @@ none` so taps pass through to the clipped tile, and it hides on a side once
   feature-flag framework: add the typed `settings` column + one `FeatureFlagDef` entry in
   `src/lib/settings/featureFlags.ts` (the last Settings tab auto-renders its control), resolve
   the value server-side and pass it down as a prop. Flags are **global** (no per-user override);
-  every flip is audited. They default to today's behavior. Two flags remain live:
-  `savedEventToastVariant` — the four
-  post-save event-confirmation presentations (classic pill / restyled pill / toast + action /
-  plain toast), resolved into `DashboardSharedConfig` → `EventForm`
-  ([`action-pill.md`](docs/action-pill.md)); and
+  every flip is audited. They default to today's behavior. **One flag remains live**:
   `motionProfile` — the app-wide animation cadence (`calm` / `standard`
   default / `snappy` / `playful`) scaling every duration, distance and
   stagger and setting the easing family, published on `<html>` as `:root:root`
@@ -632,7 +633,11 @@ none` so taps pass through to the clipped tile, and it hides on a side once
   `reorderDrag` = drag only ([`reorder.md`](docs/reorder.md)); `bottomNavVariant` = tight
   (72px rail tiles — [`desktop-responsive.md`](docs/desktop-responsive.md) §1.2); and
   `wizardStepIndicator` = labels + step list
-  ([`event-lifecycle.md`](docs/event-lifecycle.md) §1.4). Design:
+  ([`event-lifecycle.md`](docs/event-lifecycle.md) §1.4). A sixth,
+  `savedEventToastVariant`, was **retired by deletion** (not locked): its four post-save
+  presentations collapsed into the single Toast Notification, so all four implementations
+  are gone and the tab shows one control
+  ([`feature-flags.md`](docs/feature-flags.md) §1.5.1). Design:
   [docs/feature-flags.md](docs/feature-flags.md).
 - **Templates:** display-name template + **structured recipes** (`src/lib/settings/titleRecipe.ts`,
   no free text beyond an optional per-segment Text field) with per-target assignments

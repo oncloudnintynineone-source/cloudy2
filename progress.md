@@ -3784,6 +3784,19 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   its plain centred pop. No new CSS, no size steps, no `useModalZoom` spec — one size, and
   `fullScreen` no longer appears in `src/`. Docs: [`event-history.md`](docs/event-history.md) §1.3,
   [`desktop-responsive.md`](docs/desktop-responsive.md) §1.7. No schema change.
+- 1.452 **Unified confirmations: the Toast Notification** — the app's two confirmation surfaces (the
+  bespoke action pill for an outcome with a follow-up, a green/yellow Mantine toast for one without)
+  are now **one surface**: `showToastNotification()` (`src/components/ToastNotification.tsx`, rules in
+  the pure `src/lib/ui/toastModel.ts`) is a bottom-floating two-tone pill — a button carrying the one
+  follow-up tap, or a plain inert read whose taps fall through to the chrome underneath — and every
+  success/partial-success confirmation in the app
+  (36 call sites + the shared `submitCrudForm`) goes through it. The copy **wraps instead of
+  truncating**, at the full viewport width rather than half of it on a phone. The boundary is now **outcome →
+  Toast Notification, interruption (red errors, validation, pre-flight advisories) → Mantine toast**.
+  `savedEventToastVariant` is retired **by deletion** (column dropped in `0076`, all four variants
+  gone; `motionProfile` is the only live flag), `ActionPill.tsx` is deleted rather than parked, and
+  the surface reports through the app's one polite live region instead of adding a second.
+  Design: [`toast-notification.md`](docs/toast-notification.md). Schema change: yes.
 
 ## 1.4 Open items & next steps
 

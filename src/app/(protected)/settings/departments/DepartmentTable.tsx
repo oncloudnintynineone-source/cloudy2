@@ -6,6 +6,7 @@ import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { IconPlus, IconSearchOff, IconSitemap } from "@tabler/icons-react";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { EmptyState } from "@/components/EmptyState";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { SettingsListChrome } from "@/components/SettingsListChrome";
@@ -203,7 +204,7 @@ export function DepartmentTable({ departments, reorderDrag }: DepartmentTablePro
     try {
       const result = await deleteDepartment(deleting.id);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Department deleted" });
+        showToastNotification({ title: "Department deleted" });
         closeConfirm();
         setDeleting(null);
         refreshAfterSave();

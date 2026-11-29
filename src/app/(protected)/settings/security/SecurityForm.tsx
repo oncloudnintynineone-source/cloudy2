@@ -4,6 +4,7 @@ import { Button, Group, Paper, Stack, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { useActivityRefresh } from "@/components/ActivityBar";
 import { CONTENT_ENTER_CLASS } from "@/lib/loading/contentEnter";
 import { updateKeyword, type SettingsActionResult } from "@/lib/settings/actions";
@@ -29,7 +30,7 @@ export function SecurityForm({ keyword }: SecurityFormProps) {
       const result: SettingsActionResult = await updateKeyword(values.keyword);
 
       if (result.ok) {
-        notifications.show({ color: "green", message: "Login keyword updated" });
+        showToastNotification({ title: "Login keyword updated" });
         refreshAfterSave();
         return;
       }

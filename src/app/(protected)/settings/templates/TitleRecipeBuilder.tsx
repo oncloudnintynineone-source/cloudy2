@@ -15,6 +15,7 @@ import {
   Tooltip,
   useMantineTheme,
 } from "@mantine/core";
+import { showToastNotification } from "@/components/ToastNotification";
 import { MotionModal } from "@/components/MotionModal";
 import { useMediaQuery } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
@@ -336,7 +337,7 @@ export function TitleRecipeBuilder({
             ? await updateEventTitleTemplateById(templateId!, label.trim(), recipe)
             : await createEventTitleTemplate(label.trim(), recipe);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Template saved" });
+        showToastNotification({ title: "Template saved" });
         onDone();
         return;
       }
@@ -357,7 +358,7 @@ export function TitleRecipeBuilder({
     try {
       const result = await deleteEventTitleTemplate(templateId);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Template deleted" });
+        showToastNotification({ title: "Template deleted" });
         onDone();
         return;
       }
@@ -373,7 +374,7 @@ export function TitleRecipeBuilder({
     try {
       const result = await duplicateEventTitleTemplate(templateId);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Template duplicated" });
+        showToastNotification({ title: "Template duplicated" });
         onDone();
         return;
       }

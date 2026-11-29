@@ -10,6 +10,7 @@ import {
   Text,
   useMantineTheme,
 } from "@mantine/core";
+import { showToastNotification } from "@/components/ToastNotification";
 import { MotionModal } from "@/components/MotionModal";
 
 import { useMediaQuery } from "@mantine/hooks";
@@ -227,7 +228,7 @@ export function NotificationSettings({ opened, onClose }: NotificationSettingsPr
     try {
       const result = await sendTestPush(endpoint);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Test notification sent — check your device." });
+        showToastNotification({ title: "Test notification sent — check your device." });
       } else {
         notifications.show({ color: "red", message: result.error });
       }

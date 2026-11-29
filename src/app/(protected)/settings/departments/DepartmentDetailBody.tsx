@@ -19,6 +19,7 @@ import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconCopy, IconPlus } from "@tabler/icons-react";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import type { Calendar } from "@/db/schema";
 import {
   createDepartment,
@@ -203,7 +204,7 @@ export function DepartmentDetailBody({
     try {
       const result = await updateDepartmentAccess(calendar.id, accessEmail, nextRole);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Access level updated" });
+        showToastNotification({ title: "Access level updated" });
         await reload();
       } else {
         notifications.show({ color: "red", message: result.error });
@@ -221,7 +222,7 @@ export function DepartmentDetailBody({
     try {
       const result = await grantDepartmentAccess(calendar.id, email, role);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Access granted" });
+        showToastNotification({ title: "Access granted" });
         setEmail("");
         await reload();
       } else {
@@ -240,7 +241,7 @@ export function DepartmentDetailBody({
     try {
       const result = await updateDepartmentAccess(calendar.id, accessEmail, nextRole);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Access level updated" });
+        showToastNotification({ title: "Access level updated" });
         await reload();
       } else {
         notifications.show({ color: "red", message: result.error });
@@ -258,7 +259,7 @@ export function DepartmentDetailBody({
     try {
       const result = await revokeDepartmentAccess(calendar.id, accessEmail);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Access removed" });
+        showToastNotification({ title: "Access removed" });
         await reload();
       } else {
         notifications.show({ color: "red", message: result.error });

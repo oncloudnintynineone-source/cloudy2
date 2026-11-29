@@ -47,6 +47,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { CrossfadeSwap } from "@/components/CrossfadeSwap";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterButton } from "@/components/FilterButton";
@@ -318,7 +319,7 @@ export function ParadeStateView({
 
   // The floating mobile attendance mode bar fades + slides out before it
   // unmounts: `exitAttendance` holds it mounted through the exit transition
-  // (the shared `action-pill` closing pattern) before dropping it, so the next
+  // (the shared `c2-toast` closing pattern) before dropping it, so the next
   // entry replays the entrance. The bar renders while
   // `attendanceMode || attendanceBarClosing` — the extra term keeps it painted
   // during the exit frame after `attendanceMode` has already gone false.
@@ -699,7 +700,7 @@ export function ParadeStateView({
     const text = buildAttendanceReport(sections.map(toReport), checkedIds);
     try {
       await clipboard.copy(text);
-      notifications.show({ color: "green", message: "Parade state copied to clipboard" });
+      showToastNotification({ title: "Parade state copied to clipboard" });
     } catch {
       notifications.show({ color: "red", message: "Could not copy to clipboard" });
     }

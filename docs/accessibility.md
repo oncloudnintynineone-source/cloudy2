@@ -57,6 +57,12 @@ Mechanics:
 - Identical consecutive messages would be ignored by live regions, so the
   announcer clears the text and re-sets it after a short timeout.
 - `announce()` is a no-op until the announcer mounts (e.g. on `/login`).
+- The **Toast Notification** ([`toast-notification.md`](toast-notification.md)) is
+  deliberately **not** a second live region: showing a confirmation calls
+  `announce()` with the same string the surface names itself with, so the outcome is
+  spoken once. (Mantine's notifications carry their own `role` — `alert` by default —
+  which is one more reason interruptions stay there and outcomes, which must not
+  interrupt, do not.)
 
 Current call sites (mostly `DashboardView`, plus a few others noted below):
 
@@ -69,6 +75,7 @@ Current call sites (mostly `DashboardView`, plus a few others noted below):
 | Wizard step change (`EventForm`)                                                                | `"Step N of M: <name>"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Wizard minimize / restore / confirmed discard (`DashboardView`)                                 | `"Event form minimized. Your draft is kept."` / `"Event form restored."` / `"Event draft discarded."`                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Cold-start readiness (`ColdStartReady`)                                                         | `"Calendar up to date"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Any confirmation shown (`showToastNotification`)                                                  | `"Event created — View event"` — the surface's own headline · detail · verb joined, announced once on show and repeated as the actionable surface's `aria-label` ([`toast-notification.md`](toast-notification.md) §1.5)                                                                                                                                                                                                                                                                                |
 
 ## 1.3 Loading announcements
 

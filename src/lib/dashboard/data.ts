@@ -45,11 +45,7 @@ import {
   type EventTitleTemplateView,
   type SettingsView,
 } from "@/lib/settings/queries";
-import {
-  LOCKED_VARIANTS,
-  resolveFlagValue,
-  savedEventToastVariantFlag,
-} from "@/lib/settings/featureFlags";
+import { LOCKED_VARIANTS } from "@/lib/settings/featureFlags";
 import { UI_STATE_COOKIE, decodeUiState } from "@/lib/ui/uiState";
 import { getUserPreferences } from "@/lib/userPrefs/queries";
 import { getDashboardViews } from "@/lib/dashboardViews/queries";
@@ -406,10 +402,6 @@ async function resolveDashboardConfig(session: Session): Promise<DashboardConfig
     eventTypeGroups: eventTypeGroupOptions,
     eventTitleRecipe: settings.eventTitleRecipe,
     googleConfigured: googleCalendarConfigured(),
-    savedEventToastVariant: resolveFlagValue(
-      savedEventToastVariantFlag,
-      settings.featureFlags.savedEventToastVariant,
-    ),
     reorderDrag: LOCKED_VARIANTS.reorderDrag,
     wizardStepIndicator: LOCKED_VARIANTS.wizardStepIndicator,
     weekStartsOn: userPrefs?.weekStart ?? "monday",

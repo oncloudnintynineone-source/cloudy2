@@ -432,13 +432,6 @@ export const settings = pgTable(
     bannerText: text("banner_text").notNull().default(""),
     bannerColor: text("banner_color"),
     /**
-     * Post-save event confirmation style (Settings → Feature Flags): how the
-     * "Event created/updated" feedback presents. One of the keys in
-     * `FEATURE_FLAGS` (`src/lib/settings/featureFlags.ts`); the registry's
-     * default backs the column default.
-     */
-    savedEventToastVariant: text("saved_event_toast_variant").notNull().default("pill"),
-    /**
      * App-wide motion profile (Settings → Feature Flags): `calm`, `standard`
      * (default), `snappy` or `playful`. Scales every animation's duration,
      * travel distance and stagger, and sets the easing family + bounce. One of

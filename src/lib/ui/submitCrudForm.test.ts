@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { UseFormReturnType } from "@mantine/form";
 
-import { submitCrudForm, type CrudNotification } from "./submitCrudForm";
+import { submitCrudForm, type CrudConfirmation } from "./submitCrudForm";
 
 interface Values {
   name: string;
@@ -20,8 +20,9 @@ function fakeForm() {
 const success = { create: "Created", update: "Updated" };
 
 describe("submitCrudForm", () => {
-  it("toasts the create copy and hands the success arm to onSuccess", async () => {
-    const notes: CrudNotification[] = [];
+  it("confirms the create copy and hands the success arm to onSuccess", async () => {
+    const confirmations: CrudConfirmation[] = [];
+    const errors: string[] = [];
     const { form } = fakeForm();
     let seen: unknown;
     const submit = submitCrudForm({
@@ -30,18 +31,20 @@ describe("submitCrudForm", () => {
       create: async () => ({ ok: true, id: "1" }),
       update: async () => ({ ok: true, id: "1" }),
       success,
-      notify: (n) => notes.push(n),
+      onConfirm: (c) => confirmations.push(c),
+      onError: (message) => errors.push(message),
       onSuccess: (result) => {
         seen = result;
       },
     });
     await submit({ name: "A" });
-    expect(notes).toEqual([{ color: "green", message: "Created" }]);
+    expect(confirmations).toEqual([{ title: "Created", tone: "success" }]);
+    expect(errors).toEqual([]);
     expect(seen).toEqual({ ok: true, id: "1" });
   });
 
-  it("toasts the update copy in edit mode", async () => {
-    const notes: CrudNotification[] = [];
+  it("confirms the update copy in edit mode", async () => {
+    const confirmations: CrudConfirmation[] = [];
     const { form } = fakeForm();
     const submit = submitCrudForm({
       form,
@@ -49,14 +52,15 @@ describe("submitCrudForm", () => {
       create: async () => ({ ok: true }),
       update: async () => ({ ok: true }),
       success,
-      notify: (n) => notes.push(n),
+      onConfirm: (c) => confirmations.push(c),
     });
     await submit({ name: "A" });
-    expect(notes).toEqual([{ color: "green", message: "Updated" }]);
+    expect(confirmations).toEqual([{ title: "Updated", tone: "success" }]);
   });
 
   it("maps the returned field error onto the mapped form field", async () => {
-    const notes: CrudNotification[] = [];
+    const confirmations: CrudConfirmation[] = [];
+    const failures: string[] = [];
     const { form, errors } = fakeForm();
     const submit = submitCrudForm<Values, "label">({
       form,
@@ -65,15 +69,18 @@ describe("submitCrudForm", () => {
       update: async () => ({ ok: true }),
       success,
       fieldMap: { label: "name" },
-      notify: (n) => notes.push(n),
+      onConfirm: (c) => confirmations.push(c),
+      onError: (message) => failures.push(message),
     });
     await submit({ name: "A" });
     expect(errors).toEqual({ name: "Bad" });
-    expect(notes).toEqual([{ color: "red", message: "Bad" }]);
+    // A failure is an interruption: the red toast arm, never a confirmation.
+    expect(confirmations).toEqual([]);
+    expect(failures).toEqual(["Bad"]);
   });
 
-  it("toasts warnings in yellow with the success title", async () => {
-    const notes: CrudNotification[] = [];
+  it("confirms warnings as a warning tone with the detail on its own line", async () => {
+    const confirmations: CrudConfirmation[] = [];
     const { form } = fakeForm();
     const submit = submitCrudForm({
       form,
@@ -82,9 +89,25 @@ describe("submitCrudForm", () => {
       update: async () => ({ ok: true, warnings: [] as string[] }),
       success,
       warnings: true,
-      notify: (n) => notes.push(n),
+      onConfirm: (c) => confirmations.push(c),
     });
     await submit({ name: "A" });
-    expect(notes).toEqual([{ color: "yellow", title: "Created", message: "One · Two" }]);
+    expect(confirmations).toEqual([{ title: "Created", detail: "One · Two", tone: "warning" }]);
+  });
+
+  it("keeps a clean success out of the warning tone when warnings are read but empty", async () => {
+    const confirmations: CrudConfirmation[] = [];
+    const { form } = fakeForm();
+    const submit = submitCrudForm({
+      form,
+      isEdit: false,
+      create: async () => ({ ok: true, warnings: [] as string[] }),
+      update: async () => ({ ok: true, warnings: [] as string[] }),
+      success,
+      warnings: true,
+      onConfirm: (c) => confirmations.push(c),
+    });
+    await submit({ name: "A" });
+    expect(confirmations).toEqual([{ title: "Created", tone: "success" }]);
   });
 });

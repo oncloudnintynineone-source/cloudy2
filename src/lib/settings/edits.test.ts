@@ -11,7 +11,7 @@ import {
   prepareRetentionEdit,
   type SettingsRow,
 } from "./edits";
-import { savedEventToastVariantFlag } from "./featureFlags";
+import { motionProfileFlag } from "./featureFlags";
 import { DEFAULT_TITLE_RECIPE } from "./titleRecipe";
 
 function row(over: Partial<SettingsRow> = {}): SettingsRow {
@@ -181,7 +181,7 @@ describe("prepareBannerEdit", () => {
 });
 
 describe("prepareFeatureFlagsEdit", () => {
-  const def = savedEventToastVariantFlag;
+  const def = motionProfileFlag;
 
   it("patches only the submitted flag, auditing the merged set", () => {
     const outcome = prepareFeatureFlagsEdit(row(), { [def.key]: def.defaultValue });

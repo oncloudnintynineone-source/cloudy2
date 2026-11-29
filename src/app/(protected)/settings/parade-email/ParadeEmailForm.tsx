@@ -19,6 +19,7 @@ import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 
+import { showToastNotification } from "@/components/ToastNotification";
 import { useActivityRefresh } from "@/components/ActivityBar";
 import { PickerField, type PickerBadgeItem } from "@/components/PickerField";
 import { UserSelectModal } from "@/components/UserSelectModal";
@@ -80,7 +81,7 @@ export function ParadeEmailForm({ pickerUsers, currentUserId, initial }: ParadeE
     async (values) => {
       const result: ParadeEmailActionResult = await saveParadeEmailSettings(values);
       if (result.ok) {
-        notifications.show({ color: "green", message: "Parade state email settings saved" });
+        showToastNotification({ title: "Parade state email settings saved" });
         refreshAfterSave();
         return;
       }
@@ -100,10 +101,7 @@ export function ParadeEmailForm({ pickerUsers, currentUserId, initial }: ParadeE
     try {
       const result = await sendParadeStateEmailTest();
       if (result.ok) {
-        notifications.show({
-          color: "green",
-          message: "Test email sent to your address",
-        });
+        showToastNotification({ title: "Test email sent to your address" });
       } else {
         notifications.show({ color: "red", message: result.error });
       }

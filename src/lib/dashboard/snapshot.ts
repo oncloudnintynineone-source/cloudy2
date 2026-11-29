@@ -26,11 +26,7 @@ import {
   type DashboardViewKind,
   type DashboardViewTab,
 } from "@/lib/dashboardViews/views";
-import type {
-  ReorderDrag,
-  SavedEventToastVariant,
-  WizardStepIndicator,
-} from "@/lib/settings/featureFlags";
+import type { ReorderDrag, WizardStepIndicator } from "@/lib/settings/featureFlags";
 import type { TitleRecipe } from "@/lib/settings/titleRecipe";
 
 /**
@@ -75,12 +71,6 @@ export interface DashboardSnapshot {
   eventTitleRecipe: TitleRecipe;
   viewEventTitleRecipe: TitleRecipe;
   googleConfigured: boolean;
-  /**
-   * Post-save event confirmation style (Settings → Feature Flags): whether the
-   * "Event created/updated" feedback is the classic action pill, a restyled
-   * pill, a standard toast with a "View event" action, or a plain toast.
-   */
-  savedEventToastVariant: SavedEventToastVariant;
   /**
    * Reorder interaction (Settings → Feature Flags): the Manage-views list's
    * drag handle / up-down chevrons.
