@@ -3770,6 +3770,20 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
    affordances (the synthetic default tab has nothing to manage). One Mantine v9 gotcha worth remembering:
    a **controlled** `Popover` gets no toggle `onClick` on its `Popover.Target` (only uncontrolled ones
    do), so `ViewListPopover` clones its target with a merged handler. No schema change.
+- 1.451 **Event history modal: a centered dialog at every width — the last `fullScreen` is gone**:
+  tapping a My Events row opened a viewport-filling sheet below `lg`, which is exactly what
+  [docs/desktop-responsive.md](docs/desktop-responsive.md) §1.7 says no modal may be; the rule and the
+  code had drifted since 1.396 rebuilt that dialog as a sheet to kill a `ScrollArea`-inside-a-modal
+  double-scroll. `EventHistoryModal` now passes `centered` + `size="lg"` at every width and no
+  `fullScreen`: Mantine's own `max-width: 100%` inside the 5vw inline offset resolves 620px to
+  **90vw with equal gutters** on phones, and its 90dvh content clamp plus the content scroller keep the
+  trail to **one scroller under the sticky header**, so the double scroll does not return. The
+  zoom-from-the-tapped-row transition is now unconditional — below `lg` there is a content width to
+  shrink into, and `modalContentWidth` is the same `min(620px, 90vw)` Mantine resolves the size to, so
+  the exit collapses to the box actually on screen; the post-delete caller, which passes no rect, keeps
+  its plain centred pop. No new CSS, no size steps, no `useModalZoom` spec — one size, and
+  `fullScreen` no longer appears in `src/`. Docs: [`event-history.md`](docs/event-history.md) §1.3,
+  [`desktop-responsive.md`](docs/desktop-responsive.md) §1.7. No schema change.
 
 ## 1.4 Open items & next steps
 

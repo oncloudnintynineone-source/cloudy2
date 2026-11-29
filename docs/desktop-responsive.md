@@ -440,6 +440,7 @@ drops the mobile sizes one step so the dialog never approaches the viewport edge
 | Event search (`EventSearchModal`)   | `sm`            | `md`         | `lg`                                   |
 | Pinned events (`PinnedEventsPanel`) | `sm`            | `md`         | `lg`                                   |
 | Audit detail (`LogDetailModal`)     | `md`            | `md`         | `lg`                                   |
+| Event history (`EventHistoryModal`) | `lg` → 90vw     | `lg` → 90vw  | `lg` (620px)                           |
 
 The **filter dialog** is the one dialog whose wide size is set by its layout rather than
 by its form: at `lg`+ it shows the group rows and the open group's option list side by
@@ -462,7 +463,12 @@ long-list dialogs cap their own box below it, so a tall screen shows more rows i
 short scroller marooned in padding: `FilterModal` `min(88dvh, 880px)`, `UserSelectModal`
 `min(84dvh, 760px)` (a fixed height, so filtering never resizes the dialog), `EventSearchBody`
 and its skeleton `min(84dvh, 760px)` (the literal is repeated so the chunk fallback stays
-dependency-free — both sides say they change together). The **agenda day modal** deliberately
+dependency-free — both sides say they change together). The **event history** dialog is the
+opposite case — one reading surface with no list to cap — so it declares a single `lg` size at
+every width and lets Mantine's own `max-width: 100%` inside the 5vw inline offset resolve it to
+**90vw with equal gutters** on phones: near-full without being a `fullScreen` sheet, which is
+what it was below `lg` until it conformed to this section's rule
+([`event-history.md`](event-history.md) §1.3). The **agenda day modal** deliberately
 has no body cap: it is a single-scrollport flex column — a fixed `md` header, a flex body and
 a `flex: 1 1 auto; min-height: 0` day list with `overflow-y: auto`, so desktop fills the dialog
 and phones keep the list at `56dvh` (`maxHeight`) because the floating chrome owns the bottom.

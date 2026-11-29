@@ -1,0 +1,352 @@
+{
+  "results": [
+    {
+      "name": "compact-360-light",
+      "w": 360,
+      "h": 800,
+      "mobile": true,
+      "scheme": "light",
+      "measure": {
+        "x": 18,
+        "y": 40,
+        "w": 324,
+        "h": 720,
+        "innerW": 360,
+        "innerH": 800,
+        "gutterLeft": 18,
+        "gutterRight": 18,
+        "gutterTop": 40,
+        "gutterBottom": 40,
+        "widthPct": 90,
+        "heightPct": 90,
+        "maxHeight": "720px",
+        "overflowY": "auto",
+        "radius": "8px",
+        "zIndex": "200 (m_60c222c7 m_1f958f16 ma)",
+        "contentScroll": {
+          "scrollHeight": 788,
+          "clientHeight": 720
+        },
+        "stickyClass": "m_b5489c3c m_d0e2b9cd mantine-Modal-header",
+        "fullScreenAttr": false,
+        "nestedScrollers": [],
+        "title": "EVENT HISTORY Briefing",
+        "scheme": "light",
+        "modals": [
+          {
+            "text": "EVENT HISTORY Briefing Expand all EDITED",
+            "h": 720
+          }
+        ]
+      }
+    },
+    {
+      "name": "mobile-390-light",
+      "w": 390,
+      "h": 844,
+      "mobile": true,
+      "scheme": "light",
+      "measure": {
+        "x": 20,
+        "y": 42,
+        "w": 351,
+        "h": 760,
+        "innerW": 390,
+        "innerH": 844,
+        "gutterLeft": 20,
+        "gutterRight": 20,
+        "gutterTop": 42,
+        "gutterBottom": 42,
+        "widthPct": 90,
+        "heightPct": 90,
+        "maxHeight": "759.6px",
+        "overflowY": "auto",
+        "radius": "8px",
+        "zIndex": "200 (m_60c222c7 m_1f958f16 ma)",
+        "contentScroll": {
+          "scrollHeight": 788,
+          "clientHeight": 760
+        },
+        "stickyClass": "m_b5489c3c m_d0e2b9cd mantine-Modal-header",
+        "fullScreenAttr": false,
+        "nestedScrollers": [],
+        "title": "EVENT HISTORY Briefing",
+        "scheme": "light",
+        "modals": [
+          {
+            "text": "EVENT HISTORY Briefing Expand all EDITED",
+            "h": 760
+          }
+        ]
+      }
+    },
+    {
+      "name": "tablet-500-light",
+      "w": 500,
+      "h": 800,
+      "mobile": false,
+      "scheme": "light",
+      "measure": {
+        "x": 25,
+        "y": 40,
+        "w": 450,
+        "h": 720,
+        "innerW": 500,
+        "innerH": 800,
+        "gutterLeft": 25,
+        "gutterRight": 25,
+        "gutterTop": 40,
+        "gutterBottom": 40,
+        "widthPct": 90,
+        "heightPct": 90,
+        "maxHeight": "720px",
+        "overflowY": "auto",
+        "radius": "8px",
+        "zIndex": "200 (m_60c222c7 m_1f958f16 ma)",
+        "contentScroll": {
+          "scrollHeight": 788,
+          "clientHeight": 720
+        },
+        "stickyClass": "m_b5489c3c m_d0e2b9cd mantine-Modal-header",
+        "fullScreenAttr": false,
+        "nestedScrollers": [],
+        "title": "EVENT HISTORY Briefing",
+        "scheme": "light",
+        "modals": [
+          {
+            "text": "EVENT HISTORY Briefing Expand all EDITED",
+            "h": 720
+          }
+        ]
+      }
+    },
+    {
+      "name": "lg-640-light",
+      "w": 640,
+      "h": 900,
+      "mobile": false,
+      "scheme": "light",
+      "measure": {
+        "x": 32,
+        "y": 56,
+        "w": 576,
+        "h": 788,
+        "innerW": 640,
+        "innerH": 900,
+        "gutterLeft": 32,
+        "gutterRight": 32,
+        "gutterTop": 56,
+        "gutterBottom": 56,
+        "widthPct": 90,
+        "heightPct": 87.6,
+        "maxHeight": "810px",
+        "overflowY": "auto",
+        "radius": "8px",
+        "zIndex": "200 (m_60c222c7 m_1f958f16 ma)",
+        "contentScroll": {
+          "scrollHeight": 788,
+          "clientHeight": 788
+        },
+        "stickyClass": "m_b5489c3c m_d0e2b9cd mantine-Modal-header",
+        "fullScreenAttr": false,
+        "nestedScrollers": [],
+        "title": "EVENT HISTORY Briefing",
+        "scheme": "light",
+        "modals": [
+          {
+            "text": "EVENT HISTORY Briefing Expand all EDITED",
+            "h": 788
+          }
+        ]
+      }
+    },
+    {
+      "name": "desktop-1280-light",
+      "w": 1280,
+      "h": 900,
+      "mobile": false,
+      "scheme": "light",
+      "measure": {
+        "x": 330,
+        "y": 56,
+        "w": 620,
+        "h": 788,
+        "innerW": 1280,
+        "innerH": 900,
+        "gutterLeft": 330,
+        "gutterRight": 330,
+        "gutterTop": 56,
+        "gutterBottom": 56,
+        "widthPct": 48.4,
+        "heightPct": 87.6,
+        "maxHeight": "810px",
+        "overflowY": "auto",
+        "radius": "8px",
+        "zIndex": "200 (m_60c222c7 m_1f958f16 ma)",
+        "contentScroll": {
+          "scrollHeight": 788,
+          "clientHeight": 788
+        },
+        "stickyClass": "m_b5489c3c m_d0e2b9cd mantine-Modal-header",
+        "fullScreenAttr": false,
+        "nestedScrollers": [],
+        "title": "EVENT HISTORY Briefing",
+        "scheme": "light",
+        "modals": [
+          {
+            "text": "EVENT HISTORY Briefing Expand all EDITED",
+            "h": 788
+          }
+        ]
+      }
+    },
+    {
+      "name": "landscape-800x360-light",
+      "w": 800,
+      "h": 360,
+      "mobile": false,
+      "scheme": "light",
+      "measure": {
+        "x": 90,
+        "y": 18,
+        "w": 620,
+        "h": 324,
+        "innerW": 800,
+        "innerH": 360,
+        "gutterLeft": 90,
+        "gutterRight": 90,
+        "gutterTop": 18,
+        "gutterBottom": 18,
+        "widthPct": 77.5,
+        "heightPct": 90,
+        "maxHeight": "324px",
+        "overflowY": "auto",
+        "radius": "8px",
+        "zIndex": "200 (m_60c222c7 m_1f958f16 ma)",
+        "contentScroll": {
+          "scrollHeight": 788,
+          "clientHeight": 324
+        },
+        "stickyClass": "m_b5489c3c m_d0e2b9cd mantine-Modal-header",
+        "fullScreenAttr": false,
+        "nestedScrollers": [],
+        "title": "EVENT HISTORY Briefing",
+        "scheme": "light",
+        "modals": [
+          {
+            "text": "EVENT HISTORY Briefing Expand all EDITED",
+            "h": 324
+          }
+        ]
+      }
+    },
+    {
+      "name": "mobile-390-dark",
+      "w": 390,
+      "h": 844,
+      "mobile": true,
+      "scheme": "dark",
+      "measure": {
+        "x": 20,
+        "y": 42,
+        "w": 351,
+        "h": 760,
+        "innerW": 390,
+        "innerH": 844,
+        "gutterLeft": 20,
+        "gutterRight": 20,
+        "gutterTop": 42,
+        "gutterBottom": 42,
+        "widthPct": 90,
+        "heightPct": 90,
+        "maxHeight": "759.6px",
+        "overflowY": "auto",
+        "radius": "8px",
+        "zIndex": "200 (m_60c222c7 m_1f958f16 ma)",
+        "contentScroll": {
+          "scrollHeight": 788,
+          "clientHeight": 760
+        },
+        "stickyClass": "m_b5489c3c m_d0e2b9cd mantine-Modal-header",
+        "fullScreenAttr": false,
+        "nestedScrollers": [],
+        "title": "EVENT HISTORY Briefing",
+        "scheme": "dark",
+        "modals": [
+          {
+            "text": "EVENT HISTORY Briefing Expand all EDITED",
+            "h": 760
+          }
+        ]
+      }
+    },
+    {
+      "name": "desktop-1280-dark",
+      "w": 1280,
+      "h": 900,
+      "mobile": false,
+      "scheme": "dark",
+      "measure": {
+        "x": 330,
+        "y": 56,
+        "w": 620,
+        "h": 788,
+        "innerW": 1280,
+        "innerH": 900,
+        "gutterLeft": 330,
+        "gutterRight": 330,
+        "gutterTop": 56,
+        "gutterBottom": 56,
+        "widthPct": 48.4,
+        "heightPct": 87.6,
+        "maxHeight": "810px",
+        "overflowY": "auto",
+        "radius": "8px",
+        "zIndex": "200 (m_60c222c7 m_1f958f16 ma)",
+        "contentScroll": {
+          "scrollHeight": 788,
+          "clientHeight": 788
+        },
+        "stickyClass": "m_b5489c3c m_d0e2b9cd mantine-Modal-header",
+        "fullScreenAttr": false,
+        "nestedScrollers": [],
+        "title": "EVENT HISTORY Briefing",
+        "scheme": "dark",
+        "modals": [
+          {
+            "text": "EVENT HISTORY Briefing Expand all EDITED",
+            "h": 788
+          }
+        ]
+      }
+    }
+  ],
+  "nested": {
+    "pillFound": true,
+    "historyOpened": true,
+    "dialogs": [
+      {
+        "z": "200",
+        "w": 351,
+        "h": 760,
+        "sticky": true,
+        "text": "Event Briefing Nov 11, 2026 9:00"
+      },
+      {
+        "z": "300",
+        "w": 351,
+        "h": 713,
+        "sticky": true,
+        "text": "EVENT HISTORY Briefing Expand all "
+      }
+    ],
+    "escapeOrder": {
+      "afterFirstEscape": [],
+      "afterSecond": []
+    }
+  },
+  "consoleErrors": [
+    "HTTP 404 http://localhost:3000/favicon.ico",
+    "Failed to load resource: the server responded with a status of 404 (Not Found) [http://localhost:3000/favicon.ico]"
+  ]
+}

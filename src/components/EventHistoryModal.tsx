@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Badge, Box, Button, Group, Text, Tooltip, useMantineTheme } from "@mantine/core";
-import { useMediaQuery, useViewportSize } from "@mantine/hooks";
+import { Badge, Box, Button, Group, Text, Tooltip } from "@mantine/core";
+import { useViewportSize } from "@mantine/hooks";
 import { useRouter } from "next/navigation";
 import { IconCalendarEvent, IconHistory } from "@tabler/icons-react";
 
@@ -28,7 +28,7 @@ import {
 import { CONTENT_ENTER_CLASS } from "@/lib/loading/contentEnter";
 import { MIN_SKELETON_HOLD_MS } from "@/lib/loading/minHoldLoading";
 import { modalContentWidth, type Rect } from "@/lib/motion/origin";
-import { fadeTransitionProps, modalZoomTransitionProps } from "@/lib/motion/transitions";
+import { modalZoomTransitionProps } from "@/lib/motion/transitions";
 import { MODAL_SIZE_PX } from "@/lib/motion/useModalZoom";
 import type { AuditLog } from "@/db/schema";
 
@@ -74,12 +74,14 @@ interface EventHistoryModalProps {
  * given; rows come from the (hover-prefetched) cache with a background
  * revalidation, so the skeleton only shows on the no-preview cold path.
  *
- * Below `lg` the modal is a **full-height sheet**: reading a trail is the only
- * task on the screen, so it takes the whole viewport instead of a scrolling card
- * floating in a scrolling page. At `lg`+ it is a centered dialog that grows out
- * of the row it was opened from. Either way the event's name rides the sticky
- * header (Mantine's own), so the trail scrolls under it and the reader always
- * knows which event they are reading — one scroller, no nested panes.
+ * The dialog is `centered` at every width — the app's one modal rule
+ * (docs/desktop-responsive.md §1.7). Below `lg` its `lg` (620px) size resolves
+ * to 90vw with equal 5vw gutters (Mantine's own `max-width: 100%` inside the
+ * default inline offset), so it reads as a near-full **dialog** rather than a
+ * viewport-filling sheet, and the 90dvh clamp keeps it inside the viewport.
+ * Either way the event's name rides the sticky header (Mantine's own), so the
+ * trail scrolls under it and the reader always knows which event they are
+ * reading — one scroller, no nested panes.
  */
 export function EventHistoryModal({
   eventId,
@@ -91,24 +93,22 @@ export function EventHistoryModal({
   detailLink,
   retentionDays: retentionDaysProp,
 }: EventHistoryModalProps) {
-  const theme = useMantineTheme();
   const router = useRouter();
-  const isDesktop = useMediaQuery(`(min-width: ${theme.breakpoints.lg})`);
   const motion = useMotion();
   const viewportSize = useViewportSize();
   const viewport = { w: viewportSize.width, h: viewportSize.height };
-  // Below `lg` the sheet fills the viewport, so it grows with a plain fade;
-  // only the desktop dialog has a width to grow out of the tapped row from.
-  // The shrink target must match the dialog's own `size="lg"` width (620px), or
-  // the close animation collapses to a narrower box than the one on screen.
-  const transitionProps = isDesktop
-    ? modalZoomTransitionProps(
-        motion,
-        originRect,
-        viewport,
-        modalContentWidth(viewport, MODAL_SIZE_PX.lg),
-      )
-    : fadeTransitionProps(motion);
+  // One fixed size at every width, so the dialog grows out of the tapped row at
+  // every tier (the post-delete caller passes no rect and gets a plain centred
+  // pop). The shrink target must match the dialog's own box: `modalContentWidth`
+  // = min(620px, 90vw) is exactly what Mantine resolves `size="lg"` to (its
+  // `max-width: 100%` inside the 5vw inline offset), so the close animation
+  // collapses to the box actually on screen rather than a narrower one.
+  const transitionProps = modalZoomTransitionProps(
+    motion,
+    originRect,
+    viewport,
+    modalContentWidth(viewport, MODAL_SIZE_PX.lg),
+  );
 
   // Loaded rows carry the event id they belong to; the last content stays
   // mounted through a close so the exit animation has data.
@@ -213,8 +213,7 @@ export function EventHistoryModal({
         </span>
       }
       styles={{ title: { minWidth: 0 } }}
-      fullScreen={!isDesktop}
-      centered={isDesktop}
+      centered
       size="lg"
       keepMounted
       // Same contract as the event detail body that hosts this dialog: a

@@ -108,14 +108,20 @@ sequenceDiagram
   `event.participantNotify` rows dropped — so preview and final list are
   identical and the swap never reflows. (The admin audit stream still shows
   every raw row; the modal is deliberately the cleaner changelog.)
-- **Form factor:** below `lg` the modal is a **full-height sheet** (`fullScreen`),
-  because reading a trail is the only task on the screen — a scrolling card
-  floating inside a scrolling page is how you get two scrollbars to aim. At `lg`+
-  it is a centered dialog (`size="lg"`) that grows out of the tapped row
-  (`modalZoomTransitionProps`); the sheet fades in instead, having no trigger
-  rect to grow from.
+- **Form factor:** a **centered dialog at every width** (`size="lg"`) — the app's
+  one modal rule ([`desktop-responsive.md`](desktop-responsive.md) §1.7). Below
+  `lg` that 620px size resolves to **90vw with equal 5vw gutters** (Mantine's
+  `max-width: 100%` inside its default inline offset), so it reads as a near-full
+  **dialog** rather than a viewport-filling sheet; the `fullScreen` sheet this
+  used to be (1.396) was the codebase's only exception to that rule, and it is
+  gone. It grows out of the tapped row at every tier (`modalZoomTransitionProps`,
+  whose shrink width is the same `min(620px, 90vw)` Mantine resolves the size to,
+  so the exit never collapses to a narrower box); the post-delete caller passes no
+  rect and gets a plain centred pop.
 - **One scroller:** Mantine's `Modal.Header` is already sticky, so the event's
-  name stays put while the trail scrolls beneath it. Nothing inside the body
+  name stays put while the trail scrolls beneath it. The scroller is Mantine's own
+  `.mantine-Modal-content` (capped at `90dvh`), so the trail needs no height
+  arithmetic of its own. Nothing inside the body
   scrolls — `AuditDetails` deliberately has **no** scroll container of its own
   (the JSON fallback wraps and clamps with an explicit **Show more** instead),
   which also removed the nested pane from the admin audit-log detail modal.
@@ -497,7 +503,7 @@ functions, `buildMyEventsData`, the My Events route page, and the client views
 
 | File | Role |
 | ---- | ---- |
-| `src/components/EventHistoryModal.tsx` | Shared history modal (full-height sheet below `lg`, centered dialog above; sticky header carries the event name) |
+| `src/components/EventHistoryModal.tsx` | Shared history modal (centered dialog at every width, 90vw near-full below `lg`; sticky header carries the event name) |
 | `src/components/EventHistoryEntries.tsx` | Shared changelog rail (always-visible facts + curated expandable diff) |
 | `src/components/EventHistorySkeleton.tsx` | Shared shaped skeleton (rail bullets + lines) |
 | `src/lib/events/historyActions.ts` | `getEventHistory` server action |
