@@ -9,6 +9,7 @@ import {
   normalizeFeatureFlags,
   resolveFlagValue,
   validateFeatureFlags,
+  desktopChromeFlag,
   motionProfileFlag,
 } from "./featureFlags";
 
@@ -32,8 +33,8 @@ describe("feature flag registry", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("keeps only the motion profile flag", () => {
-    expect(FEATURE_FLAGS.map((def) => def.key)).toEqual(["motionProfile"]);
+  it("keeps the live flags in registry order", () => {
+    expect(FEATURE_FLAGS.map((def) => def.key)).toEqual(["motionProfile", "desktopChrome"]);
   });
 });
 
@@ -52,19 +53,23 @@ describe("LOCKED_VARIANTS", () => {
 describe("resolveFlagValue", () => {
   it("returns a valid stored value unchanged", () => {
     expect(resolveFlagValue(motionProfileFlag, "playful")).toBe("playful");
+    expect(resolveFlagValue(desktopChromeFlag, "compact")).toBe("compact");
   });
 
   it("falls back to the default for unknown values", () => {
     for (const unknown of ["fancy", "", 42, null, undefined, {}, "classic"]) {
       expect(resolveFlagValue(motionProfileFlag, unknown)).toBe("standard");
+      // `"classic"` is the retired two-row chrome: a hand-edited row must never
+      // reach the client as a layout that no longer exists.
+      expect(resolveFlagValue(desktopChromeFlag, unknown)).toBe("rail");
     }
   });
 });
 
 describe("normalizeFeatureFlags", () => {
   it("resolves each registered key from the raw row", () => {
-    const flags = normalizeFeatureFlags({ motionProfile: "snappy" });
-    expect(flags).toEqual({ motionProfile: "snappy" });
+    const flags = normalizeFeatureFlags({ motionProfile: "snappy", desktopChrome: "compact" });
+    expect(flags).toEqual({ motionProfile: "snappy", desktopChrome: "compact" });
   });
 
   it("ignores unknown keys, retired flags and the deleted saved-event flag", () => {
@@ -77,13 +82,14 @@ describe("normalizeFeatureFlags", () => {
       bottomNavVariant: "wide",
       wizardStepIndicator: "classic",
     });
-    expect(flags).toEqual({ motionProfile: "standard" });
+    expect(flags).toEqual({ motionProfile: "standard", desktopChrome: "rail" });
   });
 });
 
 describe("isFeatureFlagKey", () => {
-  it("accepts the live key and rejects retired or unknown keys", () => {
+  it("accepts the live keys and rejects retired or unknown keys", () => {
     expect(isFeatureFlagKey("motionProfile")).toBe(true);
+    expect(isFeatureFlagKey("desktopChrome")).toBe(true);
     expect(isFeatureFlagKey("savedEventToastVariant")).toBe(false);
     expect(isFeatureFlagKey("pinnedTickerIndicator")).toBe(false);
     expect(isFeatureFlagKey("translucencyLevel")).toBe(false);
@@ -114,11 +120,12 @@ describe("isReorderArrowsEnabled", () => {
 
 describe("validateFeatureFlags", () => {
   it("accepts values within each flag's option set", () => {
-    expect(validateFeatureFlags({ motionProfile: "playful" })).toEqual({});
+    expect(validateFeatureFlags({ motionProfile: "playful", desktopChrome: "rail" })).toEqual({});
   });
 
   it("flags values outside the option set", () => {
-    const errors = validateFeatureFlags({ motionProfile: "fancy" } as never);
+    const errors = validateFeatureFlags({ motionProfile: "fancy", desktopChrome: "classic" });
     expect(errors.motionProfile).toBeTruthy();
+    expect(errors.desktopChrome).toBeTruthy();
   });
 });

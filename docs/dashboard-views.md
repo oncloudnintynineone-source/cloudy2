@@ -147,9 +147,9 @@ string maps to the first tab of that kind.
       are **content-sized** — each shrink-wraps its label (so the active underline
       hugs the text), they never stretch to fill the row, and a long set overflows
       into natural horizontal scrolling.
-- **View-list popover** (the chevron at the RIGHT end of the strip row, only
+- **View-list popover** (the chevron at the RIGHT end of the view rail, only
   when the account has more than one tab; also what the mobile pill's view
-  button and the compact tier's view trigger open): the manageable twin of the
+  button and the compact navigator's view trigger open): the manageable twin of the
   strip for reaching a specific view without scrolling — a `Popover` listing
   **every** tab in strip order as **44px rows**: drag handle + kind icon + name
   (dimmed **kind label** underneath **only when the name is custom**), the
@@ -161,7 +161,7 @@ string maps to the first tab of that kind.
   exactly like the strip (same `useReorderRows` instance — the two lists are
   always in step). Accounts without stored views see the plain switch list —
   same rows, no affordances.
-- **Mobile view menu (below `lg`).** The whole tab strip row — tabs, the `+`
+- **Mobile view menu (below `lg`).** The whole view rail — tabs, the `+`
   Add-view button and the All-views chevron — is dropped
   below `lg` to save a full row of sticky chrome. In its place the **floating
   control pill carries one compact 36px circular view-menu button** beside the
@@ -181,63 +181,82 @@ string maps to the first tab of that kind.
   itself is shown on its own line (see below). The dropdown opens **upward**
   (`position="top-end"`): the pill floats inset 16px at the bottom below
   `lg` (see the floating-control-pill bullet below). At `lg` and up this pill button
-  is hidden; there the view menu lives in the sticky chrome box — the strip row when
-  the wide two-row chrome is active, or the compact tier's single-row trigger (see
-  the next bullet).
-- **Compact desktop view trigger (640–799px band, and short wide viewports).**
-  Vertical space is the scarce dimension at foldable/small-laptop widths and on
-  short laptop screens, so the sticky chrome box runs as a **single row** there
-  (`isCompactDesktop`): the tab strip is dropped and the row is laid out as **two
-  groups**, not a flat run of pills.
-  - **Navigator slab** (`.c2-compact-cluster`, a **squircle** hairline surface —
-    40px tall, 12px radius, not a pill): the active view's kind icon + name +
-    chevron at the left (opening the same **view-list popover** — sortable tab
-    rows with the ⋮ menu, then Add view; it carries the active tab's load state,
-    the amber spinner, so §1.13.2 stays
-    visible without the strip; a passive `Text` name instead when the account has
-    one tab and cannot manage views), then a divider, the period label with the
-    **grouped `[‹][›]` pair immediately after it** (never split around the label),
-    another divider, and the filter/date controls. Those 36px controls are ghost
-    (`.c2-compact-control`) with a nested 10px radius inside the slab, so only the
-    slab carries the surface.
-  - **Action group** (outside the slab, right-aligned, same 40px height/12px
-    squircle): **New event** and **Quick links**, fully saturated
-    (`c2-glass-fab--brand-solid` / `--accent-solid`) on every layout — never the
-    frosted tint; icon-only squircles in the 640–799px band.
+  is hidden; there the view menu lives in the sticky chrome box — in the view
+  rail, or in the compact navigator's trigger (see the next bullet), whichever
+  the `desktopChrome` flag picks.
+- **Desktop chrome — one row, two shapes (`desktopChrome`).** At `lg`+ the sticky
+  chrome box is **a single row** at every desktop width: the saved views, the
+  period label, the steppers and the two primary actions all share the line that
+  used to be two. Which of the two shapes renders is an admin setting (Settings →
+  Feature Flags → **Desktop calendar chrome**, [feature-flags.md](feature-flags.md)
+  §1.2); below 800px the compact shape renders either way, because there is no
+  room for a rail beside the date controls.
+  - **Single-row rail** (`rail`, the default): `[ view rail │ period label ·
+    Today · ‹ › · New event · Quick links · filter · date ]`. The rail is
+    `ViewTabStrip` itself — same sortable tabs, same hover-revealed drag handle
+    and ⋮ menu, same `+` Add-view item, same trailing ⌄ popover — so nothing about
+    view management changed, it simply moved into the row. The rail is the row's
+    **only flexible element** (`flex: 1 100 auto` in `.c2-view-rail` — the shrink
+    weight is the point: a tight row is taken out of the rail, not spread across
+    the row): it takes exactly what the date controls leave, and when there are
+    more views than fit it **pans** behind the shared `RailEdgeControl` edge fades
+    (the bottom-nav / `SettingsTabs` idiom) with no scrollbar; the ⌄ sits outside
+    the scroller, so the full list stays reachable at any pan position. The rail
+    passes the control a **plateau** fade (`railEdgeFade` — opaque across the outer
+    two-thirds of the band, ramping only over the inner third): rail items are
+    words, and the shared chevron sits mid-band, so the plain ramp the bottom nav
+    uses left the hint printed on top of a still-crisp label. The period label
+    (`.c2-rail-label`, floor 128px — the widest `November 2026` the Month view can
+    print) truncates only once the rail has reached its own 168px floor — and the
+    two primary action labels never give way at all, which is what a plain
+    `flex-shrink: 1` on every child would have done — and below 940px of row the
+    `.c2-nav-row` container query drops the **Back to Today** pill to a 36px icon
+    circle.
+  - **Compact navigator** (`compact`, and the shape the row falls back to
+    wherever a rail has no room): the row is laid out as **two groups**, not a
+    flat run of pills.
+    - **Navigator slab** (`.c2-compact-cluster`, a **squircle** hairline surface —
+      40px tall, 12px radius, not a pill): the active view's kind icon + name +
+      chevron at the left (opening the same **view-list popover** — sortable tab
+      rows with the ⋮ menu, then Add view; it carries the active tab's load state,
+      the amber spinner, so §1.13.2 stays
+      visible without the rail; a passive `Text` name instead when the account has
+      one tab and cannot manage views), then a divider, the period label with the
+      **grouped `[‹][›]` pair immediately after it** (never split around the label),
+      another divider, and the filter/date controls. Those 36px controls are ghost
+      (`.c2-compact-control`) with a nested 10px radius inside the slab, so only the
+      slab carries the surface.
+    - **Action group** (outside the slab, right-aligned, same 40px height/12px
+      squircle): **New event** and **Quick links**, fully saturated
+      (`c2-glass-fab--brand-solid` / `--accent-solid`) on every layout — never the
+      frosted tint; icon-only squircles in the 640–799px band.
 
-  The tier has **two triggers**:
-  - `isNarrowDesktop` (`isDesktop && !isDesktopWide`, 640–799px): the sidebar is
-    already the 64px icon rail, so **New event** and **Quick links** render icon-only
-    to fit the ~544px content width left.
-  - **Short wide viewport:** any desktop where the wide-layout month day cell would
-    fit **at most two event chips**. This is projected with the tested
-    `monthFitChipCount` (`src/lib/ui/monthZoom.ts`) over
-    `viewportHeight − WIDE_DESKTOP_CHROME_RESERVE_PX` (160px = the 56px header plus
-    the wide two-row chrome) **and the tightest possible month shape — six week
-    rows (`MAX_MONTH_GRID_ROWS`), never the month on screen** — via the pure
-    `compactDesktopForHeight` (`src/lib/ui/dashboardChrome.ts`, unit-tested). Using
-    the fixed wide budget — never the live compact height — keeps the decision from
-    oscillating with its own height; using the *worst-case* month keeps it from
-    changing as the user pages months. Both matter: a month-derived projection made
-    February 2027 (the only four-row month between 2024 and 2032) un-compact and
-    threw the full desktop chrome into a run of five/six-row compact months. Because
-    the tightest month also projects the fewest chips, the rule is monotone — it can
-    only add the compact saving, never take it away. At this width there is
-    horizontal room, so the labelled New-event / Quick-links buttons stay.
+  The rail additionally needs **room**, which is measured, not inferred from the
+  viewport: the row element's own `offsetWidth` (read in the chrome
+  `ResizeObserver`, so the swap happens before paint) must reach
+  `RAIL_MIN_ROW_PX` (840px — rail floor + divider + label floor + icon Today +
+  the right cluster, budgeted in [globals.css](../src/app/globals.css) beside
+  `.c2-nav-row`). Measuring the row rather than the window is what makes the
+  user-collapsible sidebar (240px or 64px) part of the decision for free, and the
+  row fills its container in both shapes, so swapping a rail for a slab can never
+  change what the measurement says — no feedback loop. Like `isNarrowDesktop`,
+  the choice is **width-driven only**: it can never change as the user pages
+  months. The height trigger this replaces is gone — see the
+  [ui-ux backlog](ui-ux-improvements.md) A-series row for why a short viewport is
+  no longer a reason to fold the views away.
 
-  In both cases the box's block padding tightens (4px top/bottom plus the 40px
-  slab) — ~45px of chrome saved per screen. At 800px+ with enough height the
-  two-row strip returns unchanged, and `topChromeHeight` (measured on the box by a
+  In both shapes the box's block padding tightens to 4px top/bottom — the second
+  row of chrome is simply gone — and `topChromeHeight` (measured on the box by a
   `ResizeObserver` plus a viewport-resize re-read, feeding every pinned grid strip)
-  simply reflects the shorter box, so nothing else needs to know about the tier.
+  reflects the shorter box, so nothing else needs to know which shape is showing.
 
-- **Mobile view indicator (below `lg`).** Because the strip row is dropped under
+- **Mobile view indicator (below `lg`).** Because the view rail is dropped under
   `lg`, the active view would otherwise be _announced_ (the view-menu trigger's
   accessible name, plus the live region's `"<view> view, <period>"`) but never
   _shown_ — so on a phone nothing on screen said which view you were in. A
   **thin dimmed text line** (`size="xs"`, `fw={500}`, `c="dimmed"`, `ta="center"`,
   `lineClamp={1}`) naming the active view therefore owns the **top sticky strip
-  below `lg`**: the chrome box that holds the tab strip + nav row at `lg`+
+  below `lg`**: the chrome box that holds the single desktop chrome row at `lg`+
   shrinks to just this line (block padding trimmed, bottom divider,
   `c2-glass-surface`), pinned under the app header while the grid scrolls
   beneath it (`hiddenFrom="lg"`, so `lg`+ is unchanged — there the active tab's
@@ -271,20 +290,21 @@ string maps to the first tab of that kind.
   the **FAB row, immediately left of the `[< | >]` step pill** (the row is
   right-anchored, so the step pill, Quick links and New-event circle never
   move). At `lg`+ it lives in the pinned chrome — **never over the canvas**,
-  where it would cover the weekday labels and first-row chips: the wide tier's
-  **"Back to Today"** pill is an **in-flow child of the date-nav row, placed
-  immediately before the chevrons** — the period label is that row's only
-  flexible child, so the pill appearing truncates the label while every control
-  to its right keeps its exact position, and being in flow is what makes an
-  overlap impossible (the pill used to be absolutely centred in the row's empty
+  where it would cover the weekday labels and first-row chips: the rail's
+  **"Back to Today"** pill is an **in-flow child of the chrome row, placed
+  immediately before the chevrons** — the view rail is that row's flexible
+  element and the period label truncates next, so the pill appearing never moves
+  a control to its right, and being in flow is what makes an overlap impossible
+  (the pill used to be absolutely centred in the row's empty
   middle, which reached the chevrons as soon as the row fell below ~700px); it
   rides the sticky chrome, staying pinned and following immersive mode for
-  free. Below `720px` of row — too tight for a labelled pill _and_ a readable
-  period label — the `.c2-nav-row` container query in `globals.css` drops the
+  free. Below `940px` of row — too tight for a labelled pill _and_ a readable
+  period label once the rail is in the line — the `.c2-nav-row` container query
+  in `globals.css` drops the
   pill to a 36px icon circle (the label span is what hides, so the
   `aria-label`/`title` carry the name); measuring the row rather than the
   viewport covers the collapsed-sidebar and no-Quick-links cases for free. The
-  compact tier, whose row is full (the squircle fills it), docks a 40px icon
+  compact navigator, whose row is full (the squircle fills it), docks a 40px icon
   circle **stacked under the floating fullscreen button** in that top-right
   cluster (`FullscreenToggle`'s `below` slot). The period rule: Month compares
   the shown month, the week kinds the whole
@@ -411,7 +431,8 @@ minActions)` (`src/lib/ui/controlPill.ts`, unit-tested): three 36px circles +
   anchors below the top strip **at `lg`+ only** (`visibleFrom="lg"`) — below `lg`
   the control pill's inline `FullscreenButton` is the fullscreen path. At `lg`+
   everything is unchanged: one chrome box pinned top
-  (tab strip + nav row incl. chevrons, New event and Quick links), FABs and
+  (the single row: view rail or navigator slab + period label + chevrons +
+  New event + Quick links + filter + date), FABs and
   pill hidden.
 
 - **Floating chrome auto-hide (below `lg`, calendar page only).** While the user
@@ -935,13 +956,14 @@ justify-content: center`) so a single-line title no longer hugs the top of the
   **Month chips match the day number's size in the full desktop layout.**
   The month root always carries the `c2-month-grid` theme hook; the
   `c2-month-grid--full-desktop` modifier is applied per instance only when the
-  dashboard is at ≥800px and not in the compact desktop tier
-  (`isDesktopWide && !isCompactDesktop`). Then its in-cell chips render at
+  dashboard is at ≥800px (`isDesktopWide`). Then its in-cell chips render at
   `--mantine-font-size-sm` (14px, the same var as the day label) instead of
   the library's 12px / 9px auto-size tiers. The rule is also wrapped in
   `@media (min-width: 50em)` as a hard floor, so it can never fire below
-  800px even if the modifier class leaks. Mobile and the semi-desktop /
-  compact tiers keep the library's 12px text; Day/Week chips are never
+  800px even if the modifier class leaks. Which desktop chrome shape is showing
+  says nothing about how much room the grid has — the fit-to-height chip count
+  already floors a slot at 21px — so the modifier is gated on width alone.
+  Mobile keeps the library's 12px text; Day/Week chips are never
   affected.
   Separately, on the mobile band (`max-width: 39.99em`, below the app's `lg`
   breakpoint) the inner box's padding is tightened from the library's `3px 4px`
@@ -1527,7 +1549,7 @@ t: eventTypeNames, b: sharerName }`. The owner's effective filters are
 | `src/lib/userPrefs/queries.ts` + `actions.ts`         | `user_preferences` row: parade filters (incl. `saveParadeFilters`)                                                                                                                                                |
 | `src/app/(protected)/dashboard/DashboardView.tsx`     | Chrome shell: optimistic tab switch + period rules + tab-URL prefetch, filter state, schedule zoom + month zoom state & widths; mounts `ViewActionsProvider` + the pill/compact view triggers |
 | `src/app/(protected)/dashboard/DashboardScreen.tsx`   | Snapshot/warm-cache/preload owner; resolves the displayed context from `previewView ?? ?view=` so warm tab switches paint without waiting on the RSC                                                              |
-| `src/app/(protected)/dashboard/ViewTabStrip.tsx`      | Desktop tab strip: `SortableRow`-wrapped tabs with hover-revealed drag handle + **⋮ menu** affordances, trailing Add-view button and All-views popover chevron                                                    |
+| `src/app/(protected)/dashboard/ViewTabStrip.tsx`      | Desktop view rail: `SortableRow`-wrapped tabs with hover-revealed drag handle + **⋮ menu** affordances, trailing Add-view button and All-views popover chevron; the row's only flexible element, panning behind `RailEdgeControl` edge fades                                                    |
 | `src/app/(protected)/dashboard/ViewListPopover.tsx`   | View-list popover (strip chevron / mobile pill / compact trigger): sortable rows, load state + active tick, per-row **⋮ menu**, Add-view row                                                                       |
 | `src/app/(protected)/dashboard/ViewActions.tsx`       | Shared view-management engine: `useViewActions` context, the one `useReorderRows` instance, Edit/Share/Delete state + rules, `ViewRowMenu`                                                                        |
 | `src/app/(protected)/dashboard/ViewActionDialogs.tsx` | Re-hosted dialogs: Edit view (name + type + Edit filters… + Share view…), Share link, Delete confirm                                                                                                              |

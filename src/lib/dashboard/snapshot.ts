@@ -26,7 +26,11 @@ import {
   type DashboardViewKind,
   type DashboardViewTab,
 } from "@/lib/dashboardViews/views";
-import type { ReorderDrag, WizardStepIndicator } from "@/lib/settings/featureFlags";
+import type {
+  DesktopChrome,
+  ReorderDrag,
+  WizardStepIndicator,
+} from "@/lib/settings/featureFlags";
 import type { TitleRecipe } from "@/lib/settings/titleRecipe";
 
 /**
@@ -34,7 +38,7 @@ import type { TitleRecipe } from "@/lib/settings/titleRecipe";
  * version differs is ignored (and overwritten on the next successful load), so
  * a deploy that changes the shape can never feed the new UI a stale record.
  */
-export const DASHBOARD_SNAPSHOT_VERSION = 11;
+export const DASHBOARD_SNAPSHOT_VERSION = 12;
 
 /** The one-shot `?refresh=` nonce is honored only within this window. */
 export const REFRESH_NONCE_TTL_MS = 5 * 60_000;
@@ -81,6 +85,15 @@ export interface DashboardSnapshot {
    * desktop labels + mobile step list, or number-only circles.
    */
   wizardStepIndicator: WizardStepIndicator;
+  /**
+   * Desktop calendar chrome (Settings → Feature Flags): the single desktop row
+   * shows the full view rail beside the date controls (`rail`, default) or folds
+   * the views behind a navigator trigger (`compact`). Below 800px the compact
+   * row renders either way. Part of the shared config, so the row shape is
+   * server-resolved and paints with the snapshot; the version bump drops any
+   * record stored before the field existed.
+   */
+  desktopChrome: DesktopChrome;
   /**
    * Which day the account's calendar week starts on (per-user preference).
    * Drives every week/month grid's `firstDayOfWeek` and the months a view

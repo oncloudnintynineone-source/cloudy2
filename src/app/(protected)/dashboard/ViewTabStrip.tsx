@@ -4,7 +4,9 @@ import { memo, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ActionIcon, Box, Group, Loader, Tabs, Text, Tooltip } from "@mantine/core";
 import { IconChevronDown, IconPlus } from "@tabler/icons-react";
 
+import { RailEdgeControl } from "@/components/RailEdgeControl";
 import { SortableList, SortableRow } from "@/components/SortableRow";
+import { useScrollEdges } from "@/lib/ui/scrollEdges";
 import { useDashboardTabStatus } from "./DashboardDataContext";
 import { useViewActions, ViewRowMenu } from "./ViewActions";
 import { ViewListPopover } from "./ViewListPopover";
@@ -12,20 +14,35 @@ import { VIEW_TAB_META } from "./viewMeta";
 import type { DashboardViewTab } from "@/lib/dashboardViews/views";
 
 /**
- * The desktop (`lg`+, non-compact) view-tab strip — and, since the Manage-views
- * modal merged into it, the management surface at this size
- * (docs/dashboard-views.md §1.1). Each tab is a sortable row: a drag handle
- * leads and the ⋮ menu (Share / Edit / Delete) trails, both revealed on
- * hover/focus and always shown on touch (`.c2-view-tab-affordance` in
- * globals.css — the affordances reserve their width, so revealing never shifts
- * the strip). The trailing chevron opens the same manageable popover the mobile
- * pill and the compact desktop trigger open, so an overflowed strip is
- * manageable without scrolling it.
+ * The desktop view rail — and, since the Manage-views modal merged into it, the
+ * management surface at this size (docs/dashboard-views.md §1.1). It renders
+ * inside the chrome's single desktop row, beside the period label and the date
+ * controls, which makes it the row's **only flexible element**: it takes what
+ * the date controls leave and pans horizontally when there are more views than
+ * fit, with the shared edge affordance (`RailEdgeControl` + `useScrollEdges`,
+ * the bottom-nav / Settings-strip idiom) signalling the clipped side. The
+ * trailing chevron opens the same manageable popover the mobile pill and the
+ * compact navigator trigger open, and it sits **outside** the scroller — so an
+ * overflowed rail is manageable without panning it, and ⌄ stays reachable.
+ * Each tab is a sortable row: a drag handle leads and the ⋮ menu (Share / Edit /
+ * Delete) trails, both revealed on hover/focus and always shown on touch
+ * (`.c2-tab-affordance` in globals.css — the affordances reserve their width, so
+ * revealing never shifts the rail).
  *
  * Extracted from `DashboardView` so it reads the shared `ViewActions` context
  * (the optimistic reorder engine both lists share) without re-rendering the
  * whole view.
  */
+
+/**
+ * The rail's edge fade: the shared control ramps from the surface colour across
+ * its whole 44px band, which is right over the bottom nav's opaque footer and
+ * its icon tiles. Here the outer two-thirds stay fully opaque and only the
+ * inner third ramps, so the chevron (centred in the band) sits on a clean wash
+ * and the clipped tab label dissolves beneath it.
+ */
+const railEdgeFade = (side: "left" | "right") =>
+  `linear-gradient(to ${side === "left" ? "right" : "left"}, var(--mantine-color-default) 0%, var(--mantine-color-default) 68%, transparent 100%)`;
 
 export interface ViewTabStripProps {
   /** The optimistic active tab id (leads the server-resolved active view). */
@@ -34,16 +51,18 @@ export interface ViewTabStripProps {
   onSwitch: (tab: DashboardViewTab) => void;
   /** Warm a tab's renderer chunk + prefetch its target URL on hover/focus/press. */
   onIntent: (tab: DashboardViewTab) => void;
+  /** Layout hooks from the chrome row (its flex basis / min-width live here). */
+  className?: string;
 }
 
-export function ViewTabStrip({ activeId, onSwitch, onIntent }: ViewTabStripProps) {
+export function ViewTabStrip({ activeId, onSwitch, onIntent, className }: ViewTabStripProps) {
   const { displayTabs, dragEnabled, canManageViews, moveTo, openAddView } = useViewActions();
 
-  // The tab bar scrolls horizontally on narrow screens. After a tab change
-  // (tab tap, `?view=` deep link, cold start) bring the active tab into view
-  // if it sits outside the visible strip; a direct tap is already visible so
+  // The rail pans when the row leaves it less than its content. After a tab
+  // change (tab tap, `?view=` deep link, cold start) bring the active tab into
+  // view if it sits outside the visible rail; a direct tap is already visible so
   // this is a no-op there. `block: "nearest"` keeps the scroll inside the
-  // strip instead of moving the page vertically.
+  // rail instead of moving the page vertically.
   const tabListElRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const list = tabListElRef.current;
@@ -68,16 +87,11 @@ export function ViewTabStrip({ activeId, onSwitch, onIntent }: ViewTabStripProps
       });
     }
   }, [activeId]);
+  const edges = useScrollEdges(tabListElRef);
 
   return (
-    <Group
-      visibleFrom="lg"
-      align="center"
-      wrap="nowrap"
-      gap={0}
-      style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}
-    >
-      <Box style={{ flex: 1, minWidth: 0 }}>
+    <Group align="center" wrap="nowrap" gap={0} className={className}>
+      <Box style={{ position: "relative", flex: 1, minWidth: 0 }}>
         <SortableList
           keys={displayTabs.map((tab) => tab.id)}
           onMove={(id, toIndex) => void moveTo(id, toIndex)}
@@ -92,7 +106,7 @@ export function ViewTabStrip({ activeId, onSwitch, onIntent }: ViewTabStripProps
             aria-label="Calendar view"
             styles={{ tab: { flex: "0 0 auto" } }}
           >
-            <Tabs.List ref={tabListElRef} style={{ flexWrap: "nowrap", overflowX: "auto" }}>
+            <Tabs.List ref={tabListElRef} className="c2-view-rail-list">
               {displayTabs.map((tab, index) => (
                 <SortableRow
                   key={tab.id}
@@ -149,11 +163,22 @@ export function ViewTabStrip({ activeId, onSwitch, onIntent }: ViewTabStripProps
             </Tabs.List>
           </Tabs>
         </SortableList>
+        {/* Edge affordances ride the non-scrolling wrapper (an absolutely
+            positioned child of the scroller would scroll away with the tabs).
+            `pointer-events: none`, so a faded edge never blocks a tap on a
+            half-visible tab; panning is a swipe, a wheel, or a keyboard move to
+            the next tab. The fade is a plateau rather than the bottom nav's
+            plain ramp: rail items are words, and the shared chevron sits in the
+            middle of the band — over a still-crisp label it reads as a typo, so
+            the outer two-thirds stay fully opaque and the label dissolves under
+            the hint. */}
+        <RailEdgeControl side="left" hidden={edges.atStart} fade={railEdgeFade("left")} />
+        <RailEdgeControl side="right" hidden={edges.atEnd} hint fade={railEdgeFade("right")} />
       </Box>
-      {/* The All-views chevron now opens the manageable popover (the same list
-          the mobile pill and the compact trigger open) instead of a read-only
-          jump menu: with the modal gone it is the overflow path for a long
-          strip — every tab reachable, reorderable, and ⋮-able in one place. */}
+      {/* The All-views chevron opens the manageable popover (the same list the
+          mobile pill and the compact trigger open): with the modal gone it is
+          the overflow path for a long rail — every tab reachable, reorderable,
+          and ⋮-able in one place. Outside the scroller, so it never pans away. */}
       {canManageViews && displayTabs.length > 1 && (
         <ViewListPopover
           position="bottom-end"

@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "desktop_chrome" text DEFAULT 'rail' NOT NULL;

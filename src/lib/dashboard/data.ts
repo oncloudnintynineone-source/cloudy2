@@ -45,7 +45,7 @@ import {
   type EventTitleTemplateView,
   type SettingsView,
 } from "@/lib/settings/queries";
-import { LOCKED_VARIANTS } from "@/lib/settings/featureFlags";
+import { desktopChromeFlag, LOCKED_VARIANTS, resolveFlagValue } from "@/lib/settings/featureFlags";
 import { UI_STATE_COOKIE, decodeUiState } from "@/lib/ui/uiState";
 import { getUserPreferences } from "@/lib/userPrefs/queries";
 import { getDashboardViews } from "@/lib/dashboardViews/queries";
@@ -404,6 +404,9 @@ async function resolveDashboardConfig(session: Session): Promise<DashboardConfig
     googleConfigured: googleCalendarConfigured(),
     reorderDrag: LOCKED_VARIANTS.reorderDrag,
     wizardStepIndicator: LOCKED_VARIANTS.wizardStepIndicator,
+    // Resolved here (not in the client) so the desktop row shape is decided
+    // server-side with the rest of the shared config and paints with it.
+    desktopChrome: resolveFlagValue(desktopChromeFlag, settings.featureFlags.desktopChrome),
     weekStartsOn: userPrefs?.weekStart ?? "monday",
     quickLinks: quickLinks
       .filter((link) => link.enabled)

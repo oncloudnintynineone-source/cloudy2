@@ -22,10 +22,19 @@ export function RailEdgeControl({
   side,
   hidden,
   hint,
+  fade,
 }: {
   side: "left" | "right";
   hidden?: boolean;
   hint?: boolean;
+  /**
+   * Override the fade's gradient. The default ramps from the solid surface
+   * colour, which is right over the bottom nav's own opaque footer; a rail
+   * clipped by a frosted chrome box wants a plateau of full opacity wide enough
+   * to cover the chevron, so the clipped label dissolves *under* the hint
+   * instead of colliding with it.
+   */
+  fade?: string;
 }) {
   return (
     <Box
@@ -46,9 +55,10 @@ export function RailEdgeControl({
         justifyContent: "center",
         pointerEvents: "none",
         background:
-          side === "right"
+          fade ??
+          (side === "right"
             ? "linear-gradient(to left, var(--mantine-color-default), transparent)"
-            : "linear-gradient(to right, var(--mantine-color-default), transparent)",
+            : "linear-gradient(to right, var(--mantine-color-default), transparent)"),
         zIndex: 1,
       }}
       aria-hidden

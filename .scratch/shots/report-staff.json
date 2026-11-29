@@ -1,0 +1,209 @@
+{
+  "report": [
+    {
+      "name": "rail5-1920-light",
+      "width": 1920,
+      "height": 1080,
+      "dark": false,
+      "offToday": false,
+      "pan": false,
+      "innerWidth": 1920,
+      "scheme": "light",
+      "shape": "rail",
+      "boxHeight": 51,
+      "rowWidth": 1648,
+      "railScrollWidth": 1145,
+      "railClientWidth": 994,
+      "railScrollLeft": 0,
+      "edges": [
+        "hidden",
+        "shown"
+      ],
+      "allViewsChevron": true,
+      "addViewButton": true,
+      "label": "November 2026",
+      "labelClipped": false,
+      "todayLabel": null,
+      "todayWidth": null,
+      "tabs": [
+        "Month",
+        "IPPT Training Pool",
+        "Annual Leave Board",
+        "Ops 2 Coordination",
+        "Roster Readiness"
+      ],
+      "clusterWidth": null
+    },
+    {
+      "name": "rail5-1440-light",
+      "width": 1440,
+      "height": 900,
+      "dark": false,
+      "offToday": false,
+      "pan": false,
+      "innerWidth": 1440,
+      "scheme": "light",
+      "shape": "rail",
+      "boxHeight": 51,
+      "rowWidth": 1168,
+      "railScrollWidth": 1145,
+      "railClientWidth": 515,
+      "railScrollLeft": 0,
+      "edges": [
+        "hidden",
+        "shown"
+      ],
+      "allViewsChevron": true,
+      "addViewButton": true,
+      "label": "November 2026",
+      "labelClipped": false,
+      "todayLabel": null,
+      "todayWidth": null,
+      "tabs": [
+        "Month",
+        "IPPT Training Pool",
+        "Annual Leave Board",
+        "Ops 2 Coordination",
+        "Roster Readiness"
+      ],
+      "clusterWidth": null
+    },
+    {
+      "name": "rail5-1440-dark",
+      "width": 1440,
+      "height": 900,
+      "dark": true,
+      "offToday": false,
+      "pan": false,
+      "innerWidth": 1440,
+      "scheme": "dark",
+      "shape": "rail",
+      "boxHeight": 51,
+      "rowWidth": 1168,
+      "railScrollWidth": 1145,
+      "railClientWidth": 515,
+      "railScrollLeft": 0,
+      "edges": [
+        "hidden",
+        "shown"
+      ],
+      "allViewsChevron": true,
+      "addViewButton": true,
+      "label": "November 2026",
+      "labelClipped": false,
+      "todayLabel": null,
+      "todayWidth": null,
+      "tabs": [
+        "Month",
+        "IPPT Training Pool",
+        "Annual Leave Board",
+        "Ops 2 Coordination",
+        "Roster Readiness"
+      ],
+      "clusterWidth": null
+    },
+    {
+      "name": "rail5-1440-panned",
+      "width": 1440,
+      "height": 900,
+      "dark": false,
+      "offToday": false,
+      "pan": true,
+      "innerWidth": 1440,
+      "scheme": "light",
+      "shape": "rail",
+      "boxHeight": 51,
+      "rowWidth": 1168,
+      "railScrollWidth": 1145,
+      "railClientWidth": 515,
+      "railScrollLeft": 630,
+      "edges": [
+        "shown",
+        "hidden"
+      ],
+      "allViewsChevron": true,
+      "addViewButton": true,
+      "label": "November 2026",
+      "labelClipped": false,
+      "todayLabel": null,
+      "todayWidth": null,
+      "tabs": [
+        "Month",
+        "IPPT Training Pool",
+        "Annual Leave Board",
+        "Ops 2 Coordination",
+        "Roster Readiness"
+      ],
+      "clusterWidth": null
+    },
+    {
+      "name": "rail5-1280-light",
+      "width": 1280,
+      "height": 800,
+      "dark": false,
+      "offToday": false,
+      "pan": false,
+      "innerWidth": 1280,
+      "scheme": "light",
+      "shape": "rail",
+      "boxHeight": 51,
+      "rowWidth": 1008,
+      "railScrollWidth": 1145,
+      "railClientWidth": 355,
+      "railScrollLeft": 630,
+      "edges": [
+        "shown",
+        "shown"
+      ],
+      "allViewsChevron": true,
+      "addViewButton": true,
+      "label": "November 2026",
+      "labelClipped": false,
+      "todayLabel": null,
+      "todayWidth": null,
+      "tabs": [
+        "Month",
+        "IPPT Training Pool",
+        "Annual Leave Board",
+        "Ops 2 Coordination",
+        "Roster Readiness"
+      ],
+      "clusterWidth": null
+    },
+    {
+      "name": "rail5-1440-offtoday",
+      "width": 1440,
+      "height": 900,
+      "dark": false,
+      "offToday": true,
+      "pan": false,
+      "innerWidth": 1440,
+      "scheme": "light",
+      "shape": "rail",
+      "boxHeight": 51,
+      "rowWidth": 1168,
+      "railScrollWidth": 1145,
+      "railClientWidth": 360,
+      "railScrollLeft": 630,
+      "edges": [
+        "shown",
+        "shown"
+      ],
+      "allViewsChevron": true,
+      "addViewButton": true,
+      "label": "December 2026",
+      "labelClipped": false,
+      "todayLabel": "Back to Today",
+      "todayWidth": 146,
+      "tabs": [
+        "Month",
+        "IPPT Training Pool",
+        "Annual Leave Board",
+        "Ops 2 Coordination",
+        "Roster Readiness"
+      ],
+      "clusterWidth": null
+    }
+  ],
+  "consoleErrors": []
+}

@@ -3797,6 +3797,31 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   gone; `motionProfile` is the only live flag), `ActionPill.tsx` is deleted rather than parked, and
   the surface reports through the app's one polite live region instead of adding a second.
   Design: [`toast-notification.md`](docs/toast-notification.md). Schema change: yes.
+- 1.453 **Desktop calendar chrome: one row instead of two, behind the `desktopChrome` flag** — the
+  `lg`+ box used to pin a view-strip row above the date row; the view rail now sits **in the same row**
+  as the period label and controls (rail · divider · label · Today · `‹ ›` · New event · Quick links ·
+  filter · date), so the chrome box drops from ~104px to ~50px and the grid gains the row. The rail is
+  the row's **only flexible element** (`flex: 1 100 auto`, floor 168px — the shrink weight keeps a
+  tight row out of the rail instead of spreading it across the row) and pans behind the shared
+  `RailEdgeControl` edge fades — the same idiom as the bottom nav and the Settings tabs — with the ⌄
+  view list outside the scroller (the rail passes the shared control a plateau fade, so the hint
+  never prints on top of a clipped tab label); the period label truncates next (`lineClamp={1}`,
+  floor 128px), so
+  **no control loses its label and nothing to the right moves**. The old two-row wide chrome is
+  **deleted, not parked**: the flag chooses `rail` (default) or `compact`, the existing navigator
+  squircle, which is also the fallback wherever a rail has no room — below 800px always, otherwise
+  whenever the row element's own measured `offsetWidth` is under `RAIL_MIN_ROW_PX` (840), measured and
+  never viewport-derived so the user-collapsible sidebar counts and swapping shapes cannot change the
+  number. Width-driven only, like `isNarrowDesktop`, so it cannot flip as months are paged; the
+  short-viewport trigger (`compactDesktopForHeight` / `src/lib/ui/dashboardChrome.ts` + its 7 tests) is
+  **deleted, not parked**, and the Today-pill container query moved 720 → 940px of row. The row's
+  `ResizeObserver` is owned by a **callback ref**, not by the measurement effect, because the row
+  mounts with the chrome rather than with the view: a one-shot `observe(ref.current)` bound to nothing
+  while the skeleton was still up and left a 1920px desktop showing the navigator until an unrelated
+  element resized.
+  `DASHBOARD_SNAPSHOT_VERSION` 11 → 12. Design: [`dashboard-views.md`](docs/dashboard-views.md) §1.1,
+  [`desktop-responsive.md`](docs/desktop-responsive.md) §1.4, [`feature-flags.md`](docs/feature-flags.md).
+  Schema change: yes.
 
 ## 1.4 Open items & next steps
 

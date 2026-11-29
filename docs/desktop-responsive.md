@@ -190,7 +190,7 @@ gated on `isDesktop`):
 
 | Element                                                                                                 | Mobile                                                              | At `lg`                                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Sticky chrome rows (view tabs + date-nav)                                                               | thin name strip + floating bottom pill                              | two rows at `lg`+; **one row** in the compact desktop tier (`isCompactDesktop`): the narrow 640-799px band, or any desktop viewport whose wide-layout month day cell would fit at most two event chips — projected for the tightest six-row month, so paging months can never flip it — the tab strip folds into a view trigger, and New event / Quick links go icon-only only in the narrow band — see below |
+| Sticky chrome rows (view tabs + date-nav)                                                               | thin name strip + floating bottom pill                              | **one row** at every `lg`+ width, in one of two shapes picked by the `desktopChrome` feature flag: the **view rail** (saved views · period label · Today · ‹ › · New event · Quick links · filter · date) where the row is wide enough to hold it, or the **compact navigator** (a view-trigger slab + the two saturated actions) — New event / Quick links go icon-only only in the narrow 640-799px band — see below |
 | Schedule views' resource/group label widths (`--resources-day-view-*` / `--resources-week-view-*` vars) | `3rem` / `1.5rem`                                                   | `6rem` / `3.5rem` — shortnames get room to stop ellipsizing                                                                                                                                                                                                                                                                    |
 | Week (H) timeline slot width (`--resources-week-view-slot-width`)                                       | Mantine default (`calc(3.75rem * var(--mantine-scale))`, 60px/hour) | `calc(4.5rem * var(--mantine-scale))` (72px/hour)                                                                                                                                                                                                                                                                              |
 | Day timeline slot width (`--resources-day-view-slot-width`)                                             | Mantine default (`calc(5rem * var(--mantine-scale))`, 80px/hour)    | same — both slot widths are then multiplied by the shared **timeline zoom** level (0.25–6, default 1; see [`dashboard-views.md`](dashboard-views.md#17-timeline-and-column-zoom-day-week-h-week-d-and-week-grid))                                                                                                              |
@@ -215,35 +215,50 @@ via negative `margin-inline` + matching `padding-inline`, compact 36px controls)
 so the period label, filter and date buttons stay
 reachable while any view's grid scrolls — on phones too, where losing them
 mid-scroll was the old default. At `lg`+ ONE box pins at the top
-(`top: var(--app-shell-header-offset)`, bottom divider) holding the view-tab
-strip row and the date-nav row together — except in the **compact desktop tier
-(`isCompactDesktop`)**, where vertical space is the scarce dimension: there the
-box is a **single row**, laid out as two groups. A frosted **navigator slab**
-(`.c2-compact-cluster`, a **squircle**: 40px tall, 12px radius) holds the active
-view's kind icon + name + chevron (opening the same dropdown the mobile view menu
-uses), the period label with the **grouped `[‹][›]` pair immediately after it**,
-and the filter/date controls, with hairline dividers between sections; its 36px
-controls are ghost (`.c2-compact-control`) with a nested 10px radius, so only the
-slab carries the surface. The **New event / Quick links** actions sit outside it,
-right-aligned, at the same 40px height and 12px squircle, fully saturated (solid
-brand blue / amber); they run icon-only squircles in the 640–799px band. The tier
-has two triggers:
-`isNarrowDesktop` (`isDesktop && !isDesktopWide`, the 640-799px band) — where
-New event / Quick links also run icon-only to fit the ~544px content width the
-64px icon rail leaves — and a **short wide viewport**, where the wide-layout
-month day cell would fit **at most two event chips**. That capacity is projected
-with the tested `monthFitChipCount` (`src/lib/ui/monthZoom.ts`) over
-`viewportHeight − WIDE_DESKTOP_CHROME_RESERVE_PX` (160px = 56px header + the
-wide two-row chrome) and the **tightest month shape — six week rows, never the
-month on screen** — through the pure `compactDesktopForHeight`
-(`src/lib/ui/dashboardChrome.ts`). The fixed wide budget (never the live compact
-height) keeps the decision from oscillating with its own height; the worst-case
-month keeps it from changing as months are paged (a month-derived projection made
-February 2027 — the only four-row month between 2024 and 2032 — render the full
-desktop chrome alone, then revert). On a wide-but-short
-screen the labels stay (there is horizontal room). Either way a full row of
-chrome (~45px) is saved. With enough height at 800px+ the two-row chrome
-returns unchanged, and below `lg` the mobile recipe is untouched. **Below `lg`
+(`top: var(--app-shell-header-offset)`, bottom divider) holding **a single row**
+at every desktop width — the second row of chrome is gone. Which shape that row
+takes is the `desktopChrome` feature flag ([`feature-flags.md`](feature-flags.md)
+§1.2), and below 800px it is the compact shape either way:
+
+- **View rail** (`rail`, default, and only where the row is wide enough): the
+  saved views sit in the same row as the date they belong to —
+  `[ rail │ period label · Today · ‹ › · New event · Quick links · filter · date ]`.
+  The rail is the row's only flexible element, so it pans behind the shared
+  `RailEdgeControl` edge fades when views overflow it — with a plateau fade, so
+  the clipped label dissolves *under* the chevron instead of colliding with it —
+  and the ⌄ view-list chevron sits outside the scroller.
+- **Compact navigator** (`compact`, and the fallback wherever a rail has no
+  room): the row is laid out as two groups. A frosted **navigator slab**
+  (`.c2-compact-cluster`, a **squircle**: 40px tall, 12px radius) holds the active
+  view's kind icon + name + chevron (opening the same dropdown the mobile view menu
+  uses), the period label with the **grouped `[‹][›]` pair immediately after it**,
+  and the filter/date controls, with hairline dividers between sections; its 36px
+  controls are ghost (`.c2-compact-control`) with a nested 10px radius, so only the
+  slab carries the surface. The **New event / Quick links** actions sit outside it,
+  right-aligned, at the same 40px height and 12px squircle, fully saturated (solid
+  brand blue / amber); they run icon-only squircles in the 640–799px band, where
+  the sidebar is already the 64px icon rail and only ~544px of content width is
+  left.
+
+The rail's extra condition is **measured, not inferred**: the row element's own
+`offsetWidth` (read in a `ResizeObserver` that a **callback ref** keeps bound to
+the live row — the row mounts with the chrome, not with the view, so an
+`observe(ref.current)` inside the measurement effect could bind to nothing and
+never re-bind — and applied in `useLayoutEffect`, so the swap lands before paint)
+must reach `RAIL_MIN_ROW_PX` (840px). Measuring the row instead of the
+viewport folds the user-collapsible sidebar into the decision for free, and
+because the row fills its container in both shapes, swapping a rail for a slab
+can never change what the measurement says — no feedback loop. Like
+`isNarrowDesktop`, the choice is width-driven only, so it cannot flip as months
+are paged. The **height trigger this replaces is deleted, not parked**: a short
+viewport is not a reason to fold the views away, because the single-row shapes
+already save the whole row at every height — the projection it needed (a fixed
+wide-chrome budget over the worst-case six-row month, `compactDesktopForHeight`
+in a module of its own) existed only to stop that trigger from oscillating with
+its own height, and with the trigger gone the machinery goes with it. Either
+shape leaves the box ~50px tall instead of ~104px, `topChromeHeight` (measured on
+the box) simply reflects it, and below `lg` the mobile recipe is untouched.
+**Below `lg`
 the chrome splits**: a
 thin **view-name strip stays pinned at the top** under the header, and the
 date controls move to **two floating rows at the bottom** (thumb-zone reach):

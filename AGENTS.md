@@ -281,26 +281,33 @@ doc content here.
     reach; pinned
     strips dock under the name strip (`chromeOffset` = `topChromeHeight`),
     bounded grids run flush to the bottom nav, and page pads clear the pill/FAB
-    row; at `lg`+ one box (tabs + nav row) pins top, and in the compact desktop
-    tier that box is a **single row** (`isCompactDesktop`): the narrow 640–799px
-    band, or any viewport whose wide-layout month day cell would fit only two event
-    chips (projected with `monthFitChipCount` over a fixed wide-chrome budget **for
-    the tightest 6-row month** — `compactDesktopForHeight` in
-    `src/lib/ui/dashboardChrome.ts`, never the month on screen, so the tier cannot
-    flip as the user pages months). The
-    tab strip folds into a **navigator squircle** (`.c2-compact-cluster`, 40px tall,
-    12px radius — not a pill) on the left — view trigger · period label + grouped
-    `[‹][›]` pair · filter/date, divided into sections — and the primary
-    New-event / Quick-links actions sit outside it at the same 40px/12px squircle,
-    **fully saturated** (`c2-glass-fab--brand-solid` / `--accent-solid`, no frosted
-    tint) at every width. They go icon-only only in the narrow band (a wide-but-short
-    viewport keeps the labels). Saves a full row of chrome. While today is off-screen the
+    row; at `lg`+ one box pins top holding a **single row** at every desktop width,
+    in one of two shapes behind the live `desktopChrome` feature flag: **`rail`**
+    (default) puts the view rail in the same row as the date controls —
+    rail · divider · period label · Today · `‹ ›` · New event · Quick links ·
+    filter · date — the rail being the row's only flexible element (it pans behind
+    `RailEdgeControl` edge fades, the ⌄ view list sits outside the scroller);
+    **`compact`** folds the views into a **navigator squircle**
+    (`.c2-compact-cluster`, 40px tall, 12px radius — not a pill) on the left —
+    view trigger · period label + grouped `[‹][›]` pair · filter/date, divided into
+    sections — with the primary New-event / Quick-links actions outside it at the
+    same 40px/12px squircle, **fully saturated** (`c2-glass-fab--brand-solid` /
+    `--accent-solid`, no frosted tint). Compact is also the fallback wherever a
+    rail has no room: below 800px always, and otherwise whenever the row element's
+    own measured `offsetWidth` is under `RAIL_MIN_ROW_PX` — measured, never
+    viewport-derived, so the user-collapsible sidebar counts and swapping shapes
+    cannot change the measurement. Width-driven only, like `isNarrowDesktop`, so
+    it cannot flip as months are paged; the old short-viewport trigger
+    (`compactDesktopForHeight` / `src/lib/ui/dashboardChrome.ts` + its tests) is
+    **deleted, not parked**. New-event / Quick links go icon-only only in the
+    narrow 640–799px band. While today is off-screen the
 **Back to Today** jump appears, **always anchored immediately left of the period chevrons** so
 it can never cover them: a 56px circle in the mobile
 FAB row left of the `[<|>]` step pill (right-anchored row), and at `lg`+ an **in-flow** pill in
-the date-nav row just before `‹ ›` — the period label is that row's only flexible child, so it
-truncates while every control to the right keeps its place, and below 720px of row the
-`.c2-nav-row` container query drops the pill to a 36px icon circle — compact tier: an icon circle stacked under
+the chrome row just before `‹ ›` — the view rail is that row's flexible child and the
+period label truncates next, so every control to the right keeps its place, and below
+940px of row the `.c2-nav-row` container query drops the pill to a 36px icon circle — compact
+navigator: an icon circle stacked under
 the floating fullscreen button — never over the canvas
 (`src/lib/ui/todayAffordance.ts`, `dashboard-views.md` §1.1). The mobile floating rows
     **auto-hide while the user touches the calendar pane** (touch alone, or any
@@ -616,7 +623,7 @@ none` so taps pass through to the clipped tile, and it hides on a side once
   feature-flag framework: add the typed `settings` column + one `FeatureFlagDef` entry in
   `src/lib/settings/featureFlags.ts` (the last Settings tab auto-renders its control), resolve
   the value server-side and pass it down as a prop. Flags are **global** (no per-user override);
-  every flip is audited. They default to today's behavior. **One flag remains live**:
+  every flip is audited. They default to today's behavior. **Two flags remain live**:
   `motionProfile` — the app-wide animation cadence (`calm` / `standard`
   default / `snappy` / `playful`) scaling every duration, distance and
   stagger and setting the easing family, published on `<html>` as `:root:root`
@@ -624,7 +631,11 @@ none` so taps pass through to the clipped tile, and it hides on a side once
   popover entrances use the profile's `pop` curve (so `playful` overshoots)
   while exits stay on `out`, plain dialogs render through the shared
   `MotionModal`, and Collapse/Accordion pass `transitionDuration`
-  ([`motion.md`](docs/motion.md)).
+  ([`motion.md`](docs/motion.md)) — and `desktopChrome` (`rail` default /
+  `compact`), the shape of the dashboard's single desktop chrome row, resolved
+  through `DashboardSharedConfig` into `DashboardView`
+  ([`dashboard-views.md`](docs/dashboard-views.md) §1.1,
+  [`desktop-responsive.md`](docs/desktop-responsive.md) §1.4).
   Five earlier flags are **retired and locked in `LOCKED_VARIANTS`**
   (`src/lib/settings/featureFlags.ts`) — their controls/settings columns are gone:
   `pinnedTickerIndicator` = split pill ([`pinned-events.md`](docs/pinned-events.md) §1.4);

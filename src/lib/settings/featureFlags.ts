@@ -88,7 +88,39 @@ export const motionProfileFlag: FeatureFlagDef<"motionProfile", MotionProfile> =
   defaultValue: "standard",
 };
 
-export const FEATURE_FLAGS = [motionProfileFlag] as const;
+/**
+ * The desktop calendar chrome — both variants are **one** sticky row; they
+ * differ in what the row spends its width on. `rail` keeps the full view rail
+ * (tabs + Add view + All views) in the same row as the period label, the
+ * chevrons, filter/date and the two primary actions, so the grid gets the row
+ * the old two-row chrome used to spend; `compact` folds the rail behind a view
+ * trigger inside a navigator slab. Below 800px the compact row renders either
+ * way — there is no room for a rail next to the date controls.
+ */
+export type DesktopChrome = "rail" | "compact";
+
+export const DESKTOP_CHROME_OPTIONS = ["rail", "compact"] as const;
+
+export const desktopChromeFlag: FeatureFlagDef<"desktopChrome", DesktopChrome> = {
+  key: "desktopChrome",
+  label: "Desktop calendar chrome",
+  description:
+    "How the calendar's single desktop row spends its width. Single-row rail " +
+    "keeps your saved views visible beside the date, the ‹ › steppers and the " +
+    "New event / Quick links buttons — the rail pans when there are more views " +
+    "than fit, and the ⌄ button always opens the full view list. Compact " +
+    "navigator folds the views behind one trigger button, which leaves the row " +
+    "roomier but hides which views exist. Both are a single row, so the calendar " +
+    "keeps the height either way. Toggle to compare them live.",
+  options: DESKTOP_CHROME_OPTIONS,
+  optionLabels: {
+    rail: "Single-row rail",
+    compact: "Compact navigator",
+  },
+  defaultValue: "rail",
+};
+
+export const FEATURE_FLAGS = [motionProfileFlag, desktopChromeFlag] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[number]["key"];
 
 /** True when the locked reorder mode shows the drag handle. */

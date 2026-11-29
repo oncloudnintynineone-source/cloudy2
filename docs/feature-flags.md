@@ -1,8 +1,9 @@
 # 1. Feature Flags
 
 Admin-controlled, org-wide switches that let UI variants be tested **live** before
-one is shipped as the default. One flag remains live: the app-wide motion cadence.
-Six earlier flags have finished their trial — five are **locked in** (their winning
+one is shipped as the default. Two flags remain live: the app-wide motion cadence
+and the shape of the dashboard's desktop calendar chrome. Six earlier flags have
+finished their trial — five are **locked in** (their winning
 variants are fixed in code as `LOCKED_VARIANTS` in
 `src/lib/settings/featureFlags.ts`, their settings columns and controls are gone,
 and consumers read the constant instead) and one was **retired by deletion**
@@ -59,15 +60,24 @@ interface FeatureFlagDef<TOption extends string> {
   first, so the next read — and the **header's next render after
   `router.refresh()`** — already reflects the new flag.
 
+The two live flags:
+
+| Flag | Column | Options (default in bold) | What it changes |
+| --- | --- | --- | --- |
+| `motionProfile` | `motion_profile` | `calm` / **`standard`** / `snappy` / `playful` | The app-wide animation cadence — every duration, distance and stagger, plus the easing family ([`motion.md`](motion.md)). |
+| `desktopChrome` | `desktop_chrome` | **`rail`** / `compact` | The shape of the dashboard's single desktop chrome row at `lg`+: the saved views in a panning **rail** beside the date controls, or folded into a **compact navigator** slab. Both are one row; below 800px — and wherever the measured row is too narrow for a rail — the compact shape renders either way ([`dashboard-views.md`](dashboard-views.md) §1.1, [`desktop-responsive.md`](desktop-responsive.md) §1.4). |
+
 ## 1.3 The Settings page
 
 `/settings/feature-flags` (admin-only, last strip tab) renders the registry
 generically: one `SegmentedControl` per registered flag (label + description),
 a **Save** button in the standard form pattern (`validateInputOnBlur`,
 button-local loading, amber activity-bar refresh on success, validation-failure
-toast). Today it shows **Motion profile** only; the
-motion flag also carries the live animation preview. `FeatureFlagsForm` owns the
-preview renderers keyed by flag key — the control rendering itself needs no
+toast). Today it shows **Motion profile** and **Desktop calendar chrome**; each
+carries a live preview under its control — the motion flag replays the
+animation, the chrome flag draws a wireframe of the two row shapes.
+`FeatureFlagsForm` owns the preview renderers keyed by flag key — the control
+rendering itself needs no
 change when a flag is added.
 
 ## 1.4 Adding a new flag
@@ -129,7 +139,7 @@ variant of it.
 | `src/app/(protected)/settings/feature-flags/` | Page + generic `FeatureFlagsForm` + skeleton |
 | `src/app/(protected)/layout.tsx` | Resolves the shell-facing flags and the `motionProfile` into the shell (publishes the motion CSS vars + wraps in `MotionProvider`); passes the locked ticker/translucency/rail values |
 | `src/lib/bottomNav.ts` | `footerPrimaryFor` — the pure rail tile rule (unit-tested in `bottomNav.test.ts`) |
-| `src/lib/dashboard/data.ts` | Resolves the locked reorder/wizard values into `DashboardSharedConfig` |
+| `src/lib/dashboard/data.ts` | Resolves the locked reorder/wizard values **and the live `desktopChrome` flag** into `DashboardSharedConfig` (→ `DashboardSnapshot` → `DashboardView`) |
 
 Related docs:
 
@@ -143,6 +153,10 @@ Related docs:
   drag-only).
 - [`desktop-responsive.md`](desktop-responsive.md) §1.2 — the always-scrolling
   mobile footer rail, locked to the 72px tile width.
+- [`desktop-responsive.md`](desktop-responsive.md) §1.4 +
+  [`dashboard-views.md`](dashboard-views.md) §1.1 — the live `desktopChrome`
+  flag: the two shapes of the dashboard's single desktop chrome row, and the
+  measured row width that decides whether the rail fits.
 - [`motion.md`](motion.md) — the `motionProfile` flag: the app-wide animation
   system (durations, easings, distances, stagger) and its four profiles.
 - [`event-lifecycle.md`](event-lifecycle.md) §1.4 — the wizard's locked

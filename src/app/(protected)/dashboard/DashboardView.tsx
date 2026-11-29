@@ -39,13 +39,7 @@ import {
   UnstyledButton,
   useMantineTheme,
 } from "@mantine/core";
-import {
-  useDisclosure,
-  useDrag,
-  useMediaQuery,
-  useMergedRef,
-  useViewportSize,
-} from "@mantine/hooks";
+import { useDisclosure, useDrag, useMediaQuery, useMergedRef } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 // `@mantine/schedule` is the app's heaviest client dependency and is only
 // needed once a schedule-backed view renders. Its views are code-split behind
@@ -150,7 +144,6 @@ import {
 import { gridWeekAllDayLayout, type GridWeekAllDayLayout } from "@/lib/events/gridWeek";
 import { announce } from "@/lib/ui/announcer";
 import { useChromeHide } from "@/lib/ui/chromeHide";
-import { compactDesktopForHeight } from "@/lib/ui/dashboardChrome";
 import { useGridPan } from "@/lib/ui/gridPan";
 import { useImmersiveMode } from "@/lib/ui/immersiveMode";
 import { useIsOffline } from "@/lib/ui/onlineStatus";
@@ -944,6 +937,17 @@ const CHIP_DISCARD_MIN = 92;
 const CHIP_TEXT_MIN = 160;
 const CHIP_DETAIL_MIN = 220;
 
+// The narrowest desktop row that can hold the view rail beside the date
+// controls. Budget (the widths the `.c2-nav-row` comment in globals.css measures
+// at this writing): rail floor 168 (one tab with its reserved handle + ⋮, plus
+// the Add-view and ⌄ buttons) + gap 10 + divider 9 + gap 10 + period-label floor
+// 110 + gap 10 + the Today icon circle 36 + gap 10 + the right cluster 450 (‹ ›
+// 36+36, "New event" 124, "Quick links" 132, filter 36, date 36, 5 gaps) ≈ 813,
+// with ~27px of slack for label padding. Below this the rail would have to eat
+// the period label or the labelled primary actions, so the compact navigator
+// renders instead — the same single row, without the rail.
+const RAIL_MIN_ROW_PX = 840;
+
 function DashboardViewImpl({
   month,
   date,
@@ -964,6 +968,7 @@ function DashboardViewImpl({
   googleConfigured,
   reorderDrag,
   wizardStepIndicator,
+  desktopChrome,
   weekStartsOn,
   quickLinks,
   selectedCalendarIds,
@@ -1043,18 +1048,17 @@ function DashboardViewImpl({
   const isDesktopWide = useMediaQuery(DESKTOP_WIDE_MEDIA_QUERY);
   // The narrow desktop band (640-799px): the sidebar is already the auto-collapsed
   // icon rail, so there is no horizontal room for the labelled New-event / Quick-links
-  // buttons (they go icon-only) and the row runs with tighter gaps. This is the
-  // horizontal-fit half of the compact desktop tier; the row count is decided later
-  // by `isCompactDesktop` (which also covers short, wide viewports).
+  // buttons (they go icon-only) and the row runs with tighter gaps. It is also the
+  // band where no view rail can fit beside the date controls, so the compact
+  // navigator renders there whatever the `desktopChrome` flag says.
   const isNarrowDesktop = isDesktop && !isDesktopWide;
-  const viewportSize = useViewportSize();
   const isNarrow = useMediaQuery(NARROW_MEDIA_QUERY);
   // Touch-first devices: heavy grids skip the real cross-slide on them (see
   // `slidePeriod` below).
   const isCoarsePointer = useMediaQuery(COARSE_POINTER_MEDIA_QUERY);
 
-  // Heights of the two chrome pieces. At lg ONE box pins at the top (view tabs
-  // + date-nav row, or the single compact row when `isCompactDesktop`):
+  // Heights of the two chrome pieces. At lg ONE box pins at the top holding the
+  // single desktop row (rail + date controls, or the compact navigator):
   // topChromeHeight = its height, bottomChromeHeight = 0.
   // Below lg the chrome SPLITS: a thin view-name strip pins at the top
   // (topChromeHeight) and the date controls move to a FULL-WIDTH floating pill
@@ -1077,6 +1081,33 @@ function DashboardViewImpl({
   // the row mid-swap and flip-flops on resize ticks.
   const [fabStackWidth, setFabStackWidth] = useState(0);
   const [fabControlsWidth, setFabControlsWidth] = useState(0);
+  // The desktop row's own inline size — the number that decides whether the view
+  // rail fits beside the date controls (see `useRailChrome` below). Measured off
+  // the row element rather than the viewport because the content width depends on
+  // the sidebar the user can collapse at any width, and it is deliberately NOT
+  // derived from the row's content: the row fills its container in both variants,
+  // so swapping a rail for a navigator slab can never change what this measures.
+  const chromeRowRef = useRef<HTMLDivElement | null>(null);
+  const chromeRowObserverRef = useRef<ResizeObserver | null>(null);
+  const [chromeRowWidth, setChromeRowWidth] = useState(0);
+  // The row element belongs to the chrome, not to this component: it is absent
+  // while the dashboard is still painting its skeleton, and it appears only once
+  // the real chrome mounts. So the observer has to follow the NODE — a one-shot
+  // `observe(chromeRowRef.current)` inside the effect below binds to nothing when
+  // the row is not there yet and never re-binds, which could leave a 1920px desktop
+  // showing the navigator slab until some unrelated element happened to resize.
+  const attachChromeRow = useCallback((el: HTMLDivElement | null) => {
+    chromeRowRef.current = el;
+    chromeRowObserverRef.current?.disconnect();
+    chromeRowObserverRef.current = null;
+    if (!el) {
+      return;
+    }
+    setChromeRowWidth(el.offsetWidth);
+    const observer = new ResizeObserver(() => setChromeRowWidth(el.offsetWidth));
+    observer.observe(el);
+    chromeRowObserverRef.current = observer;
+  }, []);
   useLayoutEffect(() => {
     const update = () => {
       setTopChromeHeight(tabsListRef.current?.offsetHeight ?? 0);
@@ -1084,6 +1115,7 @@ function DashboardViewImpl({
       setFabStackHeight(fabStackRef.current?.offsetHeight ?? 0);
       setFabStackWidth(fabStackRef.current?.offsetWidth ?? 0);
       setFabControlsWidth(fabControlsRef.current?.offsetWidth ?? 0);
+      setChromeRowWidth(chromeRowRef.current?.offsetWidth ?? 0);
     };
     let frame = 0;
     let settleTimers: number[] = [];
@@ -1114,6 +1146,10 @@ function DashboardViewImpl({
     if (fabControlsRef.current) {
       observer.observe(fabControlsRef.current);
     }
+    // `chromeRowRef` is deliberately NOT observed here — the row mounts and
+    // unmounts with the chrome, so `attachChromeRow` above owns that observer and
+    // re-binds it to the live element. `update()` still reads the row, so a
+    // viewport change re-reads it along with everything else.
     // Belt-and-braces for a chrome **tier flip** (compact ↔ wide) and the
     // standalone visual-viewport sync: the banner/box height is a fresh layout
     // after a viewport change, and some engines coalesce the observer
@@ -1138,6 +1174,22 @@ function DashboardViewImpl({
       visualViewport?.removeEventListener("resize", schedule);
     };
   }, [isDesktop]);
+
+  // Desktop calendar chrome (Settings → Feature Flags): at `lg`+ the chrome is
+  // ONE sticky row in both variants — `rail` keeps the saved views visible
+  // beside the period label, the steppers and the two primary actions (the rail
+  // is the row's only flexible element: it pans behind edge fades, and the ⌄
+  // view list stays reachable), `compact` folds the views behind one navigator
+  // trigger inside a slab. The rail additionally needs the measured row to be
+  // wide enough to hold it (`RAIL_MIN_ROW_PX`); where it is not — the narrow
+  // 640-799px band, a 1024px laptop, or a wide viewport with the sidebar
+  // expanded — the navigator slab renders instead, so the row never has to
+  // squeeze the period label or the primary actions. Both are width-driven,
+  // like `isNarrowDesktop`: the row shape can never change as the user pages
+  // months, and the vertical saving is identical either way.
+  const useRailChrome =
+    desktopChrome === "rail" && isDesktopWide && chromeRowWidth >= RAIL_MIN_ROW_PX;
+  const isCompactRow = isDesktop && !useRailChrome;
 
   // The event wizard modal scales with the viewport: it keeps phone widths
   // (xs/sm) below the desktop band, holds md (440px) across the narrow
@@ -1964,17 +2016,6 @@ function DashboardViewImpl({
   // Rows must match what the grid actually renders — the optimistic month
   // while an adjacent month is still being read.
   const monthFitRows = monthGridRows(monthOptimistic ? shownMonth : month, weekStartsOn);
-  // The compact desktop chrome (`isCompactDesktop`): ONE sticky row instead of the
-  // wide desktop's tab strip + date-nav row. It applies in the 640-799px band (no
-  // horizontal room) AND on any desktop viewport where the *wide* layout's month
-  // day cell would fit at most two event chips - the "the day only shows two
-  // events" cue on short laptops. The projection (`compactDesktopForHeight`) is a
-  // pure function of the viewport height: it always assumes the tightest 6-row
-  // month and a fixed wide-chrome budget, never the month on screen and never the
-  // live compact height, so paging months can't flip the chrome and the decision
-  // can't feedback-loop into itself (see `src/lib/ui/dashboardChrome.ts`).
-  const isCompactDesktop =
-    isDesktop && (isNarrowDesktop || compactDesktopForHeight(viewportSize.height));
   const monthFitStyle = useMemo<CSSProperties | undefined>(() => {
     if (!monthFitActive || monthFitHeight <= 0) {
       return undefined;
@@ -3976,19 +4017,25 @@ function DashboardViewImpl({
   // of that context so a load tick can't re-render the whole grid.
   const nameLine = <ViewNameLine tabId={shownTabId} name={shownTabName} />;
 
-  // The date-nav row, pinned in the top box at lg. Below `lg` it is not
+  // The desktop chrome row, pinned in the top box at `lg`+. Below `lg` it is not
   // rendered: the period label + filter/date/view/fullscreen controls ride the
   // floating bottom-right pill, and the period chevrons join the FAB cluster
-  // (with Quick links). Kept compact (36px controls) — it is permanently visible
-  // at `lg`+. In the compact desktop tier (`isCompactDesktop`: the 640-799px band
-  // or any viewport whose wide-layout month day cell fits only two chips) it is
-  // the chrome's ONLY row, and it is laid out as **two groups** instead of a flat
-  // run of pills: a frosted navigator slab on the left (view trigger · period
-  // stepper · filter · date, divided into logical sections) and the saturated
-  // New-event / Quick-links actions on the right. In the narrow 640-799px band
-  // the actions drop to icon-only so the row fits the ~544px content width the
-  // 64px icon rail leaves; a wide-but-short viewport has room for their labels
-  // (docs/dashboard-views.md §1.1).
+  // (with Quick links). Controls stay compact (36px) — the row is permanently
+  // visible. It is the chrome's ONLY row at every `lg`+ width, and it comes in
+  // two shapes (Settings → Feature Flags):
+  // - **rail** (`useRailChrome`): the view rail opens the row, a hairline divides
+  //   it from the date controls — period label · Today · ‹ › · New event · Quick
+  //   links · filter · date. The rail is the row's only flexible element (it
+  //   pans behind edge fades); the label truncates next, then the Today pill
+  //   becomes an icon circle (`.c2-nav-row` in globals.css).
+  // - **compact** (`isCompactRow`): **two groups** instead of a flat run of
+  //   pills — a frosted navigator slab on the left (view trigger · period
+  //   stepper · filter · date, divided into logical sections) and the saturated
+  //   New-event / Quick-links actions on the right. Rendered whenever the rail
+  //   has no room: the narrow 640-799px band, or any row narrower than
+  //   `RAIL_MIN_ROW_PX`. In the narrow band the actions drop to icon-only so the
+  //   row fits the ~544px content width the 64px icon rail leaves; a wider row
+  //   keeps their labels (docs/dashboard-views.md §1.1).
   // A1: the Today jump (docs/ui-ux-improvements.md A1) exists only while today
   // is outside the shown period (`offToday`), and it is anchored **left of the
   // period chevrons** at every tier, so it can never land on top of them. Below
@@ -4013,10 +4060,10 @@ function DashboardViewImpl({
   const navPrev = (
     <ActionIcon
       size={36}
-      radius={isCompactDesktop ? 10 : undefined}
-      variant={isCompactDesktop ? "subtle" : "default"}
-      color={isCompactDesktop ? "gray" : undefined}
-      className={isCompactDesktop ? "c2-compact-control" : "c2-glass-btn"}
+      radius={isCompactRow ? 10 : undefined}
+      variant={isCompactRow ? "subtle" : "default"}
+      color={isCompactRow ? "gray" : undefined}
+      className={isCompactRow ? "c2-compact-control" : "c2-glass-btn"}
       aria-label={periodStepLabel("Previous")}
       onClick={() => navigatePeriod(-1)}
       onPointerEnter={() => prefetchPeriod(-1, false)}
@@ -4030,10 +4077,10 @@ function DashboardViewImpl({
   const navNext = (
     <ActionIcon
       size={36}
-      radius={isCompactDesktop ? 10 : undefined}
-      variant={isCompactDesktop ? "subtle" : "default"}
-      color={isCompactDesktop ? "gray" : undefined}
-      className={isCompactDesktop ? "c2-compact-control" : "c2-glass-btn"}
+      radius={isCompactRow ? 10 : undefined}
+      variant={isCompactRow ? "subtle" : "default"}
+      color={isCompactRow ? "gray" : undefined}
+      className={isCompactRow ? "c2-compact-control" : "c2-glass-btn"}
       aria-label={periodStepLabel("Next")}
       onClick={() => navigatePeriod(1)}
       onPointerEnter={() => prefetchPeriod(1, false)}
@@ -4054,17 +4101,17 @@ function DashboardViewImpl({
       }}
       size={36}
       iconSize={18}
-      radius={isCompactDesktop ? 10 : undefined}
-      className={isCompactDesktop ? "c2-compact-control" : "c2-glass-btn"}
+      radius={isCompactRow ? 10 : undefined}
+      className={isCompactRow ? "c2-compact-control" : "c2-glass-btn"}
     />
   );
   const navDate = (
     <ActionIcon
       size={36}
-      radius={isCompactDesktop ? 10 : undefined}
-      variant={isCompactDesktop ? "subtle" : "default"}
-      color={isCompactDesktop ? "gray" : undefined}
-      className={isCompactDesktop ? "c2-compact-control" : "c2-glass-btn"}
+      radius={isCompactRow ? 10 : undefined}
+      variant={isCompactRow ? "subtle" : "default"}
+      color={isCompactRow ? "gray" : undefined}
+      className={isCompactRow ? "c2-compact-control" : "c2-glass-btn"}
       aria-label="Select date"
       title="Select date"
       onClick={(e) => {
@@ -4100,9 +4147,9 @@ function DashboardViewImpl({
   ) : (
     <Button
       visibleFrom="lg"
-      radius={isCompactDesktop ? 12 : undefined}
+      radius={isCompactRow ? 12 : undefined}
       className="c2-glass-btn c2-glass-fab--brand-solid"
-      __vars={{ "--button-height": isCompactDesktop ? "40px" : "36px" }}
+      __vars={{ "--button-height": isCompactRow ? "40px" : "36px" }}
       leftSection={<IconPlus size={16} />}
       disabled={!googleConfigured || offline}
       {...warmOnIntent(warmWizardChunk)}
@@ -4133,10 +4180,10 @@ function DashboardViewImpl({
           ) : (
             <Button
               visibleFrom="lg"
-              radius={isCompactDesktop ? 12 : undefined}
+              radius={isCompactRow ? 12 : undefined}
               variant="default"
               className="c2-glass-btn c2-glass-fab--accent-solid"
-              __vars={{ "--button-height": isCompactDesktop ? "40px" : "36px" }}
+              __vars={{ "--button-height": isCompactRow ? "40px" : "36px" }}
               leftSection={<IconLink size={16} />}
               aria-label="Quick links"
             >
@@ -4210,8 +4257,14 @@ function DashboardViewImpl({
       <span className="c2-today-pill-label">Back to Today</span>
     </Button>
   ) : null;
-  const navRow = isCompactDesktop ? (
-    <Group align="center" gap={8} wrap="nowrap" style={{ width: "100%" }}>
+  const navRow = isCompactRow ? (
+    <Group
+      ref={attachChromeRow}
+      align="center"
+      gap={8}
+      wrap="nowrap"
+      style={{ width: "100%" }}
+    >
       <Box className="c2-compact-cluster">
         {compactViewTrigger}
         <Box className="c2-compact-divider" aria-hidden />
@@ -4239,16 +4292,39 @@ function DashboardViewImpl({
     </Group>
   ) : (
     <Group
+      ref={attachChromeRow}
       align="center"
       gap="xs"
       wrap="nowrap"
-      mt="xs"
       // Size container for the "Back to Today" pill: when this row is too
       // narrow to hold a labelled pill and still read the period, the pill
-      // becomes a 36px icon circle (`.c2-nav-row` in globals.css).
-      className="c2-nav-row"
+      // becomes a 36px icon circle (`.c2-nav-row` in globals.css). The row is
+      // the container, not any of its children, so collapsing the pill can
+      // never change what the query measures.
+      className="c2-nav-row c2-rail-row"
+      style={{ width: "100%" }}
     >
-      <Text fw={600} size="md" lineClamp={1} style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+      {/* The saved views, in the same row as the date they belong to. View
+        management lives here at this size: each tab carries a hover-revealed
+        drag handle and ⋮ menu (Share / Edit / Delete), the + opens the Add-view
+        dialog, and the trailing chevron opens the same manageable popover the
+        mobile pill and the compact trigger open (see `ViewTabStrip`). The rail
+        is the row's only flexible element — it takes what the date controls
+        leave and pans behind edge fades when there are more views than fit. */}
+      <ViewTabStrip
+        activeId={shownTabId}
+        onSwitch={switchTab}
+        onIntent={tabIntent}
+        className="c2-view-rail"
+      />
+      <Box className="c2-compact-divider" aria-hidden />
+      <Text
+        className="c2-rail-label"
+        fw={600}
+        size="md"
+        lineClamp={1}
+        title={periodLabel}
+      >
         {/* Label flavor follows the optimistic chrome (same contract as the
             skeleton below): the period you asked for is what reads, even while
             its data is still in flight. The Agenda branch still tracks
@@ -4257,9 +4333,10 @@ function DashboardViewImpl({
         {periodLabel}
       </Text>
       {/* A1: the Today jump, anchored immediately left of the chevrons (the
-          label above is the row's only flexible child, so it is what gives). */}
+          rail above is the row's flexible child, so it is what gives; the label
+          truncates only once the rail has reached its floor). */}
       {todayPillWide}
-      {/* Period chevrons: in the nav row at lg; below `lg` they ride the FAB
+      {/* Period chevrons: in the chrome row at lg; below `lg` they ride the FAB
           cluster as the `[< | >]` pill (see the mobile FloatingToolbar). */}
       {navPrev}
       {navNext}
@@ -4449,14 +4526,12 @@ function DashboardViewImpl({
           } as CSSProperties
         }
       >
-        {/* The top sticky chrome box. At lg it holds the view-tab strip + the
-          date-nav row as one pinned unit (below the app header); in the compact
-          desktop tier (`isCompactDesktop`: the 640-799px band, or a short wide
-          viewport) the strip is folded away and the box is a SINGLE row — the
-          view trigger + the date-nav controls — which is the vertical-space
-          saving. Below `lg` it
+        {/* The top sticky chrome box. At lg it holds the desktop's SINGLE
+          pinned row below the app header: the view rail beside the period
+          label, the steppers and the two primary actions under the `rail`
+          chrome, or the compact navigator slab under `compact`. Below `lg` it
           shrinks to just the thin view-name line, still pinned at the top with
-          the frosted glass, while the date-nav row moves to the fixed bottom
+          the frosted glass, while the date-nav controls move to the fixed bottom
           toolbar (see below). The wrapper is a direct child of the Stack, so
           its containing block spans the whole page and sticky can hold it (a
           sticky element pinned to a shorter root would scroll away with it);
@@ -4480,23 +4555,22 @@ function DashboardViewImpl({
             paddingInline: "var(--app-shell-padding)",
             // Immersive pins the chrome at the viewport top. Where the
             // Fullscreen API is unsupported (iOS) the OS status bar is still
-            // up — keep the chrome clear of it (0 elsewhere). Below lg the box
-            // is the thin name strip: trim its block padding to tuck it against
-            // the grid edge.
+            // up — keep the chrome clear of it (0 elsewhere). One desktop row
+            // now, so the box wears the tight block padding everywhere at lg
+            // (the old wide tier's extra bottom padding was the gap to a second
+            // row that no longer exists). Below lg the box is the thin name
+            // strip: trim its padding to tuck it against the grid edge.
             paddingTop: immersiveMode.active
               ? "env(safe-area-inset-top)"
-              : isCompactDesktop
-                ? "calc(0.25rem * var(--mantine-scale))"
-                : isDesktop
-                  ? undefined
-                  : "calc(0.125rem * var(--mantine-scale))",
-            paddingBottom: isCompactDesktop
-              ? "calc(0.25rem * var(--mantine-scale))"
               : isDesktop
-                ? "var(--mantine-spacing-xs)"
+                ? "calc(0.25rem * var(--mantine-scale))"
                 : "calc(0.125rem * var(--mantine-scale))",
-            // Marks the chrome's bottom edge while content scrolls beneath it
-            // (the tabs list's own border now sits mid-block, above the nav).
+            paddingBottom: isDesktop
+              ? "calc(0.25rem * var(--mantine-scale))"
+              : "calc(0.125rem * var(--mantine-scale))",
+            // Marks the chrome's bottom edge while content scrolls beneath it.
+            // The row is the box's only child, so this hairline is the one edge
+            // the grid sees (the rail carries no border of its own).
             borderBottom: "1px solid var(--mantine-color-default-border)",
             // The Stack is a flex column; never let the chrome be squashed when
             // a bounded view's remainder gets tight (and keep the page pad math
@@ -4504,30 +4578,14 @@ function DashboardViewImpl({
             flexShrink: 0,
           }}
         >
-          {/* View tabs stay visible in fullscreen — they (plus the trailing
-            Add-view button and the "All views" popover) are the dashboard's own
-            chrome, not the shell chrome immersive mode hides. The strip IS the
-            management surface at this size: each tab carries a hover-revealed
-            drag handle and ⋮ menu (Share / Edit / Delete), the + opens the
-            Add-view dialog, and the chevron opens the same manageable popover
-            the mobile pill and the compact trigger open (see `ViewTabStrip`).
-            Two widths drop this whole row to save a full row of vertical space:
-            below `lg` (the floating bottom-right pill carries a compact
-            view-list button instead) and in the compact desktop tier
-            (`isCompactDesktop` — the narrow 640-799px band, where there is no
-            horizontal room either, or a short wide viewport whose day cell
-            would fit only two event chips). There the date-nav row itself
-            carries the view trigger at its left end (see `navRow`), opening the
-            same popover. */}
-          {isDesktopWide && !isCompactDesktop && (
-            <ViewTabStrip activeId={shownTabId} onSwitch={switchTab} onIntent={tabIntent} />
-          )}
-
-          {/* At the wide desktop the date-nav row rides this box directly under the
-            tab strip; in the compact desktop tier it IS the box (the single row,
-            with the view trigger at its left end); below `lg` the box keeps only
-            the thin view-name line and the row's controls move to the floating
-            pill / FAB cluster (see `mobilePill`). */}
+          {/* The desktop row is the whole chrome: under `rail` it opens with the
+            view tabs (the management surface at this size — each tab carries a
+            hover-revealed drag handle and ⋮ menu, the + opens the Add-view
+            dialog, and the chevron opens the same manageable popover the mobile
+            pill and the compact trigger open), followed by the date controls;
+            under `compact` the tabs fold into the navigator's view trigger at
+            the row's left end. Below `lg` the box keeps only the thin view-name
+            line and the controls move to the floating pill / FAB cluster. */}
           {isDesktop ? navRow : nameLine}
         </Box>
 
@@ -4771,13 +4829,13 @@ function DashboardViewImpl({
                     // library's natural row height applies.
                     style={monthFitStyle}
                     styles={{ monthViewInner: MONTH_INNER_STYLE }}
-                    // Full desktop only (≥800px, not the compact tier): make the
-                    // in-cell chip text match the 14px day number (globals.css).
+                    // Full desktop (≥800px): make the in-cell chip text match the
+                    // 14px day number (globals.css). Gated on width alone — the
+                    // chrome variant says nothing about how much room the grid has,
+                    // and the fit-to-height chip count already floors the slot at
+                    // 21px, so the text never falls into the tiny auto-size tier.
                     classNames={{
-                      monthView:
-                        isDesktopWide && !isCompactDesktop
-                          ? "c2-month-grid--full-desktop"
-                          : undefined,
+                      monthView: isDesktopWide ? "c2-month-grid--full-desktop" : undefined,
                     }}
                     scrollAreaProps={monthScrollAreaProps}
                     // Fit-height chip count (`lg`): 4 while the fitted row can hold
@@ -5414,7 +5472,7 @@ function DashboardViewImpl({
           active={immersiveMode.active}
           onToggle={immersiveMode.active ? immersiveMode.exit : immersiveMode.enter}
           below={
-            isCompactDesktop && offToday ? (
+            isCompactRow && offToday ? (
               <ActionIcon
                 size={40}
                 radius="50%"

@@ -440,6 +440,17 @@ export const settings = pgTable(
      */
     motionProfile: text("motion_profile").notNull().default("standard"),
     /**
+     * Desktop calendar chrome layout (Settings → Feature Flags): `rail` (default)
+     * puts the view rail in the SAME row as the period label, the period
+     * chevrons, filter/date and the New-event / Quick-links actions; `compact`
+     * folds the rail behind a view trigger in that one row. Both are a single
+     * sticky row — the tier is width-driven (below 800px the compact row renders
+     * whatever the flag says, because there is no room for a rail). One of the
+     * keys in `FEATURE_FLAGS` (`src/lib/settings/featureFlags.ts`); the
+     * registry's default backs the column default. See docs/dashboard-views.md §1.1.
+     */
+    desktopChrome: text("desktop_chrome").notNull().default("rail"),
+    /**
      * Daily parade-state email (Settings → Parade State Email): when enabled,
      * the selected roster users receive one snapshot on each configured weekday
      * once the configured send time has passed (Singapore time). The trigger is

@@ -2454,26 +2454,28 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 /*
-  A1 — the wide desktop tier's "Back to Today" pill (docs/dashboard-views.md §1.1).
-  It is an in-flow child of the date-nav row, immediately left of the period
-  chevrons: the period label is that row's only flexible child, so the pill
-  appearing truncates the label and every control to its right keeps its exact
-  place — and being in flow is what makes an overlap with the chevrons
-  impossible (the previous centred float could reach them once the row fell
-  below ~700px). The row is a size container so the pill can drop to a 36px icon
-  circle when the row cannot hold a labelled pill *and* a readable period label;
-  measuring the row (not the viewport) means the sidebar-rail state and a
-  missing Quick-links button are accounted for automatically. Threshold
-  arithmetic (sm buttons, 10px gaps): right cluster ≈ 450px (36 + 36 + "New
-  event" 124 + "Quick links" 132 + 36 + 36 + 5 gaps) + pill ≈ 152 + gap 10 +
-  label floor ≈ 110.
+  A1 — the "Back to Today" pill (docs/dashboard-views.md §1.1).
+  It is an in-flow child of the single desktop row, immediately left of the
+  period chevrons: the view rail is that row's flexible element, so the rail
+  gives first, the period label truncates only once the rail has reached its
+  floor, and every control to the right of the pill keeps its exact place —
+  being in flow is also what makes an overlap with the chevrons impossible (the
+  previous centred float could reach them once the row fell below ~700px). The
+  row is a size container so the pill can drop to a 36px icon circle when the row
+  cannot hold a labelled pill *and* a readable period label; measuring the row
+  (not the viewport) means the sidebar-rail state and a missing Quick-links
+  button are accounted for automatically. Threshold arithmetic (sm buttons, 10px
+  gaps): rail floor 168 + gap 10 + divider 9 + gap 10 + label floor 128 + gap 10
+  + pill ≈ 152 + gap 10 + right cluster ≈ 450 (36 + 36 + "New event" 124 +
+  "Quick links" 132 + 36 + 36 + 5 gaps) ≈ 947 — the query sits at 940, so the
+  pill gives up its label a hair before the row would have to choose.
 */
 .c2-nav-row {
   container-type: inline-size;
   container-name: c2-nav-row;
 }
 
-@container c2-nav-row (max-width: 720px) {
+@container c2-nav-row (max-width: 940px) {
   /* Doubled class beats Mantine's `.m_*:where([data-with-left-section])`
      padding rule regardless of stylesheet order; the section margin goes too so
      the icon stays optically centred once the label is hidden. */
@@ -2492,8 +2494,52 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 /*
-  Compact desktop chrome (the single-row tier): one navigator "slab" groups the
-  view trigger, period stepper and filter/date controls, with hairline dividers
+  The single desktop row under the `rail` chrome (Settings → Feature Flags):
+  [ view rail │ period label · Today · ‹ › · New event · Quick links · filter ·
+  date ]. The rail is the row's ONLY flexible element, and the shrink order is
+  rail → period label → nothing: the rail carries a far larger `flex-shrink`
+  than any other child, so a tight row takes it out of the rail (which pans
+  behind its edge fades) first, and the period label and the two primary action
+  labels only give up a character once the rail has hit its floor. A plain
+  `flex-shrink: 1` on every child would instead spread the deficit by base width
+  and ellipsize "New event" / "Quick links" beside a half-empty rail. Below
+  `RAIL_MIN_ROW_PX` of row width (measured in DashboardView) the compact
+  navigator renders instead, so these floors are never actually in conflict.
+*/
+.c2-view-rail {
+  flex: 1 100 auto;
+  min-width: calc(10.5rem * var(--mantine-scale));
+}
+
+.c2-rail-label {
+  flex: 0 1 auto;
+  /* Floor = the widest "November 2026" the Month view can print (~121px at
+     600/16px), so the period the row exists to show never ellipsizes while the
+     rail still has room to pan. Longer formats (a Week span, a full Day date)
+     are the label's turn to truncate — `title` carries the whole text. */
+  min-width: calc(8rem * var(--mantine-scale));
+  text-align: left;
+}
+
+/* The rail's scroller: one line, panned by swipe / wheel / keyboard, with the
+   shared edge affordance in place of a scrollbar — a classic scrollbar would
+   add height to a row that is only as tall as its 36px controls (the mobile
+   control pill's strip hides its scrollbar for the same reason). */
+.c2-view-rail-list {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.c2-view-rail-list::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+  The compact navigator (the `compact` desktop chrome, and the shape the row
+  falls back to wherever a rail has no room): one "slab" groups the view
+  trigger, period stepper and filter/date controls, with hairline dividers
   between the logical sections. Its controls are ghost (transparent, no shadow)
   inside the slab so only the slab carries the surface; the primary New-event /
   Quick-links actions sit outside it, fully saturated (`--brand-solid` /
@@ -3000,6 +3046,99 @@ html.c2-low-end::view-transition-group(*) {
   .c2-motion-preview-modal {
     animation: none;
   }
+}
+
+/*
+  Feature Flags preview of the desktop chrome row (`desktopChrome`): a wireframe
+  of the two shapes, drawn from the real row's language — the slab's radius and
+  tint, the hairline divider, the brand / amber primary fills — so the admin sees
+  the shape before saving. Blocks, not labels: the setting changes the shape, not
+  the text. `rail` = view tabs · divider · label · circles · two actions, all in
+  one line; `compact` = one slab holding the view trigger, label and steppers,
+  with the two saturated actions outside it.
+*/
+.c2-chrome-preview {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  overflow: hidden;
+}
+
+.c2-chrome-preview-slab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: calc(0.75rem * var(--mantine-scale));
+  background: light-dark(rgba(13, 71, 161, 0.035), rgba(255, 255, 255, 0.05));
+}
+
+.c2-chrome-preview-tab {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+}
+
+.c2-chrome-preview-tab[data-active="true"] {
+  background: var(--mantine-color-brand-4);
+}
+
+/* The Add-view square and the ⌄ that trail the rail: fixed, outside the pan. */
+.c2-chrome-preview-add {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--mantine-radius-sm);
+  border: 1px dashed var(--mantine-color-dimmed);
+}
+
+.c2-chrome-preview-divider {
+  flex: 0 0 1px;
+  align-self: stretch;
+  margin: 9px 2px;
+  background: var(--mantine-color-default-border);
+}
+
+.c2-chrome-preview-label {
+  flex: 1 1 auto;
+  min-width: 24px;
+  height: 8px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+}
+
+.c2-chrome-preview-circle {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--mantine-color-default-hover);
+}
+
+.c2-chrome-preview-action {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 20px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+}
+
+.c2-chrome-preview-action[data-solid="brand"] {
+  background: var(--mantine-color-brand-7);
+}
+
+.c2-chrome-preview-action[data-solid="accent"] {
+  background: var(--mantine-color-accent-6);
 }
 
 /* Centered max-width wrapper for list-style pages (settings, contacts,

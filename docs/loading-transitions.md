@@ -826,8 +826,8 @@ styled by `.c2-tab-spinner` in `globals.css`):
 **State model.** `DashboardScreen` computes `tabStatus` from the active read's
 in-flight flag and each tab's request key (`dashboardRequestKey` + `requiredMonths`);
 the pure, unit-tested `tabLoadStates` (`snapshot.ts`) maps keys → `fresh`/`loading`.
-It rides the `DashboardTabStatusContext` (no new props) and the tab strip renders the
-spinner on the tab itself. Loading tabs carry `aria-busy`. Below `lg` the strip row is
+It rides the `DashboardTabStatusContext` (no new props) and the rail tab renders the
+spinner on the tab itself. Loading tabs carry `aria-busy`. Below `lg` the rail is
 dropped, but the mobile view-selector menu mirrors the same states per row
 (`DashboardViewMenuItem` — the amber spinner in the row's right slot beside the active
 check, `aria-busy`), consuming the status context itself so a loading tick re-renders
@@ -1226,8 +1226,9 @@ applied after mount rather than baked into the motion tokens at module load, so
 the server-rendered inline transition durations never mismatch at hydration.
 
 **Tab-status subscriptions stay small.** `DashboardViewImpl` does not read
-`useDashboardTabStatus()` itself: the mobile view-name line (`ViewNameLine`) and
-the compact desktop view trigger (`CompactViewButton`) subscribe in their own
+`useDashboardTabStatus()` itself: the mobile view-name line (`ViewNameLine`),
+the compact desktop view trigger (`CompactViewButton`) and each rail tab
+(`DashboardTab`, memoized inside `ViewTabStrip.tsx`) subscribe in their own
 small components, so per-tab loading ticks and background preload writes never
 re-render the whole dashboard view.
 

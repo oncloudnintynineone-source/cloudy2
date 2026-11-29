@@ -76,19 +76,27 @@ them with the tabs above the grid:
 - **Pan**: wide grids pan horizontally — drag with the mouse, or use the round
   arrow buttons at the grid's edges (they appear when a grid is wider than the
   screen, e.g. a zoomed-in Month view).
-- **Add a view**: tap the **+** at the end of the tab strip, or the **Add view**
-  row at the bottom of the view list (the chevron at the right end of the strip).
+- **Add a view**: tap the **+** at the end of the view rail, or the **Add view**
+  row at the bottom of the view list (the chevron at the right end of the rail).
   Pick the view type from the
   **thumbnail grid** (each option shows a small preview of its layout), then name it.
   On a phone the tab strip is a single **four-squares view button** in the top
   row — tap it, then choose **Add view**.
+- **One row of calendar controls**: on a desktop the saved views, the period
+  label, the **‹ ›** steppers, **Today**, **New event**, **Quick links**, the
+  filter and the date picker all share the single row pinned above the grid.
+  When there are more views than fit, the view rail **slides sideways** (swipe,
+  wheel, or tab through with the keyboard) and the chevron at its end still opens
+  the full view list. On a narrower window — or when an admin has chosen the
+  compact chrome in Settings → Feature Flags — the views fold into one
+  **view button** at the left of the row that opens that same list.
 - **Manage views**: the controls sit right on the tabs. Hover a tab and it
   reveals a **drag handle** on its left and a **⋮ menu** on its right — drag to
   reorder, or open the menu for **Share**, **Edit** (name, type — the type
   chooser shows the same preview grid — and an **Edit filters…** button that
   switches to the view and opens its filter dialog) and **Delete**. On a touch
   screen the handles are always visible. The same controls appear in the
-  **view list** — the chevron at the right end of the strip, or the
+  **view list** — the chevron at the right end of the rail, or the
   four-squares button on a phone: one row per view, drag to reorder, ⋮ for the
   actions, the active row marked with an amber bar.
 - **Share a view**: choose **Share** from a tab's or a view-list row's ⋮ menu (or

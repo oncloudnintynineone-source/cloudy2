@@ -336,7 +336,49 @@ unaffected, as is Parade's centred `--fill` label.
 **Status.** Shipped **1.433** (2026-11-28): `.c2-pill-field` in `src/app/globals.css`.
 [`dashboard-views.md`](dashboard-views.md) §1.1. §1.10.1.
 
-### 1.4.8 Not re-proposed here
+### 1.4.8 A11 — the desktop chrome spent two rows on a row's worth of controls
+
+**Evidence.** Verified at 1.452: at `lg`+ the pinned box in
+`src/app/(protected)/dashboard/DashboardView.tsx` stacked **two** rows — `ViewTabStrip`
+(tabs + `+` + ⌄) above the date row (period label · Today · `‹ ›` · New event · Quick links ·
+filter · date) — while the same box below 800px had already folded **everything into one row**
+as the navigator squircle (`.c2-compact-cluster`). The wide layout was thus the only shape that
+paid a second row, and the strip had no overflow affordance of its own: `ViewTabStrip.tsx`
+scrolled with `overflowX: auto` and a hidden scrollbar but no edge cue, unlike the bottom nav and
+`SettingsTabs`, both of which ride `RailEdgeControl`.
+
+**Impact.** ~54px of calendar height given up at every desktop width — the row the compact tier
+had already proven unnecessary. On a 768px-tall laptop that is a week row of the Month grid. And
+from the fourth view on, the strip's right-hand tabs slid out of sight with nothing saying the
+strip pans.
+
+**Fix.** One row at every desktop width — rail · divider · period label · Today · `‹ ›` · New
+event · Quick links · filter · date — with the rail the row's **only flexible element** (it pans
+behind the shared `RailEdgeControl` edge fades, the ⌄ view list outside the scroller) and the
+period label truncating next, so every control to the right keeps its place and none loses its
+label. The two-row wide chrome goes; the `desktopChrome` flag (`rail` default / `compact`) chooses
+the new rail or the existing compact navigator, which stays the fallback wherever a rail has no
+room.
+
+**Effort.** M.
+
+**Respect.** The tier decision stays **width-only and measured** (the row element's own
+`offsetWidth`, never the viewport, never the month) so it cannot flip as the user pages periods,
+and swapping shapes cannot change the number — both rows fill the same container. The Back-to-Today
+pill stays anchored immediately left of the chevrons and in flow, so it can never cover them. The
+`.c2-nav-row` container query keeps its name (only its threshold moves) so the pill's 36px collapse
+still applies, and 36px remains the `lg`+ chrome control size. `useChromeHide` keeps hit-testing
+`.c2-chrome-hide-able` — the calendar pane only.
+
+**Status.** Shipped **1.453** (2026-11-30): `RAIL_MIN_ROW_PX` (840) gates the rail, measured in
+`useLayoutEffect` + the chrome `ResizeObserver`; `.c2-view-rail` / `.c2-rail-label` /
+`.c2-view-rail-list` in `src/app/globals.css`, `RailEdgeControl` edges in `ViewTabStrip.tsx`; the
+two-row wide chrome and the short-viewport trigger (`compactDesktopForHeight` +
+`src/lib/ui/dashboardChrome.ts` + its 7 tests) are deleted, not parked.
+[`dashboard-views.md`](dashboard-views.md) §1.1, [`desktop-responsive.md`](desktop-responsive.md)
+§1.4, [`feature-flags.md`](feature-flags.md). §1.10.1.
+
+### 1.4.9 Not re-proposed here
 
 Swipe-to-change-period on the non-Agenda grids (A3), drag-to-create/reschedule (A5) and delete undo
 (A6) were reviewed and are **held** — see §1.9.
@@ -1666,7 +1708,7 @@ flowchart TD
 
 | Tier                   | Items           | Why here                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1 — days, low risk** | B1, B4          | Missing-affordance and correctness fixes. Each is local, reversible, needs no schema or data change, and closes a gap the codebase already knows about (B1). A1/A2/A4, C1/C6 and D5/D6 left this tier shipped (§1.10.1), as did A7 — added and shipped at 1.403 — and A8/A9, added and shipped at 1.412. D8, added and shipped at 1.414, D9/D10, added and shipped at 1.415, and C7/D11/D12/D13, added and shipped at 1.416, never entered the tier table; nor did D14, added and shipped at 1.417, or C8, added and shipped at 1.418, nor D15–D20, added and shipped at 1.419, nor D22, added and shipped at 1.420, nor D23, added and shipped at 1.430, nor C9, added and shipped at 1.432, nor A10/B7/C10–C12/D24, added and shipped at 1.433. |
+| **1 — days, low risk** | B1, B4          | Missing-affordance and correctness fixes. Each is local, reversible, needs no schema or data change, and closes a gap the codebase already knows about (B1). A1/A2/A4, C1/C6 and D5/D6 left this tier shipped (§1.10.1), as did A7 — added and shipped at 1.403 — and A8/A9, added and shipped at 1.412. D8, added and shipped at 1.414, D9/D10, added and shipped at 1.415, and C7/D11/D12/D13, added and shipped at 1.416, never entered the tier table; nor did D14, added and shipped at 1.417, or C8, added and shipped at 1.418, nor D15–D20, added and shipped at 1.419, nor D22, added and shipped at 1.420, nor D23, added and shipped at 1.430, nor C9, added and shipped at 1.432, nor A10/B7/C10–C12/D24, added and shipped at 1.433, nor A11, added and shipped at 1.453. |
 | **2 — a sprint**       | B3, B5, D21     | Keyboard parity, the legibility floor, and the wizard draft surviving a reload. D2 shipped ahead of the tier (§1.10.1) **without** its shortcut section — fold that section in when B5 lands, per the original "B5 before D2" note. C2/C3/C4/C5 left this tier shipped (§1.10.1).                                                                                                                                                                                                                                                                                                                                    |
 | **3 — design-gated**   | E3, E6-hint     | Advisory and messaging that must be designed against the clashes engine and attendance docs rather than bolted on.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **4 — feature work**   | E1, E4, E6-sync | Each needs its own spec, schema, and subsystem doc.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -1729,6 +1771,7 @@ land here.
 | E7  | 1.441 (2026-11-28) | Fifth pass, correcting 1.440's equal-width cells: the chip run is now a plain **`<Group gap={6} wrap="wrap">`** — the app's chip-cloud idiom (the picker pool, the wizard's type step) — so each chip takes only the width its label needs (`Dep1` 73px, `Dep1 (Engineering)` 176px) and they pack several per row. `.c2-filter-chip-grid` and `ChipPopover`'s `block` mode are deleted (never left unused); everything else from 1.440 unchanged — `Parent (Department)` labels, no indent for chips, popups with All/Clear top-right, runs preserving section order. [`dashboard-views.md`](dashboard-views.md) §1.2. |
 | E7  | 1.444 (2026-11-28) | Three subtractions: the **Event-name field is a level-1 control** (below `lg` it disappears when a panel opens and the option list gets the dialog; `lg`+ keeps it above both levels), the level-1 row's **amber inset bar is gone** (the subtitle says the state; the open row keeps its brand tint, and the amber state word stays), and the footer **`Showing: …` line is removed** with `effectiveSetLine` + its 5 tests deleted, so the footer is actions only. Row state words, section counts, All/None/Clear/Reset vocabulary, storage and `FilterModalProps` unchanged. [`dashboard-views.md`](dashboard-views.md) §1.2, [`accessibility.md`](accessibility.md) §1.7/§1.9.2. |
 | E7  | 1.446 (2026-11-28) | The **Event-name filter became the last entry of level 1** — a row like any other, under a hairline, drilling into a panel that holds its field — so the rows read in the order the filters are **applied** (calendars → users → types → name). That position is the whole of how the order is said: no caption, no glyph, no copy. `level1Entries` / `textRowState` / `groupDraftState` added to the pure model (+ unit tests, 46 in the file); the level-1 aside markup and `.c2-filter-sheet__aside` are deleted. The panel's **All/Clear now reaches every section**: enablement moved off the group's state word onto what is actually ticked, which had left both buttons disabled at rest in a search group — the Users panel. Below `lg` stepping back slides the list back in and chips fade their colour instead of snapping. Row state words, All/None/Clear/Reset vocabulary, storage, share tokens and `FilterModalProps` unchanged. [`dashboard-views.md`](dashboard-views.md) §1.2, [`motion.md`](motion.md) §1.6. |
+| A11 | 1.453 (2026-11-30) | The desktop chrome is **one row at every desktop width**: the view rail joins the date controls (rail · divider · period label · Today · `‹ ›` · New event · Quick links · filter · date) and the box drops ~104 → ~50px, handing the grid back a week row. The rail is the row's only flexible element — `flex: 1 100 auto` with a 168px floor, panning behind the shared `RailEdgeControl` fades (the bottom-nav / Settings-tabs idiom) with the ⌄ view list outside the scroller — and the period label truncates next (`lineClamp={1}`, 128px floor — the widest `November 2026`), so nothing to the right moves and no control loses its label. Behind the live **`desktopChrome`** flag (`rail` default / `compact` = the existing navigator squircle), which is also the fallback wherever a rail has no room: below 800px always, otherwise whenever the row's own measured `offsetWidth` is under `RAIL_MIN_ROW_PX` (840) — measured, so the user-collapsible sidebar counts and swapping shapes cannot change the number. The two-row wide chrome and the short-viewport trigger (`compactDesktopForHeight` / `src/lib/ui/dashboardChrome.ts` + 7 tests) are deleted, not parked; the Today-pill container query moves 720 → 940px of row. [`dashboard-views.md`](dashboard-views.md) §1.1, [`desktop-responsive.md`](desktop-responsive.md) §1.4, [`feature-flags.md`](feature-flags.md). |
 
 ## 1.11 Implementation guardrails
 

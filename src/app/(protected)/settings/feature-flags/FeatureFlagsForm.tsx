@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Group, Paper, SegmentedControl, Stack, Text } from "@mantine/core";
+import { Button, Box, Group, Paper, SegmentedControl, Stack, Text } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 
@@ -10,6 +10,7 @@ import { updateFeatureFlags, type SettingsActionResult } from "@/lib/settings/ac
 import {
   FEATURE_FLAGS,
   validateFeatureFlags,
+  type DesktopChrome,
   type FeatureFlagKey,
 } from "@/lib/settings/featureFlags";
 import {
@@ -41,11 +42,53 @@ function MotionPreview({ value }: { value: MotionProfile }) {
   );
 }
 
+/** A wireframe of the desktop chrome row each option picks: the rail variant
+ *  shows the saved views beside the date controls, the compact variant folds
+ *  them into a navigator slab. Deliberately abstract (blocks, not labels) — it
+ *  shows the *shape*, which is what the setting changes. `aria-hidden`: the
+ *  preview is illustrative, not interactive. */
+function DesktopChromePreview({ value }: { value: DesktopChrome }) {
+  const rail = value === "rail";
+  return (
+    <Box className="c2-chrome-preview" key={value} aria-hidden mt={6}>
+      {rail ? (
+        <>
+          <span className="c2-chrome-preview-tab" data-active="true" />
+          <span className="c2-chrome-preview-tab" />
+          <span className="c2-chrome-preview-tab" />
+          <span className="c2-chrome-preview-add" />
+          <span className="c2-chrome-preview-divider" />
+          <span className="c2-chrome-preview-label" />
+          <span className="c2-chrome-preview-circle" />
+          <span className="c2-chrome-preview-circle" />
+          <span className="c2-chrome-preview-action" />
+          <span className="c2-chrome-preview-action" />
+        </>
+      ) : (
+        <>
+          <span className="c2-chrome-preview-slab">
+            <span className="c2-chrome-preview-tab" data-active="true" />
+            <span className="c2-chrome-preview-divider" />
+            <span className="c2-chrome-preview-label" />
+            <span className="c2-chrome-preview-circle" />
+            <span className="c2-chrome-preview-circle" />
+          </span>
+          <span className="c2-chrome-preview-action" data-solid="brand" />
+          <span className="c2-chrome-preview-action" data-solid="accent" />
+        </>
+      )}
+    </Box>
+  );
+}
+
 /** Feature-specific live preview; null for flags without one. The page/control
  *  rendering stays generic — a future flag adds its preview renderer here. */
 function previewFor(key: FeatureFlagKey, value: string) {
   if (key === "motionProfile") {
     return <MotionPreview value={value as MotionProfile} />;
+  }
+  if (key === "desktopChrome") {
+    return <DesktopChromePreview value={value as DesktopChrome} />;
   }
   return null;
 }
