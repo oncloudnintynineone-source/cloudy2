@@ -3683,6 +3683,35 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   `Record<string, string>` on the strength of a comment, which is now a runtime check behind a
   string-valued `opaqueString` rule; and the HTTP suite had no teardown, so a mid-suite failure
   left `API Group <run>` rows on the shared dev preview indefinitely.
+- 1.448 **`pnpm demo:seed` — a fake-data generator that speaks only `/api/v1`**: a realistic dataset
+  (departments → users → event types → KAH groups → events) built for testing by **creating, through
+  the same surface the tests use**, never the database. `scripts/demo-data/plan.ts` is a pure, seeded,
+  I/O-free builder — same seed, same plan — and it **validates its own output against the app's rules**
+  (`validatePlan`: type↔datetime-option, flags↔`allowedLocations`, half-day AM/PM ordering, the weekly
+  rule that a series must start on one of its own days, every participant resolvable) so a generator
+  bug is a stack trace at once rather than a 422 nine hundred writes into a forty-minute run. Two of
+  those rules were only findable in source: `validateRecurrence` refuses a weekly repeat whose start
+  weekday is not selected, and `resolveTargets` does **not** copy the organizer's own department unless
+  they are among the tagged people — so every event tags its organizer. `api.ts` is the transport
+  (retry with backoff on 429/5xx, sessions per organizer) and carries **no delete method at all**, by
+  design: the run is create-only, the surface has no delete-user capability, and the tool that writes
+  the dataset must not be the one that could undo it. `seed.ts` stages the work — preflight (gate
+  probe, versions, existing counts) → reference data, idempotent by identity → **twelve canary events,
+  one per flavour, each read back from `GET /events` and checked** → then a stop, a table, and the
+  bulk pass only on `--yes`. Events are created **as the fake users** (staff login), because the
+  organizer is always the acting session user and there is no "on behalf of". Every id lands in
+  `.scratch/demo-data/manifest.json` as it arrives — the inventory of the run and what `--resume`
+  skips. `tests/api/helpers.ts` gains `loginStaff(phone, keyword)`, additive. **The run also proved
+  a platform fact worth knowing**: the reference reads ride `cachedConfig` — 60 s, **per serverless
+  instance**, and an invalidation clears only the instance that served the write — so a read issued
+  straight after a create legitimately answers with the pre-create list. The seeder waits the window
+  out (`retryUntil`) instead of re-issuing the create, which for a department would have meant a
+  second real Google calendar. A second platform fact came out of the bulk pass: Google writes on the
+  preview **403 intermittently under concurrency** — ~1 write in 6 at two streams — and the surface
+  folds that into a `422 VALIDATION "Google Calendar access denied"`, indistinguishable to a caller
+  from a refusal of the body. The transport now backs off on those two Google sentences specifically
+  (never on a real validation failure), which turns every one of them into a retry; the refusals the
+  summary prints are the current run's, not the manifest's history. No schema change.
 
 ## 1.4 Open items & next steps
 

@@ -1,22 +1,24 @@
 ---
-name: test-api
-description: Drives this app over HTTP through /api/v1, the UI/API parity surface. Use when testing a user or admin capability end to end, signing in as staff/admin/break-glass, calling the API from curl or PowerShell, running pnpm test:api, writing a test under tests/api, or adding or changing an endpoint under src/app/api/v1.
+name: cloudy2-api
+description: Drives this app over HTTP through /api/v1, the UI/API parity surface. Use when testing a user or admin capability end to end, signing in as staff/admin/break-glass, calling the API from curl or PowerShell, running pnpm test:api, writing a test under tests/api, adding or changing an endpoint under src/app/api/v1, or when the base URL, admin credentials, or staff login keyword are unknown.
 ---
 
-# 1. Test API — `/api/v1`
+# 1. Cloudy2 API — `/api/v1`
 
 ## Table of contents
 
 - [1.1 When to reach for this surface](#11-when-to-reach-for-this-surface)
 - [1.2 What this skill deliberately does not carry](#12-what-this-skill-deliberately-does-not-carry)
 - [2. Before the first call](#2-before-the-first-call)
-- [3. Signing in](#3-signing-in)
-- [4. Reading a response](#4-reading-a-response)
-- [5. Running the HTTP suite](#5-running-the-http-suite)
-- [6. Writing a new HTTP test](#6-writing-a-new-http-test)
-- [7. Adding or changing an endpoint](#7-adding-or-changing-an-endpoint)
-- [8. Known gaps — do not "fix" these](#8-known-gaps--do-not-fix-these)
-- [9. Where the truth lives](#9-where-the-truth-lives)
+- [3. Getting credentials and picking a target](#3-getting-credentials-and-picking-a-target)
+- [4. Signing in](#4-signing-in)
+- [5. Reading a response](#5-reading-a-response)
+- [6. Running the HTTP suite](#6-running-the-http-suite)
+- [7. Writing a new HTTP test](#7-writing-a-new-http-test)
+  - [Driving at scale](#driving-at-scale)
+- [8. Adding or changing an endpoint](#8-adding-or-changing-an-endpoint)
+- [9. Known gaps — do not "fix" these](#9-known-gaps--do-not-fix-these)
+- [10. Where the truth lives](#10-where-the-truth-lives)
 
 ## 1.1 When to reach for this surface
 
@@ -43,7 +45,7 @@ Design, rationale and the full contract: `docs/api-parity.md`.
 
 **No endpoint table.** `src/lib/api/capabilities.ts` already is one, and it is checked
 against the filesystem on every `pnpm test`; a second copy here would be a second thing
-to keep true, which is exactly the drift the surface exists to prevent. §9 says where to
+to keep true, which is exactly the drift the surface exists to prevent. §10 says where to
 read the real one.
 
 ## 2. Before the first call
@@ -52,33 +54,78 @@ read the real one.
   it every `/api/v1/**` route answers **404** — the same answer production gives,
   deliberately indistinguishable from a path that never existed. A 404 on a route you
   are sure is registered means the gate, not the route.
+- **Prove the gate, don't assume it.** One unauthenticated
+  `GET /api/v1/event-type-groups` answers **401 when the gate is on** (you are simply
+  not signed in) and **404 when it is off**. On a deployed preview that is the only way
+  to confirm a deploy-time `ENABLE_TEST_API=1` actually landed, rather than that you set
+  it in the right place and redeployed.
 - **Production cannot be switched on.** The gate is that variable **and** the absence
   of `K_SERVICE`, which Cloud Run sets. Never `NODE_ENV`: Vercel builds the dev preview
   as a *production* build, so `NODE_ENV` is `"production"` there too.
-- **Serve it.** `pnpm dev`.
+- **Serve it.** `pnpm dev`, unless you are pointed at a deployed preview.
 - **There are no API tokens.** A caller signs in through NextAuth exactly as a browser
   does and sends the session cookie. The API has no privilege path the UI lacks.
 
-## 3. Signing in
+## 3. Getting credentials and picking a target
+
+When the shell is empty, the answer is not "guess", and it is not "skip". Work down
+three tiers and stop at the first one that covers what you need.
+
+| What you need | Where it actually lives | Do this |
+| --- | --- | --- |
+| `API_BASE_URL`, `API_ADMIN_PHONE`, `API_ADMIN_PIN`, `API_ROOT_SECRET` | Already in the shell | **Use it** — then say out loud which target you are about to hit. |
+| `ADMIN_PIN`, `ADMIN_INITIAL_PASSWORD` | `.env.local`. These are what `API_ADMIN_PIN` and `API_ROOT_SECRET` must **equal**. | **Ask permission before reading them**, naming the variables. Never echo the values. |
+| The admin's **phone**, the **staff keyword**, any non-localhost target | **No env file holds them.** A roster row, the `settings` row, and a decision that belongs to the user. | **Ask.** |
+
+Four rules govern the asking:
+
+- **Ask once, in one batched question.** A drip of one-question-per-turn over six turns
+  is worse for the user than one question with four blanks.
+- **Never ask the user to paste a secret into the chat.** If a file holds it, ask to
+  read the file instead. Same posture as `src/lib/auth.ts:172-173`, which records the
+  derived phone and never the raw input, because the raw input could be a secret.
+- **Confirm the target before the first write.** `API_BASE_URL` defaults to
+  `http://localhost:3000`, so it is never literally missing — but *which* app you are
+  about to write to is a decision with consequences. The Vercel preview shares the dev
+  Neon database and the dev Google account: writes there are visible to everyone, each
+  department provisions a real Google calendar, and most of it cannot be undone (§9).
+- **A skip is not a pass.** See §6.
+
+The trap worth naming: the shell vars and the env vars are **different names for the
+same two secrets**. `API_ADMIN_PIN` is `ADMIN_PIN`; `API_ROOT_SECRET` is
+`ADMIN_INITIAL_PASSWORD`. Nothing in the repo says so, and the mismatch reads like two
+unrelated credential systems.
+
+## 4. Signing in
 
 NextAuth v4 credentials, three steps, nothing to mint:
 
 1. `GET /api/auth/csrf` → `csrfToken` + the csrf cookie.
 2. `POST /api/auth/callback/credentials` (form-encoded, `redirect: manual`) with
-   `csrfToken`, `callbackUrl`, `mode`, `phone`, `secret` → `next-auth.session-token`.
+   `csrfToken`, `callbackUrl`, `json: "true"`, `mode`, and whichever fields that `mode`
+   reads → `next-auth.session-token`.
 3. Send that cookie on every `/api/v1` call.
 
-`mode` is `staff` or `admin`. Staff sends `secret` as `[phone][keyword]`; admin sends
-the shared PIN with a `phone`, or a **blank** `phone` with the break-glass root secret,
-which needs no roster row and so survives a wiped database. Dev credentials are in
-`.env.local`.
+`mode` picks which fields `authorize` reads, and the two shapes are **not**
+interchangeable (`src/lib/auth.ts:36-39` declares all four):
+
+| `mode` | Fields | Meaning |
+| --- | --- | --- |
+| `staff` | **`input`** = `[phone][keyword]` | A roster user, `role='user'` only. Parsed by `parseUserLogin`. |
+| `admin` | **`phone`** + **`secret`** | A named admin: their phone and the shared PIN. |
+| `admin` | blank **`phone`** + **`secret`** | Break-glass root. No roster row, so it survives a wiped database. |
+
+Staff sends **`input`**, not `secret`. Send `secret` with no `input` and `authorize`
+logs `unknown_input` (`src/lib/auth.ts:52-55`) and answers 401 — which reads exactly
+like a wrong keyword and will send you checking the keyword. Dev credentials are in
+`.env.local`, per §3.
 
 Every **write** also needs `x-cloudy2-api: 1`. A missing header earns **401, not 403** —
 the caller has not yet proven who it is.
 
 Full copy-paste recipes: `docs/api-parity.md` §6.2 (curl) and §6.3 (PowerShell).
 
-## 4. Reading a response
+## 5. Reading a response
 
 Every response is JSON — including the 404 for a path that does not exist — and every
 one is `no-store`.
@@ -97,25 +144,42 @@ omitted, not `null`, when no single input is to blame.
 | `UNAUTHORIZED` | 401 | No session, or no CSRF header on a write |
 | `FORBIDDEN` | 403 | Signed in without the role the capability asks for |
 | `NOT_FOUND` | 404 | Not a capability, or the action could not find the row |
-| `METHOD_NOT_ALLOWED` | 405 | Real path, wrong verb — `Allow` names the one to use |
+| `METHOD_NOT_ALLOWED` | 405 | Real path, wrong verb — but read the note below before asserting `Allow` |
 | `CONFLICT` | 409 | The write collides with existing state |
-| `DEPENDENCY` | 502 | Google, or another dependency, refused |
+| `DEPENDENCY` | 502 | Google or SMTP refused, **on the paths that name it** |
 | `VALIDATION` | 422 | A well-formed request the app itself refused |
 | `INTERNAL` | 500 | A bug |
 
-Two of those decide what an assertion should say, and getting them backwards writes a
-test that proves nothing:
+Two rows need a sentence, and one of them hides a trap. Getting these wrong writes a
+test that proves nothing, or a client that retries the unretryable:
 
 - **400 `MALFORMED`** means the *boundary* refused the request. No action ran and
   **nothing was audited**. A test asserting 400 is testing its own request, not the app.
 - **422 `VALIDATION`** means the action ran and refused, for the reason the form would
   give. A test asserting 422 is testing the product.
+- **A Google failure on an event write is a 422, not a 502.** `DEPENDENCY` is only
+  emitted where an action names it explicitly — the roster/calendar actions in
+  `src/lib/roster/actions.ts` and the event-type migration
+  (`src/lib/api/handlers/eventTypes.ts:249`). The event write path catches Google and
+  returns a result with **no code** (`src/lib/events/actions.ts:485-486`), which falls
+  back to `VALIDATION`. So a dead service account arrives as
+  `422 VALIDATION "Google Calendar access denied — check the service account
+  credentials"`, indistinguishable by status from "your body is wrong". A caller that
+  wants to retry the dependency must match Google's sentences specifically — and only
+  those, never a real validation failure.
+
+**The 405 is not always the app's 405.** The envelope and the `Allow` header come from
+`run()` (`src/lib/api/run.ts:79-88`, `:202`), which is reached only when the route file
+**exports the verb you sent**. Send a verb no route file exports and Next answers first:
+`405`, empty body, **no `Allow` header** — verified with
+`curl -i -X PATCH /api/v1/event-types`. So: assert the status, not the header, unless
+you have read the route file and know it exports the verb you are refusing.
 
 Guards a capability can declare: `session`, `admin`, `kah` (KAH members and admins, the
 `/kah-status` rule). The four refusals raised before any action are `missing-header` 401,
 `no-session` 401, `not-admin` 403, `not-kah` 403.
 
-## 5. Running the HTTP suite
+## 6. Running the HTTP suite
 
 ```bash
 pnpm test:api
@@ -127,7 +191,8 @@ dev preview and their writes are not independent), 30 s test and hook timeouts. 
 a seeded database is a tool, not a gate, and making it a gate teaches the team to ignore
 a red build.
 
-Credentials come from the **shell**, never from `.env.local`:
+Credentials come from the **shell**, never from `.env.local` — see §3 for what to do
+when the shell is empty.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -147,14 +212,26 @@ distinct sentence for "no app", "surface gated off" and "no credentials" — a s
 test that explains nothing is how a suite stops being trusted. If you extend the skip
 logic, keep that property.
 
+**A skip is not a pass.** Twenty-two tests reporting as skipped is not a green run, and
+the summary line looks close enough to one to be waved through. If you are the one
+driving, resolve it or ask for what is missing (§3) — never report it as a result.
+
 - `contract.test.ts` — the behaviours every endpoint shares: gate, guard, CSRF header,
   verb, boundary, envelope, `no-store`.
 - `eventTypes.test.ts` — a full round-trip on the one resource that is pure Postgres.
 
-## 6. Writing a new HTTP test
+## 7. Writing a new HTTP test
 
 Use `tests/api/helpers.ts`. Never hand-roll `fetch` or the login dance — a test that
 mints its own JWT is testing its own secret instead of the app's guard.
+
+| Helper | For |
+| --- | --- |
+| `login()` | A named admin session. |
+| `loginStaff(phone, keyword)` | A roster user's own session, cached per phone. |
+| `call(method, path, opts)` / `expectOk(...)` | One request; the second asserts `ok`. |
+| `appIsUp()` / `explainSkip(reason)` | The three-way skip decision in §6. |
+| `RUN` / `uniquePhone()` | Names and phones that cannot collide on a rerun. |
 
 ```ts
 import { afterAll, describe, expect, it } from "vitest";
@@ -224,10 +301,35 @@ describe("event-type groups", () => {
   type is pure Postgres, so a failed run orphans nothing in Google.
 - **Webhooks fire on every successful write and cannot be suppressed.** A test that
   silences them is testing a system the UI does not have.
-- **`cachedConfig` has a 60-second TTL** for users, departments and event types, so
-  read-after-write is not immediate.
+- **`cachedConfig` is cached per serverless instance, not globally.** Users, calendars,
+  event types and groups ride a 60-second TTL, and invalidating it clears **only the
+  instance that served the write** (`src/lib/configCache.ts:56-65`); other instances
+  converge when their TTL expires. On a deployed preview that makes read-after-write
+  staleness *nondeterministic per request*, and the events cache behaves the same way.
+  So **wait the window out — never re-issue the create.** A department create that
+  appears to have failed has already provisioned a real Google calendar, and re-issuing
+  mints a second one.
+- **`GET /api/v1/events` reads a window of 1 to 31 days**
+  (`src/lib/api/eventTarget.ts:34,104`); wider is a 422, which is very easy to misread as
+  "that calendar is empty". The limit itself lives in the registry's `note` column for
+  `events.list` — read it there rather than trusting this line in a year.
 
-## 7. Adding or changing an endpoint
+### Driving at scale
+
+For anything larger than a round-trip — a dataset, a soak, a migration rehearsal — the
+worked example is `scripts/demo-data/` (`pnpm demo:seed`), which encodes the three
+things that only show up past the first hundred writes:
+
+- **The organizer of an event is always the acting session user.** There is no
+  on-behalf, so creating events *as* other users means signing in as them —
+  `loginStaff(phone, keyword)`, one session per person, reused.
+- **Keep an inventory as you go.** Most of this surface cannot be undone (§9), so the
+  record of what you wrote is also the only thing that lets a rerun skip it.
+- **Retry Google's sentences, nothing else.** Roughly one Google write in six 403s at
+  two concurrent streams and clears on a single retry; a real validation failure must
+  still fail on the first attempt, loudly, or the run quietly writes garbage.
+
+## 8. Adding or changing an endpoint
 
 The six steps are `docs/api-parity.md` §9. The invariants that actually bite:
 
@@ -251,7 +353,7 @@ orphaned; a `uiRoute` names no real `page.tsx`; or a `"use server"` export — i
 one that is **wrapped or aliased** rather than declared — carries no recorded decision.
 Adding an action without deciding its HTTP status is not something you can forget.
 
-## 8. Known gaps — do not "fix" these
+## 9. Known gaps — do not "fix" these
 
 Each is a place where the API is **not wider** than the UI, which is the direction that
 matters. They are recorded so nobody invents an endpoint for one.
@@ -263,6 +365,7 @@ matters. They are recorded so nobody invents an endpoint for one.
 | No admin-secret endpoints | `ADMIN_PIN` / `ADMIN_INITIAL_PASSWORD` are env-managed and reconciled from env on every login. |
 | Webhooks cannot be suppressed | Every successful write dispatches, from the action. |
 | No `GET /departments/{id}/access` | The only read of access writes Google ACL reconciliation. Use `POST …/access/sync`. |
+| `Allow` is not always sent on a 405 | The app's envelope only fires for a verb its route file exports; anything else is Next's bare 405. Fix the assertion, not the client expectation. |
 
 Two facts a test author meets:
 
@@ -274,12 +377,14 @@ Two facts a test author meets:
   so a failed create can orphan a real calendar. Pre-existing UI behaviour, reported and
   deliberately not fixed; recorded as a `note` on `departments.create` in the registry.
 
-## 9. Where the truth lives
+## 10. Where the truth lives
 
 - `src/lib/api/capabilities.ts` — the whole surface as data. Read it directly for the
   authoritative list of 44 capabilities; it is data-only precisely so you can.
 - `docs/api-parity.md` §5 — the same list as tables, per resource.
 - `src/lib/api/action-decisions.ts` — what is deliberately *not* exposed, and why.
 - `tests/api/` — worked examples of everything above.
+- `scripts/demo-data/` — the surface driven at scale, with the manifest that makes it
+  resumable.
 
 When these disagree, the registry wins and the prose is the bug — fix the prose.

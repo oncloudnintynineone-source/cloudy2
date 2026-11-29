@@ -174,6 +174,58 @@ export async function login(kind: "admin" = "admin"): Promise<string> {
   return session;
 }
 
+/**
+ * Sign in as a roster user through the staff flow: the raw `[phone][keyword]`
+ * input, exactly as the login form submits it.
+ *
+ * The event surface fixes the organizer to the **acting session user**, so data
+ * that should read as many people's work has to be created *as* those people —
+ * one admin writing everything would leave every row owned by one id and every
+ * "mine" highlight pointing at the wrong person. Cached per phone: a seeding run
+ * signs each user in once and reuses the JWT.
+ */
+export async function loginStaff(phone: string, keyword: string): Promise<string> {
+  const key = `staff:${phone}`;
+  const cached = sessionCache.get(key);
+  if (cached) {
+    return cached;
+  }
+
+  const csrf = await send(`${BASE_URL}/api/auth/csrf`, { method: "GET", redirect: "manual" });
+  const token = (JSON.parse(csrf.text) as { csrfToken: string }).csrfToken;
+
+  const form = new URLSearchParams({
+    csrfToken: token,
+    callbackUrl: `${BASE_URL}/dashboard`,
+    json: "true",
+    mode: "staff",
+    input: `${phone}${keyword}`,
+  });
+
+  const callback = await send(`${BASE_URL}/api/auth/callback/credentials`, {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Cookie: collect(csrf.headers),
+    },
+    body: form.toString(),
+  });
+
+  const session = collect(callback.headers)
+    .split("; ")
+    .filter((pair) => /session-token/.test(pair))
+    .join("; ");
+  if (!session) {
+    throw new Error(
+      `Staff login failed for ${phone} (HTTP ${callback.status}). ` +
+        `Check the user is active and the keyword is correct.`,
+    );
+  }
+  sessionCache.set(key, session);
+  return session;
+}
+
 function collect(headers: Headers): string {
   const raw =
     typeof headers.getSetCookie === "function"
