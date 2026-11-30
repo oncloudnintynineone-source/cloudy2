@@ -6,10 +6,7 @@ import {
   Box,
   Button,
   Group,
-  NavLink,
-  Stack,
   Text,
-  Tooltip,
   UnstyledButton,
 } from "@mantine/core";
 import { useHotkeys, useMediaQuery } from "@mantine/hooks";
@@ -19,8 +16,6 @@ import {
   IconCalendarMonth,
   IconClipboardList,
   IconHistory,
-  IconLayoutSidebarLeftCollapse,
-  IconLayoutSidebarLeftExpand,
   IconRefresh,
   IconSearch,
   IconSettings,
@@ -59,6 +54,7 @@ import {
 } from "@/components/navChrome";
 
 import { RailEdgeControl } from "@/components/RailEdgeControl";
+import { SidebarNav } from "@/components/ShellSidebar/SidebarNav";
 import { UserMenu } from "@/components/UserMenu";
 import { BANNER_HEIGHT_PX, type BannerConfig } from "@/lib/banner/banner";
 import { BOTTOM_NAV_HEIGHT, RAIL_ORDER, RAIL_TILE_WIDTHS } from "@/lib/bottomNav";
@@ -86,6 +82,7 @@ import {
   type PinnedPanelValue,
 } from "@/lib/ui/pinnedPanel";
 import { SearchPanelContext, type SearchPanelValue } from "@/lib/ui/searchPanel";
+import { buildSidebarSections } from "@/lib/ui/sidebarNav";
 import { useRememberedPage, writeUiState } from "@/lib/ui/uiStateClient";
 import { EVENTS_CHANGED_EVENT } from "@/lib/ui/eventChanges";
 import { getJson } from "@/lib/api/client";
@@ -161,12 +158,6 @@ const SIDEBAR_RAIL_WIDTH = 64;
 // Static style objects hoisted out of the render body: this shell re-renders on
 // every pathname / pinned-events / badge / banner change, so these are shared
 // rather than re-allocated each pass.
-const RAIL_BUTTON_STYLE: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 4,
-};
 const NAVBAR_STYLE: React.CSSProperties = {
   viewTransitionName: "c2-shell-navbar",
   background: "var(--mantine-color-body)",
@@ -278,34 +269,8 @@ function InactivityActivityReporter({ pending }: { pending: boolean }) {
   return null;
 }
 
-/** Icon-only nav entry for the minimized sidebar rail; the label rides a tooltip. */
-function RailNavButton({
-  item,
-  active,
-  onTap,
-}: {
-  item: NavItem;
-  active: boolean;
-  onTap: () => void;
-}) {
-  return (
-    <Tooltip label={item.label} position="right">
-      <UnstyledButton
-        component={Link}
-        href={item.href}
-        onClick={onTap}
-        style={{ ...RAIL_BUTTON_STYLE, color: active ? NAV_ACTIVE_COLOR : NAV_IDLE_COLOR }}
-        aria-label={navAriaLabel(item)}
-        aria-current={active ? "page" : undefined}
-      >
-        <PendingDim busyKey={`rail:${item.href}`}>
-          <NavIcon item={item} />
-        </PendingDim>
-      </UnstyledButton>
-    </Tooltip>
-  );
-}
-
+/** One tile of the mobile bottom nav (`AppShell.Footer`) — the sidebar's own
+ *  rows live in `src/components/ShellSidebar/`. */
 function NavButton({
   item,
   active,
@@ -757,6 +722,12 @@ export function AppShellShell({
     wasInRailBandRef.current = inRailBand;
   }, [inRailBand]);
 
+  // ⌘/Ctrl+B toggles the sidebar — the convention every desktop app with a
+  // collapsible nav wears, and the shortcut the sidebar's own toggle prints.
+  // Like ⌘K it is bound shell-wide; below `lg` the navbar is off-screen, so the
+  // key only ever moves state the desktop tier reads back.
+  useHotkeys([["mod+B", () => setCollapsed((value) => !value), { preventDefault: true }]]);
+
   // Optimistic nav highlight: `pathname` only moves when a navigation
   // commits, so on a slow connection taps used to read as dead. Track the
   // tapped href and light it immediately; two revert paths keep it honest —
@@ -995,6 +966,11 @@ export function AppShellShell({
     const count = badgeByHref[item.href];
     return count && count > 0 ? { ...item, badge: count } : item;
   });
+
+  // The sidebar's zones (two labelled groups + the quiet utility row) come from
+  // the same flat list, so a destination can never exist in one surface and not
+  // the other. Pure + unit-tested in `src/lib/ui/sidebarNav.ts`.
+  const { groups: sidebarGroups, utility: sidebarUtility } = buildSidebarSections(navItems);
 
   // The mobile footer is always the scrolling rail: every destination is a
   // fixed-size tile in the bar itself (one tap to reach any page), in the
@@ -1278,7 +1254,11 @@ export function AppShellShell({
                     onRefresh={handleForceRefresh}
                     disabled={isDashboard && !googleConfigured}
                   />
-                  <UserMenu name={name} role={role} phone={phone} />
+                  {/* The profile menu has exactly one instance per breakpoint:
+                      the header icon below `lg`, the sidebar's account row at
+                      `lg`+ (see the navbar below). Swapping rather than
+                      duplicating keeps its four modals mounted once. */}
+                  {!isDesktop && <UserMenu name={name} role={role} phone={phone} />}
                 </Group>
               </Group>
               {/* Global activity bar: indeterminate amber strip pinned to the
@@ -1293,52 +1273,32 @@ export function AppShellShell({
             </ShellChromeContext.Provider>
           </AppShell.Header>
 
-          <AppShell.Navbar p="md" className="c2-glass-surface" style={NAVBAR_STYLE}>
-            <Stack gap="xs">
-              {navItems.map((item) =>
-                collapsed ? (
-                  <RailNavButton
-                    key={item.href}
-                    item={item}
-                    active={isActive(item)}
-                    onTap={() => handleTap(item.href)}
+          <AppShell.Navbar
+            p={0}
+            className="c2-glass-surface"
+            style={NAVBAR_STYLE}
+            aria-label="Main navigation"
+          >
+            <SidebarNav
+              groups={sidebarGroups}
+              utility={sidebarUtility}
+              collapsed={collapsed}
+              isActive={isActive}
+              onTap={handleTap}
+              onToggleCollapsed={() => setCollapsed((value) => !value)}
+              onOpenSearch={openSearch}
+              account={
+                isDesktop ? (
+                  <UserMenu
+                    variant="sidebar"
+                    collapsed={collapsed}
+                    name={name}
+                    role={role}
+                    phone={phone}
                   />
-                ) : (
-                  <NavLink
-                    key={item.href}
-                    component={Link}
-                    href={item.href}
-                    label={item.label}
-                    leftSection={
-                      <PendingDim busyKey={`side:${item.href}`}>
-                        <NavIcon item={item} />
-                      </PendingDim>
-                    }
-                    aria-label={item.badge ? navAriaLabel(item) : undefined}
-                    active={isActive(item)}
-                    onClick={() => handleTap(item.href)}
-                  />
-                ),
-              )}
-            </Stack>
-            <UnstyledButton
-              mt="auto"
-              onClick={() => setCollapsed((value) => !value)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: 4,
-                color: NAV_IDLE_COLOR,
-              }}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {collapsed ? (
-                <IconLayoutSidebarLeftExpand size={22} />
-              ) : (
-                <IconLayoutSidebarLeftCollapse size={22} />
-              )}
-            </UnstyledButton>
+                ) : null
+              }
+            />
           </AppShell.Navbar>
 
           <AppShell.Main id="main-content" tabIndex={-1}>

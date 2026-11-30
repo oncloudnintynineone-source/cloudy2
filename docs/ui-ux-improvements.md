@@ -867,6 +867,41 @@ deleted), `src/lib/events/search.ts`, `src/components/EventSearchRangeFields.tsx
 `EventSearchBody.tsx`, `.c2-range-dirty-dot`, 23 unit tests.
 [`event-search.md`](event-search.md) §1.2/§1.5/§1.7/§1.9/§1.11. §1.10.1.
 
+### 1.6.13 C13 — the desktop sidebar was a flat column with no identity, grouping or shortcut
+
+**Evidence.** Verified at 1.453, before this pass: `AppShellShell.tsx` rendered the navbar as a
+bare Mantine `Stack` of four default `NavLink`s (Calendar, Parade State, Contacts, Settings) with
+`RailNavButton` as its collapsed twin. There was no brand anywhere in the shell (the header's logo
+made way for the pinned-events ticker), no search entry, no `<nav>`-level label or list
+semantics, no scroller (a short window simply overflowed), and the active row was a tint with no
+second signal. The 64px rail had no shortcut and its toggle was an unlabelled icon.
+
+**Impact.** The column was the widest, most permanent surface in the product and carried the
+least information: eight destinations in one undifferentiated run, with no clue that KAH Status
+and Settings belong to different jobs. Colour-only state disappears in greyscale and for
+colour-blind readers (WCAG 1.4.1). The collapse toggle had no accessible name and no keyboard
+path, so the rail was mouse-only.
+
+**Fix.** Six zones owned by `src/components/ShellSidebar/` — brand, search trigger, grouped primary
+nav, a hairline-split utility cluster, and one account row carrying the toggle — with the
+information architecture as a pure unit-tested module (`src/lib/ui/sidebarNav.ts`). Group labels
+are uppercase micro-labels (`aria-hidden`; each group is a real `ul[aria-label]`), the active row
+is tint + semibold + a 3px accent bar, focus is a ring outside the fill, the toggle is labelled
+with `aria-expanded` and gets `mod+B`, and the rail prints the same tree so focus order and names
+survive the resize.
+
+**Respect.** `AppShell navbar.width` stays state-driven (64/240 with the `cloudy2.ui` cookie and
+the 640–799px auto-collapse untouched); `.app-shell-immersive > nav { display: none }` still
+works because the inner column is `position: absolute; inset: 0`; the mobile footer rail
+(`RAIL_ORDER`, 72px tiles) is untouched; no new feature flag.
+
+**Status.** Shipped **1.454** (2026-11-30): `src/components/ShellSidebar/*` (new),
+`src/lib/ui/sidebarNav.ts` + 6 tests, `UserMenu variant="sidebar"`, the `.c2-side*` block in
+`globals.css`, `RailNavButton` deleted. Measured: active label 9.71:1 light / 8.03:1 dark,
+group labels and the account role off `dimmed` (3.32:1) to `gray-7`/`dark-1`
+(8.18:1 / 8.06:1). [`desktop-responsive.md`](desktop-responsive.md) §1.2,
+[`accessibility.md`](accessibility.md) §1.7. §1.10.1.
+
 ## 1.7 Feedback, guidance and trust
 
 ### 1.7.1 D2 — there is no in-app help anywhere
@@ -1762,6 +1797,7 @@ land here.
 | C10 | 1.433 (2026-11-28) | Double Booking's scan target is one `PickerFieldTrigger` at every width (value-is-the-state + ✕ sibling), replacing the labelled stack / compact chip band switch; both head controls now render the extracted `.c2-field-trigger` base, so the row is one control pattern. [`user-clashes.md`](user-clashes.md) §1.8, [`user-picker.md`](user-picker.md) §1.6, [`desktop-responsive.md`](desktop-responsive.md) §1.11. |
 | C11 | 1.433 (2026-11-28) | My Events' sticky control bar is one `nowrap` row on phones — search field `flex: 1 1 0` / `min-width: 0`, range menu in `.c2-report-range` — instead of two pinned rows above the list. [`event-history.md`](event-history.md) §1.4. |
 | C12 | 1.433 (2026-11-28) | Event search's window is **whole months** end to end: From/To `MonthPickerInput`s bounded by each other + `SEARCH_MAX_RANGE_MONTHS`, `defaultSearchMonths` (last month → +3), `coerceSearchMonths`, `monthStart`/`monthEnd` at the cache edge, `monthRangeLabel` caption, dirty dot on the trigger; the day-level `coerceSearchRange` / `SEARCH_MAX_RANGE_DAYS` clamp is gone. [`event-search.md`](event-search.md) §1.7/§1.9. |
+| C13 | 1.454 (2026-11-30) | The desktop sidebar is a **six-zone column** (`src/components/ShellSidebar/`): brand, search trigger (`⌘K`/`Ctrl K`), grouped nav (`Workspace` · `My work`, IA in the pure unit-tested `src/lib/ui/sidebarNav.ts`), hairline-split utility cluster (Guide + Settings), and one account row carrying the labelled collapse toggle (`mod+B` also bound). Only the groups scroll. Active row = tint + semibold + 3px accent bar (not colour-only), focus = ring outside the fill, group labels `aria-hidden` with each group a real `ul[aria-label]`, rail prints the same tree with right-side tooltips. `RailNavButton` deleted. [`desktop-responsive.md`](desktop-responsive.md) §1.2, [`accessibility.md`](accessibility.md) §1.7. |
 | D24 | 1.433 (2026-11-28) | KAH Status says each fact once: scope-only summary line, period rows without the `X away · Y in country · worst <day>` tail (away chips moved outside the disclosure), bare **Breaches** heading. [`kah.md`](kah.md) §1.7. |
 | E7  | 1.436 (2026-11-28) | The filter dialog is a **two-level sheet**: level 1 is one row per group naming what it currently does (`All calendars` · `3 of 12 users` · `No event types` · `Default`), level 2 that group's whole list as 44px checkbox rows under section headers carrying their own `n of m` + All/None pair; at `lg`+ the levels sit side by side, Escape steps back before closing, focus returns to the row. One polarity per group and it is stated in words, so no caption is needed anywhere: grid groups say **None** (nothing will match), search groups say **Clear** (nothing is filtered), the footer says **Reset filters** (role defaults) over a `Showing: …` line built from the same rows. Gone: badge grids, the nested `UserSelectModal`, folder chips whose state was a border, the Show/Hide disclosure, the 5-chip cap with its inert `+N`, and the untick-that-refused-to-empty. Pure model in `src/lib/filters/filterDialogModel.ts` (27 tests) + `SelectableRow.tsx`; storage, share tokens and `FilterModalProps` unchanged. [`dashboard-views.md`](dashboard-views.md) §1.2, [`user-picker.md`](user-picker.md) §1.4/§1.6. |
 | E7  | 1.437 (2026-11-28) | Follow-up on the same dialog, at the user's request: level 2 lists each group's options as **`SelectableBadge` chips** (the app-wide 36px chip, amber fill = in, `aria-pressed`, wrapping long names) instead of checkbox rows, so a picked option looks picked everywhere; `SelectableRow.tsx` + `.c2-check-row` deleted, no flag. Sheet, state words, counts, `Showing:` line, All/None/Clear/Reset vocabulary, storage and `FilterModalProps` unchanged; the 36px chip floor is the app's existing chip-surface exception. [`dashboard-views.md`](dashboard-views.md) §1.2, [`accessibility.md`](accessibility.md) §1.9.2. |

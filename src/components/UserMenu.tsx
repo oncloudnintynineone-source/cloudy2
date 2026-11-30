@@ -1,7 +1,16 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { ActionIcon, Menu, Stack, Text, useMantineColorScheme } from "@mantine/core";
+import {
+  ActionIcon,
+  Avatar,
+  Menu,
+  Stack,
+  Text,
+  Tooltip,
+  UnstyledButton,
+  useMantineColorScheme,
+} from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
   IconBell,
@@ -36,6 +45,26 @@ interface UserMenuProps {
   name: string;
   role: "admin" | "user";
   phone: string | null;
+  /**
+   * Which surface carries the trigger. The shell renders exactly **one**
+   * instance per breakpoint — the header icon below `lg`, the sidebar's account
+   * row at `lg`+ — so the four modals this component owns mount once. The
+   * sidebar variant also drops its own Guide row, because the sidebar's utility
+   * row owns that entry at `lg`+ (the header variant keeps it below `lg`).
+   */
+  variant?: "header" | "sidebar";
+  /** Sidebar rail mode: the account row collapses to the avatar circle. */
+  collapsed?: boolean;
+}
+
+/** Initials for the account row's avatar — the two words a name starts with. */
+function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return "?";
+  }
+  const letters = words.slice(0, 2).map((word) => word[0]!.toUpperCase());
+  return letters.join("") || "?";
 }
 
 /**
@@ -58,7 +87,8 @@ const SCHEMES: { value: Scheme; label: string; icon: typeof IconSun }[] = [
   { value: "auto", label: "System theme", icon: IconSunMoon },
 ];
 
-export function UserMenu({ name, role, phone }: UserMenuProps) {
+export function UserMenu({ name, role, phone, variant = "header", collapsed }: UserMenuProps) {
+  const sidebar = variant === "sidebar";
   const motion = useMotion();
   const [accessOpen, setAccessOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -120,26 +150,49 @@ export function UserMenu({ name, role, phone }: UserMenuProps) {
       <Menu
         shadow="md"
         width={240}
-        position="bottom-end"
+        position={sidebar ? "top-start" : "bottom-end"}
         withinPortal
         transitionProps={{
-          transition: "pop-top-right",
+          transition: sidebar ? "pop-bottom-left" : "pop-top-right",
           duration: motion.duration.popover,
           timingFunction: motion.easing.out,
         }}
       >
         <Menu.Target>
-          <ActionIcon
-            variant="transparent"
-            c="white"
-            size="lg"
-            aria-label={loggingOut ? "Signing out" : "Profile"}
-            loading={loggingOut}
-            disabled={loggingOut}
-            loaderProps={{ type: "oval" }}
-          >
-            <IconUser size={18} />
-          </ActionIcon>
+          {sidebar ? (
+            // The sidebar's account row: initials + name + role, or the avatar
+            // circle alone in the 64px rail (label on a tooltip, like every
+            // other rail control).
+            <Tooltip label={name} position="right" withArrow disabled={!collapsed}>
+              <UnstyledButton
+                className={`c2-side-account${collapsed ? " c2-side-account--rail" : ""}`}
+                aria-label={loggingOut ? "Signing out" : "Account and preferences"}
+                disabled={loggingOut}
+              >
+                <Avatar className="c2-side-account__avatar" radius="sm" size={28} aria-hidden>
+                  {initialsOf(name)}
+                </Avatar>
+                {!collapsed && (
+                  <span className="c2-side-account__id">
+                    <span className="c2-side-account__name">{name}</span>
+                    <span className="c2-side-account__role">{roleLabel}</span>
+                  </span>
+                )}
+              </UnstyledButton>
+            </Tooltip>
+          ) : (
+            <ActionIcon
+              variant="transparent"
+              c="white"
+              size="lg"
+              aria-label={loggingOut ? "Signing out" : "Profile"}
+              loading={loggingOut}
+              disabled={loggingOut}
+              loaderProps={{ type: "oval" }}
+            >
+              <IconUser size={18} />
+            </ActionIcon>
+          )}
         </Menu.Target>
         <Menu.Dropdown>
           {/* Profile header: full display name, never truncated. */}
@@ -170,13 +223,19 @@ export function UserMenu({ name, role, phone }: UserMenuProps) {
               {label}
             </Menu.Item>
           ))}
-          <Menu.Divider />
-          {/* The in-app Guide (docs/ui-ux-improvements.md D2) — reachable from
-              here at every width; the dashboard additionally carries its own
-              "?" in the toolbar. */}
-          <Menu.Item leftSection={<IconBook size={16} />} onClick={() => setGuideOpen(true)}>
-            Guide
-          </Menu.Item>
+          {/* The in-app Guide (docs/ui-ux-improvements.md D2). Below `lg` this
+              menu is the only way in; at `lg`+ the sidebar's own utility row
+              carries it, so the item and its divider drop here and this variant
+              never mounts a second GuideSheet. The dashboard additionally
+              carries its own "?" in the toolbar. */}
+          {!sidebar && (
+            <>
+              <Menu.Divider />
+              <Menu.Item leftSection={<IconBook size={16} />} onClick={() => setGuideOpen(true)}>
+                Guide
+              </Menu.Item>
+            </>
+          )}
           <Menu.Divider />
           <Menu.Label>Settings</Menu.Label>
           <Menu.Item
@@ -208,7 +267,7 @@ export function UserMenu({ name, role, phone }: UserMenuProps) {
         onClose={() => setNotificationsOpen(false)}
       />
       <PreferencesModal opened={preferencesOpen} onClose={() => setPreferencesOpen(false)} />
-      <GuideSheet opened={guideOpen} onClose={() => setGuideOpen(false)} />
+      {!sidebar && <GuideSheet opened={guideOpen} onClose={() => setGuideOpen(false)} />}
     </>
   );
 }

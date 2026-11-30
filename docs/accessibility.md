@@ -190,6 +190,9 @@ Targets: text ≥ 4.5:1 (WCAG 1.4.3), component boundary ≥ 3:1 (WCAG 1.4.11).
 | Guided step keyboard focus ring                                  | 1.45:1               | 6.52:1                            | brand-3 `outline-color`                                |
 | Guided step rail — connector (passed / ahead)                    | n/a (new rail)       | 6.52:1 / 4.67:1                   | brand-3 / gray-6 `::after`                             |
 | Filter sheet state words — **both schemes**                      | 1.66:1 amber / 3.33:1 dimmed (light); 4.09:1 dimmed (dark) | 5.79:1 / 8.18:1 (light); 10.7:1 / 8.79:1 (dark) | `.c2-filter-state` (accent-9 · gray-7 / accent-4 · dark-2) |
+| Desktop sidebar — active row label (on its tinted fill)          | — (new surface)      | 9.71:1 light / 8.03:1 dark        | `.c2-side-item--active` (brand-8 on brand-0 / brand-2 on the 22% brand tint) |
+| Desktop sidebar — group micro-labels + account role              | 3.32:1 light / 4.16:1 dark (`dimmed`) | 8.18:1 / 8.06:1   | `.c2-side__group-label`, `.c2-side-account__role` (gray-7 / dark-1) |
+| Desktop sidebar — active accent bar (non-text)                   | — (new surface)      | 7.5:1 light / 4.4:1 dark          | `.c2-side-item::before` (brand-7 / brand-4)            |
 
 Mechanics:
 
@@ -211,6 +214,18 @@ Mechanics:
 - The step captions swapped Mantine's `c="dimmed"` (an inline style) for the
   `.c2-wizard-step-caption` class; its light branch is exactly the old `dimmed`
   gray.
+- The **desktop sidebar** (`docs/desktop-responsive.md` §1.2) is the second
+  place the light scheme was the worse offender. Its row states were measured in
+  the browser with the fill composited up the ancestor chain rather than guessed:
+  the active label is fine (9.71:1 light / 8.03:1 dark), but the 11px uppercase
+  group labels and the account role inherited Mantine's `dimmed`, which measures
+  **3.32:1 on white** — an ordinary reading task at 11px. Those two surfaces
+  take `gray-7` / `dark-1` instead (8.18:1 / 8.06:1) while the row labels stay
+  `dimmed`; the change is scoped to `.c2-side__group-label` and
+  `.c2-side-account__role` because `--mantine-color-dimmed` is app-wide and
+  touching it would repaint every secondary line in the product. The 3px accent
+  bar clears the 3:1 non-text floor in both schemes, and the state never rests on
+  colour alone: the active row is tint + **semibold** + bar (WCAG 1.4.1).
 - The **filter dialog's state words** (row subtitle, panel header, section
   counts) are the one case in this table where the light
   scheme was the worse offender: the dialog says a group's whole state in 12px

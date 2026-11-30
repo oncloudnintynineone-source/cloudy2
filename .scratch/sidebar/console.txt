@@ -1,0 +1,44 @@
+%o
+
+%s | Error: Failed query: select "id", "created_at", "details" from "audit_logs" where ("audit_logs"."action" = $1 and "audit_logs"."actor_id" = $2) order by "audit_logs"."created_at" desc, "audit_logs"."id" desc
+params: event.create,admin
+    at Promise.all (<anonymous>:1:20)
+    at buildMyEventsData (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0y6a12u._.js?0:6157:34)
+    at Promise.all (<anonymous>:1:20)
+    at buildMyEventsPage (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0y6a12u._.js?1:6255:30)
+    at MyEventsPage (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0tlb--y._.js?2:70:18)
+    at resolveErrorDev (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:1937:105)
+    at processFullStringRow (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2456:29)
+    at processFullBinaryRow (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2415:9)
+    at processBinaryChunk (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2524:221)
+    at progress (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2711:13) | The above error occurred in the <MyEventsPage> component. It was handled by the <ErrorBoundaryHandler> error boundary.
+
+=====
+
+[cloudy2] route error | Error: Failed query: select "id", "created_at", "details" from "audit_logs" where ("audit_logs"."action" = $1 and "audit_logs"."actor_id" = $2) order by "audit_logs"."created_at" desc, "audit_logs"."id" desc
+params: event.create,admin
+    at Promise.all (<anonymous>:1:20)
+    at buildMyEventsData (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0y6a12u._.js?0:6157:34)
+    at Promise.all (<anonymous>:1:20)
+    at buildMyEventsPage (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0y6a12u._.js?1:6255:30)
+    at MyEventsPage (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0tlb--y._.js?2:70:18)
+    at resolveErrorDev (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:1937:105)
+    at processFullStringRow (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2456:29)
+    at processFullBinaryRow (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2415:9)
+    at processBinaryChunk (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2524:221)
+    at progress (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2711:13)
+
+=====
+
+[cloudy2] route error | Error: Failed query: select "id", "created_at", "details" from "audit_logs" where ("audit_logs"."action" = $1 and "audit_logs"."actor_id" = $2) order by "audit_logs"."created_at" desc, "audit_logs"."id" desc
+params: event.create,admin
+    at Promise.all (<anonymous>:1:20)
+    at buildMyEventsData (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0y6a12u._.js?0:6157:34)
+    at Promise.all (<anonymous>:1:20)
+    at buildMyEventsPage (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0y6a12u._.js?1:6255:30)
+    at MyEventsPage (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5Cchunks%5Cssr%5C%5Broot-of-the-server%5D__0tlb--y._.js?2:70:18)
+    at resolveErrorDev (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:1937:105)
+    at processFullStringRow (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2456:29)
+    at processFullBinaryRow (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2415:9)
+    at processBinaryChunk (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2524:221)
+    at progress (http://localhost:3000/_next/static/chunks/1psn_next_dist_compiled_react-server-dom-turbopack_03xjxry._.js:2711:13)

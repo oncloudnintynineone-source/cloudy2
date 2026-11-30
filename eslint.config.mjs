@@ -14,6 +14,11 @@ const eslintConfig = [
       "build/**",
       "next-env.d.ts",
       "drizzle/**",
+      // Agent scratch space (issue notes, screenshots, throwaway CDP harnesses —
+      // see AGENTS.md "Issue tracker"). These are raw CommonJS `node` scripts
+      // that drive a browser, not bundled app source, so the app's lint rules
+      // (no `require`, TypeScript-only APIs) do not apply to them.
+      ".scratch/**",
     ],
   },
   {

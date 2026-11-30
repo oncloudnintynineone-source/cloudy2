@@ -18,8 +18,11 @@ Holder (KAH) constraints, with Google Calendar as the event/visibility layer.
 
 ## 1.1 Status
 
-- All work through changelog **1.447 (`/api/v1` — the UI/API parity surface)** is shipped,
-  including the **1.446** filter-dialog Event-name row + whole-group All/Clear,
+- All work through changelog **1.454 (the desktop sidebar's anatomy and grouped navigation)**
+  is shipped, including the **1.453** one-row desktop calendar chrome, the **1.452** unified
+  Toast Notification, the **1.451** centred event-history dialog, the **1.450** view-list
+  management, the **1.448/1.449** demo-dataset theme + relabel pass,
+  the **1.446** filter-dialog Event-name row + whole-group All/Clear,
   the **1.445** contacts rail section indicator,
   the **1.444** filter-dialog field notes,
   the **1.443** change-report convention,
@@ -3822,6 +3825,31 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   `DASHBOARD_SNAPSHOT_VERSION` 11 → 12. Design: [`dashboard-views.md`](docs/dashboard-views.md) §1.1,
   [`desktop-responsive.md`](docs/desktop-responsive.md) §1.4, [`feature-flags.md`](docs/feature-flags.md).
   Schema change: yes.
+
+- 1.454 **The desktop sidebar got its anatomy back** — the 240px column was widths without
+  structure: a flat `Stack` of default Mantine `NavLink`s with no identity, no grouping, no
+  search entry, no scroller, no `<nav>` label, and an active state carried by a tint alone
+  (WCAG 1.4.1 colour-only). It is now a **six-zone column** owned by
+  `src/components/ShellSidebar/` (`SidebarNav` + `SidebarBrand` + `SidebarSearchTrigger` +
+  `SidebarItem`/`SidebarAction`, `UserMenu variant="sidebar"`): brand row, search trigger
+  printing the platform's `⌘K`/`Ctrl K`, **grouped nav** (`Workspace` = Calendar / Parade
+  State / Contacts, `My work` = Double Booking / My Events / KAH Status, split by the pure
+  unit-tested `src/lib/ui/sidebarNav.ts` and mirroring the Settings tab strip's labelled
+  groups), a utility cluster (Guide + Settings) split off by a hairline, and an account row
+  carrying the collapse toggle. Only the groups scroll — brand, search, utility and account
+  stay pinned, so a short window never clips a destination. The active row is **three**
+  signals (tint + semibold + a 3px accent bar) and focus is a ring drawn outside the fill,
+  never a fill; the toggle is labelled (`Collapse sidebar (Ctrl+B)` + `aria-expanded`) and
+  the shell binds `mod+B`; the rail prints the same tree (labels leave the DOM, names arrive
+  on right-side tooltips, groups survive as hairline-split clusters, and the first cluster
+  keeps a half-rem gap under the search box — it measured 0px, so the active tile touched
+  the search field once the expanded column's group label was gone). `RailNavButton` and the
+  four-`NavLink` list are **deleted, not parked**; every row now reports through `PendingDim`
+  and the shared activity bar. Measured in the browser: active label 9.71:1 light / 8.03:1
+  dark, group labels and the account role moved off `dimmed` (3.32:1 on white) to
+  `gray-7`/`dark-1` (8.18:1 / 8.06:1). Docs: [`desktop-responsive.md`](docs/desktop-responsive.md)
+  §1.2, [`accessibility.md`](docs/accessibility.md) §1.7, [`ui-ux-improvements.md`](docs/ui-ux-improvements.md)
+  §1.6.13 (C13). No schema change.
 
 ## 1.4 Open items & next steps
 

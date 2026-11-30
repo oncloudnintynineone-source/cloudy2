@@ -1,0 +1,1327 @@
+{
+  "sessionUser": "Admin",
+  "shots": [
+    {
+      "name": "1280-light-expanded",
+      "hydrated": true,
+      "facts": {
+        "navAria": "Main navigation",
+        "navCount": 1,
+        "navWidth": 240,
+        "navHeight": 819,
+        "lists": [
+          "Workspace",
+          "My work",
+          "Help and settings"
+        ],
+        "groupLabels": [
+          "Workspace",
+          "My work"
+        ],
+        "rows": [
+          {
+            "label": "Calendar",
+            "active": true,
+            "href": "/dashboard",
+            "current": "page",
+            "h": 36,
+            "weight": "600",
+            "bg": "rgb(238, 244, 253)",
+            "color": "rgb(10, 58, 133)",
+            "wrapped": false
+          },
+          {
+            "label": "Parade State",
+            "active": false,
+            "href": "/parade-state",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Contacts",
+            "active": false,
+            "href": "/contacts",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Double Booking",
+            "active": false,
+            "href": "/double-booking",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "My Events",
+            "active": false,
+            "href": "/my-events",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "KAH Status — 2 KAH breachs",
+            "active": false,
+            "href": "/kah-status",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Guide",
+            "active": false,
+            "href": null,
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Settings",
+            "active": false,
+            "href": "/settings",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          }
+        ],
+        "activeBar": {
+          "width": "3px",
+          "height": "24px",
+          "bg": "rgb(30, 79, 175)",
+          "opacity": "1"
+        },
+        "idleColor": "rgb(0, 0, 0)",
+        "scrollOverflowY": "auto",
+        "scrollClips": false,
+        "footerInsideNav": 10,
+        "footerText": "AAdminAdmin",
+        "toggleAria": "Collapse sidebar (Ctrl+B)",
+        "toggleExpanded": "true",
+        "searchAria": "Search events (Ctrl+K)",
+        "kbd": "Ctrl K",
+        "brandWord": "cloudy2",
+        "brandMark": "/icon.svg",
+        "footerNavPresent": true,
+        "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
+        "headerUserMenu": false,
+        "mq640": true,
+        "innerWidth": 1280,
+        "accountRow": true,
+        "railClass": "c2-side"
+      }
+    },
+    {
+      "name": "1280-dark-expanded",
+      "hydrated": true,
+      "facts": {
+        "navAria": "Main navigation",
+        "navCount": 1,
+        "navWidth": 240,
+        "navHeight": 819,
+        "lists": [
+          "Workspace",
+          "My work",
+          "Help and settings"
+        ],
+        "groupLabels": [
+          "Workspace",
+          "My work"
+        ],
+        "rows": [
+          {
+            "label": "Calendar",
+            "active": true,
+            "href": "/dashboard",
+            "current": "page",
+            "h": 36,
+            "weight": "600",
+            "bg": "rgba(25, 113, 194, 0.22)",
+            "color": "rgb(180, 201, 239)",
+            "wrapped": false
+          },
+          {
+            "label": "Parade State",
+            "active": false,
+            "href": "/parade-state",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "Contacts",
+            "active": false,
+            "href": "/contacts",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "Double Booking",
+            "active": false,
+            "href": "/double-booking",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "My Events",
+            "active": false,
+            "href": "/my-events",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "KAH Status — 2 KAH breachs",
+            "active": false,
+            "href": "/kah-status",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "Guide",
+            "active": false,
+            "href": null,
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "Settings",
+            "active": false,
+            "href": "/settings",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          }
+        ],
+        "activeBar": {
+          "width": "3px",
+          "height": "24px",
+          "bg": "rgb(99, 133, 207)",
+          "opacity": "1"
+        },
+        "idleColor": "rgb(201, 201, 201)",
+        "scrollOverflowY": "auto",
+        "scrollClips": false,
+        "footerInsideNav": 10,
+        "footerText": "AAdminAdmin",
+        "toggleAria": "Collapse sidebar (Ctrl+B)",
+        "toggleExpanded": "true",
+        "searchAria": "Search events (Ctrl+K)",
+        "kbd": "Ctrl K",
+        "brandWord": "cloudy2",
+        "brandMark": "/icon.svg",
+        "footerNavPresent": true,
+        "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
+        "headerUserMenu": false,
+        "mq640": true,
+        "innerWidth": 1280,
+        "accountRow": true,
+        "railClass": "c2-side"
+      }
+    },
+    {
+      "name": "1440-light-expanded",
+      "hydrated": true,
+      "facts": {
+        "navAria": "Main navigation",
+        "navCount": 1,
+        "navWidth": 240,
+        "navHeight": 739,
+        "lists": [
+          "Workspace",
+          "My work",
+          "Help and settings"
+        ],
+        "groupLabels": [
+          "Workspace",
+          "My work"
+        ],
+        "rows": [
+          {
+            "label": "Calendar",
+            "active": false,
+            "href": "/dashboard",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Parade State",
+            "active": false,
+            "href": "/parade-state",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Contacts",
+            "active": true,
+            "href": "/contacts",
+            "current": "page",
+            "h": 36,
+            "weight": "600",
+            "bg": "rgb(238, 244, 253)",
+            "color": "rgb(10, 58, 133)",
+            "wrapped": false
+          },
+          {
+            "label": "Double Booking",
+            "active": false,
+            "href": "/double-booking",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "My Events",
+            "active": false,
+            "href": "/my-events",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "KAH Status — 2 KAH breachs",
+            "active": false,
+            "href": "/kah-status",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Guide",
+            "active": false,
+            "href": null,
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Settings",
+            "active": false,
+            "href": "/settings",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          }
+        ],
+        "activeBar": {
+          "width": "3px",
+          "height": "24px",
+          "bg": "rgb(30, 79, 175)",
+          "opacity": "1"
+        },
+        "idleColor": "rgb(0, 0, 0)",
+        "scrollOverflowY": "auto",
+        "scrollClips": false,
+        "footerInsideNav": 10,
+        "footerText": "AAdminAdmin",
+        "toggleAria": "Collapse sidebar (Ctrl+B)",
+        "toggleExpanded": "true",
+        "searchAria": "Search events (Ctrl+K)",
+        "kbd": "Ctrl K",
+        "brandWord": "cloudy2",
+        "brandMark": "/icon.svg",
+        "footerNavPresent": true,
+        "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
+        "headerUserMenu": false,
+        "mq640": true,
+        "innerWidth": 1440,
+        "accountRow": true,
+        "railClass": "c2-side"
+      }
+    },
+    {
+      "name": "700-light-rail",
+      "hydrated": true,
+      "facts": {
+        "navAria": "Main navigation",
+        "navCount": 1,
+        "navWidth": 64,
+        "navHeight": 819,
+        "lists": [
+          "Workspace",
+          "My work",
+          "Help and settings"
+        ],
+        "groupLabels": [],
+        "rows": [
+          {
+            "label": "Calendar",
+            "active": true,
+            "href": "/dashboard",
+            "current": "page",
+            "h": 40,
+            "weight": "600",
+            "bg": "rgb(238, 244, 253)",
+            "color": "rgb(10, 58, 133)",
+            "wrapped": false
+          },
+          {
+            "label": "Parade State",
+            "active": false,
+            "href": "/parade-state",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Contacts",
+            "active": false,
+            "href": "/contacts",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Double Booking",
+            "active": false,
+            "href": "/double-booking",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "My Events",
+            "active": false,
+            "href": "/my-events",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "KAH Status — 2 KAH breachs",
+            "active": false,
+            "href": "/kah-status",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Guide",
+            "active": false,
+            "href": null,
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Settings",
+            "active": false,
+            "href": "/settings",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          }
+        ],
+        "activeBar": {
+          "width": "3px",
+          "height": "28px",
+          "bg": "rgb(30, 79, 175)",
+          "opacity": "1"
+        },
+        "idleColor": "rgb(0, 0, 0)",
+        "scrollOverflowY": "auto",
+        "scrollClips": false,
+        "footerInsideNav": 10,
+        "footerText": "A",
+        "toggleAria": "Expand sidebar (Ctrl+B)",
+        "toggleExpanded": "false",
+        "searchAria": "Search events (Ctrl+K)",
+        "kbd": null,
+        "brandWord": null,
+        "brandMark": "/icon.svg",
+        "footerNavPresent": true,
+        "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
+        "headerUserMenu": false,
+        "mq640": true,
+        "innerWidth": 700,
+        "accountRow": true,
+        "railClass": "c2-side c2-side--rail"
+      }
+    },
+    {
+      "name": "700-dark-rail",
+      "hydrated": true,
+      "facts": {
+        "navAria": "Main navigation",
+        "navCount": 1,
+        "navWidth": 64,
+        "navHeight": 819,
+        "lists": [
+          "Workspace",
+          "My work",
+          "Help and settings"
+        ],
+        "groupLabels": [],
+        "rows": [
+          {
+            "label": "Calendar",
+            "active": true,
+            "href": "/dashboard",
+            "current": "page",
+            "h": 40,
+            "weight": "600",
+            "bg": "rgba(25, 113, 194, 0.22)",
+            "color": "rgb(180, 201, 239)",
+            "wrapped": false
+          },
+          {
+            "label": "Parade State",
+            "active": false,
+            "href": "/parade-state",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "Contacts",
+            "active": false,
+            "href": "/contacts",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "Double Booking",
+            "active": false,
+            "href": "/double-booking",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "My Events",
+            "active": false,
+            "href": "/my-events",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "KAH Status — 2 KAH breachs",
+            "active": false,
+            "href": "/kah-status",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "Guide",
+            "active": false,
+            "href": null,
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          },
+          {
+            "label": "Settings",
+            "active": false,
+            "href": "/settings",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(201, 201, 201)",
+            "wrapped": false
+          }
+        ],
+        "activeBar": {
+          "width": "3px",
+          "height": "28px",
+          "bg": "rgb(99, 133, 207)",
+          "opacity": "1"
+        },
+        "idleColor": "rgb(201, 201, 201)",
+        "scrollOverflowY": "auto",
+        "scrollClips": false,
+        "footerInsideNav": 10,
+        "footerText": "A",
+        "toggleAria": "Expand sidebar (Ctrl+B)",
+        "toggleExpanded": "false",
+        "searchAria": "Search events (Ctrl+K)",
+        "kbd": null,
+        "brandWord": null,
+        "brandMark": "/icon.svg",
+        "footerNavPresent": true,
+        "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
+        "headerUserMenu": false,
+        "mq640": true,
+        "innerWidth": 700,
+        "accountRow": true,
+        "railClass": "c2-side c2-side--rail"
+      }
+    },
+    {
+      "name": "640-light-rail",
+      "hydrated": true,
+      "facts": {
+        "navAria": "Main navigation",
+        "navCount": 1,
+        "navWidth": 64,
+        "navHeight": 719,
+        "lists": [
+          "Workspace",
+          "My work",
+          "Help and settings"
+        ],
+        "groupLabels": [],
+        "rows": [
+          {
+            "label": "Calendar",
+            "active": false,
+            "href": "/dashboard",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Parade State",
+            "active": false,
+            "href": "/parade-state",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Contacts",
+            "active": true,
+            "href": "/contacts",
+            "current": "page",
+            "h": 40,
+            "weight": "600",
+            "bg": "rgb(238, 244, 253)",
+            "color": "rgb(10, 58, 133)",
+            "wrapped": false
+          },
+          {
+            "label": "Double Booking",
+            "active": false,
+            "href": "/double-booking",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "My Events",
+            "active": false,
+            "href": "/my-events",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "KAH Status — 2 KAH breachs",
+            "active": false,
+            "href": "/kah-status",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Guide",
+            "active": false,
+            "href": null,
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Settings",
+            "active": false,
+            "href": "/settings",
+            "current": null,
+            "h": 40,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          }
+        ],
+        "activeBar": {
+          "width": "3px",
+          "height": "28px",
+          "bg": "rgb(30, 79, 175)",
+          "opacity": "1"
+        },
+        "idleColor": "rgb(0, 0, 0)",
+        "scrollOverflowY": "auto",
+        "scrollClips": false,
+        "footerInsideNav": 10,
+        "footerText": "A",
+        "toggleAria": "Expand sidebar (Ctrl+B)",
+        "toggleExpanded": "false",
+        "searchAria": "Search events (Ctrl+K)",
+        "kbd": null,
+        "brandWord": null,
+        "brandMark": "/icon.svg",
+        "footerNavPresent": true,
+        "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
+        "headerUserMenu": false,
+        "mq640": true,
+        "innerWidth": 640,
+        "accountRow": true,
+        "railClass": "c2-side c2-side--rail"
+      }
+    },
+    {
+      "name": "1280-light-account-menu",
+      "hydrated": true,
+      "facts": {
+        "navAria": "Main navigation",
+        "navCount": 1,
+        "navWidth": 240,
+        "navHeight": 819,
+        "lists": [
+          "Workspace",
+          "My work",
+          "Help and settings"
+        ],
+        "groupLabels": [
+          "Workspace",
+          "My work"
+        ],
+        "rows": [
+          {
+            "label": "Calendar",
+            "active": true,
+            "href": "/dashboard",
+            "current": "page",
+            "h": 36,
+            "weight": "600",
+            "bg": "rgb(238, 244, 253)",
+            "color": "rgb(10, 58, 133)",
+            "wrapped": false
+          },
+          {
+            "label": "Parade State",
+            "active": false,
+            "href": "/parade-state",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Contacts",
+            "active": false,
+            "href": "/contacts",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Double Booking",
+            "active": false,
+            "href": "/double-booking",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "My Events",
+            "active": false,
+            "href": "/my-events",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "KAH Status — 2 KAH breachs",
+            "active": false,
+            "href": "/kah-status",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Guide",
+            "active": false,
+            "href": null,
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Settings",
+            "active": false,
+            "href": "/settings",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          }
+        ],
+        "activeBar": {
+          "width": "3px",
+          "height": "24px",
+          "bg": "rgb(30, 79, 175)",
+          "opacity": "1"
+        },
+        "idleColor": "rgb(0, 0, 0)",
+        "scrollOverflowY": "auto",
+        "scrollClips": false,
+        "footerInsideNav": 10,
+        "footerText": "AAdminAdmin",
+        "toggleAria": "Collapse sidebar (Ctrl+B)",
+        "toggleExpanded": "true",
+        "searchAria": "Search events (Ctrl+K)",
+        "kbd": "Ctrl K",
+        "brandWord": "cloudy2",
+        "brandMark": "/icon.svg",
+        "footerNavPresent": true,
+        "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
+        "headerUserMenu": false,
+        "mq640": true,
+        "innerWidth": 1280,
+        "accountRow": true,
+        "railClass": "c2-side"
+      }
+    },
+    {
+      "name": "1280-light-focus",
+      "hydrated": true,
+      "facts": {
+        "navAria": "Main navigation",
+        "navCount": 1,
+        "navWidth": 240,
+        "navHeight": 819,
+        "lists": [
+          "Workspace",
+          "My work",
+          "Help and settings"
+        ],
+        "groupLabels": [
+          "Workspace",
+          "My work"
+        ],
+        "rows": [
+          {
+            "label": "Calendar",
+            "active": true,
+            "href": "/dashboard",
+            "current": "page",
+            "h": 36,
+            "weight": "600",
+            "bg": "rgb(238, 244, 253)",
+            "color": "rgb(10, 58, 133)",
+            "wrapped": false
+          },
+          {
+            "label": "Parade State",
+            "active": false,
+            "href": "/parade-state",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Contacts",
+            "active": false,
+            "href": "/contacts",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Double Booking",
+            "active": false,
+            "href": "/double-booking",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "My Events",
+            "active": false,
+            "href": "/my-events",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "KAH Status — 2 KAH breachs",
+            "active": false,
+            "href": "/kah-status",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Guide",
+            "active": false,
+            "href": null,
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Settings",
+            "active": false,
+            "href": "/settings",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          }
+        ],
+        "activeBar": {
+          "width": "3px",
+          "height": "24px",
+          "bg": "rgb(30, 79, 175)",
+          "opacity": "1"
+        },
+        "idleColor": "rgb(0, 0, 0)",
+        "scrollOverflowY": "auto",
+        "scrollClips": false,
+        "footerInsideNav": 10,
+        "footerText": "AAdminAdmin",
+        "toggleAria": "Collapse sidebar (Ctrl+B)",
+        "toggleExpanded": "true",
+        "searchAria": "Search events (Ctrl+K)",
+        "kbd": "Ctrl K",
+        "brandWord": "cloudy2",
+        "brandMark": "/icon.svg",
+        "footerNavPresent": true,
+        "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
+        "headerUserMenu": false,
+        "mq640": true,
+        "innerWidth": 1280,
+        "accountRow": true,
+        "railClass": "c2-side"
+      }
+    },
+    {
+      "name": "1280-light-short-window",
+      "hydrated": true,
+      "facts": {
+        "navAria": "Main navigation",
+        "navCount": 1,
+        "navWidth": 240,
+        "navHeight": 479,
+        "lists": [
+          "Workspace",
+          "My work",
+          "Help and settings"
+        ],
+        "groupLabels": [
+          "Workspace",
+          "My work"
+        ],
+        "rows": [
+          {
+            "label": "Calendar",
+            "active": true,
+            "href": "/dashboard",
+            "current": "page",
+            "h": 36,
+            "weight": "600",
+            "bg": "rgb(238, 244, 253)",
+            "color": "rgb(10, 58, 133)",
+            "wrapped": false
+          },
+          {
+            "label": "Parade State",
+            "active": false,
+            "href": "/parade-state",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Contacts",
+            "active": false,
+            "href": "/contacts",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Double Booking",
+            "active": false,
+            "href": "/double-booking",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "My Events",
+            "active": false,
+            "href": "/my-events",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "KAH Status — 2 KAH breachs",
+            "active": false,
+            "href": "/kah-status",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Guide",
+            "active": false,
+            "href": null,
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Settings",
+            "active": false,
+            "href": "/settings",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          }
+        ],
+        "activeBar": {
+          "width": "3px",
+          "height": "24px",
+          "bg": "rgb(30, 79, 175)",
+          "opacity": "1"
+        },
+        "idleColor": "rgb(0, 0, 0)",
+        "scrollOverflowY": "auto",
+        "scrollClips": true,
+        "footerInsideNav": 10,
+        "footerText": "AAdminAdmin",
+        "toggleAria": "Collapse sidebar (Ctrl+B)",
+        "toggleExpanded": "true",
+        "searchAria": "Search events (Ctrl+K)",
+        "kbd": "Ctrl K",
+        "brandWord": "cloudy2",
+        "brandMark": "/icon.svg",
+        "footerNavPresent": true,
+        "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
+        "headerUserMenu": false,
+        "mq640": true,
+        "innerWidth": 1280,
+        "accountRow": true,
+        "railClass": "c2-side"
+      }
+    },
+    {
+      "name": "390-mobile-footer",
+      "hydrated": true,
+      "facts": {
+        "navAria": "Main navigation",
+        "navCount": 1,
+        "navWidth": 390,
+        "navHeight": 707,
+        "lists": [
+          "Workspace",
+          "My work",
+          "Help and settings"
+        ],
+        "groupLabels": [
+          "Workspace",
+          "My work"
+        ],
+        "rows": [
+          {
+            "label": "Calendar",
+            "active": true,
+            "href": "/dashboard",
+            "current": "page",
+            "h": 36,
+            "weight": "600",
+            "bg": "rgb(238, 244, 253)",
+            "color": "rgb(10, 58, 133)",
+            "wrapped": false
+          },
+          {
+            "label": "Parade State",
+            "active": false,
+            "href": "/parade-state",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Contacts",
+            "active": false,
+            "href": "/contacts",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Double Booking",
+            "active": false,
+            "href": "/double-booking",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "My Events",
+            "active": false,
+            "href": "/my-events",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "KAH Status — 2 KAH breachs",
+            "active": false,
+            "href": "/kah-status",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Guide",
+            "active": false,
+            "href": null,
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          },
+          {
+            "label": "Settings",
+            "active": false,
+            "href": "/settings",
+            "current": null,
+            "h": 36,
+            "weight": "500",
+            "bg": "rgba(0, 0, 0, 0)",
+            "color": "rgb(0, 0, 0)",
+            "wrapped": false
+          }
+        ],
+        "activeBar": {
+          "width": "3px",
+          "height": "24px",
+          "bg": "rgb(30, 79, 175)",
+          "opacity": "1"
+        },
+        "idleColor": "rgb(0, 0, 0)",
+        "scrollOverflowY": "auto",
+        "scrollClips": false,
+        "footerInsideNav": 10,
+        "footerText": "",
+        "toggleAria": "Collapse sidebar (Ctrl+B)",
+        "toggleExpanded": "true",
+        "searchAria": "Search events (Ctrl+K)",
+        "kbd": "Ctrl K",
+        "brandWord": "cloudy2",
+        "brandMark": "/icon.svg",
+        "footerNavPresent": true,
+        "footerTransform": "none",
+        "headerUserMenu": true,
+        "mq640": false,
+        "innerWidth": 390,
+        "accountRow": false,
+        "railClass": "c2-side"
+      }
+    }
+  ],
+  "consoleErrors": []
+}
