@@ -59,13 +59,25 @@ interface FeatureFlagDef<TOption extends string> {
   (`src/lib/settings/queries.ts`); admin saves call `invalidateConfigCache`
   first, so the next read — and the **header's next render after
   `router.refresh()`** — already reflects the new flag.
+- **That invalidation only works because the TTL maps live on `globalThis`**
+  (1.456, `src/lib/cache.ts`). `next dev` can instantiate the cache module more
+  than once — the server-action graph is not always the route-handler graph —
+  and with a module-scoped `Map` an admin save cleared a copy the reading route
+  never touched, so the next dashboard load answered from the pre-save settings
+  for the full TTL. A feature-flag flip then looked like a dead switch even
+  though the column had changed. One map per process fixes every cached config
+  read (settings, calendars, users, event types, quick links), not just flags.
+- A flip also tells the client: the save clears the device-local dashboard
+  snapshots and fires `cloudy2:prefs-changed` (the Preferences handoff), so a
+  mounted calendar re-reads its shared config instead of painting the
+  `desktopChrome` it captured earlier.
 
 The two live flags:
 
 | Flag | Column | Options (default in bold) | What it changes |
 | --- | --- | --- | --- |
 | `motionProfile` | `motion_profile` | `calm` / **`standard`** / `snappy` / `playful` | The app-wide animation cadence — every duration, distance and stagger, plus the easing family ([`motion.md`](motion.md)). |
-| `desktopChrome` | `desktop_chrome` | **`rail`** / `compact` | The shape of the dashboard's single desktop chrome row at `lg`+: the saved views in a panning **rail** beside the date controls, or folded into a **compact navigator** slab. Both are one row; below 800px — and wherever the measured row is too narrow for a rail — the compact shape renders either way ([`dashboard-views.md`](dashboard-views.md) §1.1, [`desktop-responsive.md`](desktop-responsive.md) §1.4). |
+| `desktopChrome` | `desktop_chrome` | **`rail`** / `compact` | The shape of the dashboard's single desktop chrome row at `lg`+: the saved views in a panning **rail** beside the date controls, or folded into a **compact navigator** slab. Both are one row. The rail also needs room: the row must measure **840px** (about a 1120px window with the 240px sidebar expanded), and below 800px the compact shape renders **either way** — on a small laptop both options look the same, which is why the flag's own description says so ([`dashboard-views.md`](dashboard-views.md) §1.1, [`desktop-responsive.md`](desktop-responsive.md) §1.4). |
 
 ## 1.3 The Settings page
 

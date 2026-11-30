@@ -12,7 +12,7 @@
         "lists": [
           "Workspace",
           "My work",
-          "Help and settings"
+          "Settings"
         ],
         "groupLabels": [
           "Workspace",
@@ -86,17 +86,6 @@
             "wrapped": false
           },
           {
-            "label": "Guide",
-            "active": false,
-            "href": null,
-            "current": null,
-            "h": 36,
-            "weight": "500",
-            "bg": "rgba(0, 0, 0, 0)",
-            "color": "rgb(0, 0, 0)",
-            "wrapped": false
-          },
-          {
             "label": "Settings",
             "active": false,
             "href": "/settings",
@@ -118,13 +107,12 @@
         "scrollOverflowY": "auto",
         "scrollClips": false,
         "footerInsideNav": 10,
-        "footerText": "AAdminAdmin",
+        "footerText": "AAdmin",
         "toggleAria": "Collapse sidebar (Ctrl+B)",
         "toggleExpanded": "true",
-        "searchAria": "Search events (Ctrl+K)",
-        "kbd": "Ctrl K",
-        "brandWord": "cloudy2",
-        "brandMark": "/icon.svg",
+        "kbd": null,
+        "brandWord": null,
+        "brandMark": null,
         "footerNavPresent": true,
         "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
         "headerUserMenu": false,
@@ -145,7 +133,7 @@
         "lists": [
           "Workspace",
           "My work",
-          "Help and settings"
+          "Settings"
         ],
         "groupLabels": [
           "Workspace",
@@ -219,17 +207,6 @@
             "wrapped": false
           },
           {
-            "label": "Guide",
-            "active": false,
-            "href": null,
-            "current": null,
-            "h": 36,
-            "weight": "500",
-            "bg": "rgba(0, 0, 0, 0)",
-            "color": "rgb(201, 201, 201)",
-            "wrapped": false
-          },
-          {
             "label": "Settings",
             "active": false,
             "href": "/settings",
@@ -251,13 +228,12 @@
         "scrollOverflowY": "auto",
         "scrollClips": false,
         "footerInsideNav": 10,
-        "footerText": "AAdminAdmin",
+        "footerText": "AAdmin",
         "toggleAria": "Collapse sidebar (Ctrl+B)",
         "toggleExpanded": "true",
-        "searchAria": "Search events (Ctrl+K)",
-        "kbd": "Ctrl K",
-        "brandWord": "cloudy2",
-        "brandMark": "/icon.svg",
+        "kbd": null,
+        "brandWord": null,
+        "brandMark": null,
         "footerNavPresent": true,
         "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
         "headerUserMenu": false,
@@ -278,7 +254,7 @@
         "lists": [
           "Workspace",
           "My work",
-          "Help and settings"
+          "Settings"
         ],
         "groupLabels": [
           "Workspace",
@@ -352,17 +328,6 @@
             "wrapped": false
           },
           {
-            "label": "Guide",
-            "active": false,
-            "href": null,
-            "current": null,
-            "h": 36,
-            "weight": "500",
-            "bg": "rgba(0, 0, 0, 0)",
-            "color": "rgb(0, 0, 0)",
-            "wrapped": false
-          },
-          {
             "label": "Settings",
             "active": false,
             "href": "/settings",
@@ -384,13 +349,12 @@
         "scrollOverflowY": "auto",
         "scrollClips": false,
         "footerInsideNav": 10,
-        "footerText": "AAdminAdmin",
+        "footerText": "AAdmin",
         "toggleAria": "Collapse sidebar (Ctrl+B)",
         "toggleExpanded": "true",
-        "searchAria": "Search events (Ctrl+K)",
-        "kbd": "Ctrl K",
-        "brandWord": "cloudy2",
-        "brandMark": "/icon.svg",
+        "kbd": null,
+        "brandWord": null,
+        "brandMark": null,
         "footerNavPresent": true,
         "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
         "headerUserMenu": false,
@@ -411,7 +375,7 @@
         "lists": [
           "Workspace",
           "My work",
-          "Help and settings"
+          "Settings"
         ],
         "groupLabels": [],
         "rows": [
@@ -482,17 +446,6 @@
             "wrapped": false
           },
           {
-            "label": "Guide",
-            "active": false,
-            "href": null,
-            "current": null,
-            "h": 40,
-            "weight": "500",
-            "bg": "rgba(0, 0, 0, 0)",
-            "color": "rgb(0, 0, 0)",
-            "wrapped": false
-          },
-          {
             "label": "Settings",
             "active": false,
             "href": "/settings",
@@ -517,10 +470,9 @@
         "footerText": "A",
         "toggleAria": "Expand sidebar (Ctrl+B)",
         "toggleExpanded": "false",
-        "searchAria": "Search events (Ctrl+K)",
         "kbd": null,
         "brandWord": null,
-        "brandMark": "/icon.svg",
+        "brandMark": null,
         "footerNavPresent": true,
         "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
         "headerUserMenu": false,
@@ -541,7 +493,7 @@
         "lists": [
           "Workspace",
           "My work",
-          "Help and settings"
+          "Settings"
         ],
         "groupLabels": [],
         "rows": [
@@ -612,17 +564,6 @@
             "wrapped": false
           },
           {
-            "label": "Guide",
-            "active": false,
-            "href": null,
-            "current": null,
-            "h": 40,
-            "weight": "500",
-            "bg": "rgba(0, 0, 0, 0)",
-            "color": "rgb(201, 201, 201)",
-            "wrapped": false
-          },
-          {
             "label": "Settings",
             "active": false,
             "href": "/settings",
@@ -647,10 +588,9 @@
         "footerText": "A",
         "toggleAria": "Expand sidebar (Ctrl+B)",
         "toggleExpanded": "false",
-        "searchAria": "Search events (Ctrl+K)",
         "kbd": null,
         "brandWord": null,
-        "brandMark": "/icon.svg",
+        "brandMark": null,
         "footerNavPresent": true,
         "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
         "headerUserMenu": false,
@@ -671,7 +611,7 @@
         "lists": [
           "Workspace",
           "My work",
-          "Help and settings"
+          "Settings"
         ],
         "groupLabels": [],
         "rows": [
@@ -742,17 +682,6 @@
             "wrapped": false
           },
           {
-            "label": "Guide",
-            "active": false,
-            "href": null,
-            "current": null,
-            "h": 40,
-            "weight": "500",
-            "bg": "rgba(0, 0, 0, 0)",
-            "color": "rgb(0, 0, 0)",
-            "wrapped": false
-          },
-          {
             "label": "Settings",
             "active": false,
             "href": "/settings",
@@ -777,10 +706,9 @@
         "footerText": "A",
         "toggleAria": "Expand sidebar (Ctrl+B)",
         "toggleExpanded": "false",
-        "searchAria": "Search events (Ctrl+K)",
         "kbd": null,
         "brandWord": null,
-        "brandMark": "/icon.svg",
+        "brandMark": null,
         "footerNavPresent": true,
         "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
         "headerUserMenu": false,
@@ -801,7 +729,7 @@
         "lists": [
           "Workspace",
           "My work",
-          "Help and settings"
+          "Settings"
         ],
         "groupLabels": [
           "Workspace",
@@ -875,17 +803,6 @@
             "wrapped": false
           },
           {
-            "label": "Guide",
-            "active": false,
-            "href": null,
-            "current": null,
-            "h": 36,
-            "weight": "500",
-            "bg": "rgba(0, 0, 0, 0)",
-            "color": "rgb(0, 0, 0)",
-            "wrapped": false
-          },
-          {
             "label": "Settings",
             "active": false,
             "href": "/settings",
@@ -907,13 +824,12 @@
         "scrollOverflowY": "auto",
         "scrollClips": false,
         "footerInsideNav": 10,
-        "footerText": "AAdminAdmin",
+        "footerText": "AAdmin",
         "toggleAria": "Collapse sidebar (Ctrl+B)",
         "toggleExpanded": "true",
-        "searchAria": "Search events (Ctrl+K)",
-        "kbd": "Ctrl K",
-        "brandWord": "cloudy2",
-        "brandMark": "/icon.svg",
+        "kbd": null,
+        "brandWord": null,
+        "brandMark": null,
         "footerNavPresent": true,
         "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
         "headerUserMenu": false,
@@ -934,7 +850,7 @@
         "lists": [
           "Workspace",
           "My work",
-          "Help and settings"
+          "Settings"
         ],
         "groupLabels": [
           "Workspace",
@@ -1000,17 +916,6 @@
             "label": "KAH Status — 2 KAH breachs",
             "active": false,
             "href": "/kah-status",
-            "current": null,
-            "h": 36,
-            "weight": "500",
-            "bg": "rgba(0, 0, 0, 0)",
-            "color": "rgb(0, 0, 0)",
-            "wrapped": false
-          },
-          {
-            "label": "Guide",
-            "active": false,
-            "href": null,
             "current": null,
             "h": 36,
             "weight": "500",
@@ -1040,13 +945,12 @@
         "scrollOverflowY": "auto",
         "scrollClips": false,
         "footerInsideNav": 10,
-        "footerText": "AAdminAdmin",
+        "footerText": "AAdmin",
         "toggleAria": "Collapse sidebar (Ctrl+B)",
         "toggleExpanded": "true",
-        "searchAria": "Search events (Ctrl+K)",
-        "kbd": "Ctrl K",
-        "brandWord": "cloudy2",
-        "brandMark": "/icon.svg",
+        "kbd": null,
+        "brandWord": null,
+        "brandMark": null,
         "footerNavPresent": true,
         "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
         "headerUserMenu": false,
@@ -1067,7 +971,7 @@
         "lists": [
           "Workspace",
           "My work",
-          "Help and settings"
+          "Settings"
         ],
         "groupLabels": [
           "Workspace",
@@ -1133,17 +1037,6 @@
             "label": "KAH Status — 2 KAH breachs",
             "active": false,
             "href": "/kah-status",
-            "current": null,
-            "h": 36,
-            "weight": "500",
-            "bg": "rgba(0, 0, 0, 0)",
-            "color": "rgb(0, 0, 0)",
-            "wrapped": false
-          },
-          {
-            "label": "Guide",
-            "active": false,
-            "href": null,
             "current": null,
             "h": 36,
             "weight": "500",
@@ -1171,15 +1064,14 @@
         },
         "idleColor": "rgb(0, 0, 0)",
         "scrollOverflowY": "auto",
-        "scrollClips": true,
+        "scrollClips": false,
         "footerInsideNav": 10,
-        "footerText": "AAdminAdmin",
+        "footerText": "AAdmin",
         "toggleAria": "Collapse sidebar (Ctrl+B)",
         "toggleExpanded": "true",
-        "searchAria": "Search events (Ctrl+K)",
-        "kbd": "Ctrl K",
-        "brandWord": "cloudy2",
-        "brandMark": "/icon.svg",
+        "kbd": null,
+        "brandWord": null,
+        "brandMark": null,
         "footerNavPresent": true,
         "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
         "headerUserMenu": false,
@@ -1200,7 +1092,7 @@
         "lists": [
           "Workspace",
           "My work",
-          "Help and settings"
+          "Settings"
         ],
         "groupLabels": [
           "Workspace",
@@ -1266,17 +1158,6 @@
             "label": "KAH Status — 2 KAH breachs",
             "active": false,
             "href": "/kah-status",
-            "current": null,
-            "h": 36,
-            "weight": "500",
-            "bg": "rgba(0, 0, 0, 0)",
-            "color": "rgb(0, 0, 0)",
-            "wrapped": false
-          },
-          {
-            "label": "Guide",
-            "active": false,
-            "href": null,
             "current": null,
             "h": 36,
             "weight": "500",
@@ -1309,10 +1190,9 @@
         "footerText": "",
         "toggleAria": "Collapse sidebar (Ctrl+B)",
         "toggleExpanded": "true",
-        "searchAria": "Search events (Ctrl+K)",
-        "kbd": "Ctrl K",
-        "brandWord": "cloudy2",
-        "brandMark": "/icon.svg",
+        "kbd": null,
+        "brandWord": null,
+        "brandMark": null,
         "footerNavPresent": true,
         "footerTransform": "none",
         "headerUserMenu": true,

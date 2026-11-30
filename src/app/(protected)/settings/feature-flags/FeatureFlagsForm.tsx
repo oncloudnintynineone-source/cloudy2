@@ -6,6 +6,7 @@ import { notifications } from "@mantine/notifications";
 
 import { showToastNotification } from "@/components/ToastNotification";
 import { useActivityRefresh } from "@/components/ActivityBar";
+import { clearAllDashboardSnapshots } from "@/lib/dashboard/localStore";
 import { updateFeatureFlags, type SettingsActionResult } from "@/lib/settings/actions";
 import {
   FEATURE_FLAGS,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/motion/profile";
 import { CONTENT_ENTER_CLASS } from "@/lib/loading/contentEnter";
 import { BUTTON_LOADER_PROPS } from "@/lib/theme";
+import { notifyPrefsChanged } from "@/lib/ui/prefsChanged";
 import { showValidationFailure } from "@/lib/ui/validationFeedback";
 
 /** A small replayable set of animations (badge pop, chip settle, pill entrance)
@@ -112,6 +114,18 @@ export function FeatureFlagsForm({ initialValues }: FeatureFlagsFormProps) {
       const result: SettingsActionResult = await updateFeatureFlags(values);
 
       if (result.ok) {
+        // Both live flags ride the dashboard's shared config, which the calendar
+        // captures in its device-local snapshot. Drop those snapshots and tell a
+        // mounted dashboard to re-read in place — the same handoff the
+        // Preferences modal makes (D5) — otherwise a flipped `desktopChrome`
+        // (or motion profile) only lands after a lucky reload, which reads as a
+        // flag that does nothing.
+        try {
+          await clearAllDashboardSnapshots();
+        } catch (error) {
+          console.error("[feature-flags] Failed to clear dashboard snapshots", error);
+        }
+        notifyPrefsChanged();
         showToastNotification({ title: "Feature flags updated" });
         refreshAfterSave();
         return;

@@ -50,9 +50,9 @@ flowchart LR
 
 On phones the pages sit in the bottom navigation bar; on desktop they move to the
 left sidebar (which can collapse to an icon rail). The header carries the
-**Pinned events** ticker on the left and, on the right, search, the **Force
-refresh** button, and the profile menu — the light/dark theme switch and the
-**Guide** (a quick orientation for the page you're on) live inside that menu.
+**Pinned events** ticker on the left and, on the right, **Search events** (it
+opens the event search from any page at desktop width), the **Force refresh**
+button, and the profile menu — the light/dark theme switch lives inside that menu.
 
 ## 1.3 The calendar
 
@@ -110,10 +110,6 @@ them with the tabs above the grid:
   circle in the bottom control pill on phones) hides all app
   chrome (and the browser UI where supported) for a wall-display calendar; press
   Esc or use the same button to go back.
-- **Guide** — the **Guide** row in the profile menu opens a quick orientation
-  for the page you're on, with a block for every page. It is the **only** entry
-  at every width: the calendar toolbar and the phone's bottom control pill carry
-  no **?** button of their own.
 
 ### 1.3.2 Dates & filters
 

@@ -111,7 +111,11 @@ export const desktopChromeFlag: FeatureFlagDef<"desktopChrome", DesktopChrome> =
     "than fit, and the ⌄ button always opens the full view list. Compact " +
     "navigator folds the views behind one trigger button, which leaves the row " +
     "roomier but hides which views exist. Both are a single row, so the calendar " +
-    "keeps the height either way. Toggle to compare them live.",
+    "keeps the height either way. The rail also needs room to exist: with the " +
+    "sidebar expanded the window has to be about 1120px wide (the row itself " +
+    "needs 840px of it), and below 800px the compact row renders whichever " +
+    "option is picked — so on a small laptop both choices look the same. " +
+    "Toggle to compare them live.",
   options: DESKTOP_CHROME_OPTIONS,
   optionLabels: {
     rail: "Single-row rail",

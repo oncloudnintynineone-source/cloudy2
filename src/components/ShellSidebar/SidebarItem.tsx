@@ -74,39 +74,3 @@ export function SidebarItem({
     row
   );
 }
-
-/**
- * A sidebar row that runs an in-app surface instead of navigating (Guide). Same
- * shape, states and tooltip rule as a destination, with `aria-current` dropped
- * because it can never name the current page.
- */
-export function SidebarAction({
-  icon,
-  label,
-  collapsed,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  collapsed: boolean;
-  onClick: () => void;
-}) {
-  const row = (
-    <UnstyledButton
-      onClick={onClick}
-      className={rowClassName(false, collapsed)}
-      aria-label={label}
-    >
-      {icon}
-      {!collapsed && <span className="c2-side-item__label">{label}</span>}
-    </UnstyledButton>
-  );
-
-  return collapsed ? (
-    <Tooltip label={label} position="right" withArrow>
-      {row}
-    </Tooltip>
-  ) : (
-    row
-  );
-}

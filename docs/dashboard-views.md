@@ -356,7 +356,8 @@ string maps to the first tab of that kind.
   the **left** and the **circular** search / filter / date / view-menu /
   fullscreen buttons on the
   **right** (the search circle is the mobile trigger, used below `lg`; at
-  `lg`+ the shell header's "Search events" button is the trigger; both open
+  `lg`+ the shell header's "Search events" button is the trigger, on every
+  route; both open
   the shell-owned modal through
   `SearchPanelContext`, §1.9 of [`event-search.md`](event-search.md))
   (the fullscreen button is `FullscreenButton`, the same inline toggle the
@@ -630,7 +631,7 @@ management hidden.
 
 Filtering has **one primary affordance**: a dedicated filter button (funnel icon + active-group-count badge, `FilterButton`) in the nav row
 opens `FilterModal` (`src/components/FilterModal.tsx`). The nav row's date controls are the period label, the ‹ › steppers
-and the **Select date** circle (the **Today** jump floats in the toolbar row at `lg`+ — compact tier: under the fullscreen button — / on the FAB row below `lg` — see the Today-jump bullet in §1.1); the dashboard chrome carries **no Guide "?"** of its own (the profile menu is the only entry to the sheet, at every width); Force refresh
+and the **Select date** circle (the **Today** jump floats in the toolbar row at `lg`+ — compact tier: under the fullscreen button — / on the FAB row below `lg` — see the Today-jump bullet in §1.1); the chrome carries no help affordance of its own (the in-app Guide was removed in 1.456 — [`user-guide.md`](user-guide.md) is the documentation); Force refresh
 is a header button, view management lives on the strip's right settings
 button, and fullscreen is the shared `FullscreenButton` (floating top-right at `lg`+, inline in the mobile control pill below). Dashboards'
 "Myself" quick action lives inside the filter dialog's **Users panel**; "Reset

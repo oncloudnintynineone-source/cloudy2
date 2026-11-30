@@ -3,8 +3,29 @@ interface TtlEntry<T> {
   fetchedAt: number;
 }
 
-const store = new Map<string, TtlEntry<unknown>>();
-const inflight = new Map<string, Promise<unknown>>();
+interface TtlCacheStore {
+  store: Map<string, TtlEntry<unknown>>;
+  inflight: Map<string, Promise<unknown>>;
+}
+
+/**
+ * The two maps live on `globalThis`, not in this module's scope.
+ *
+ * `next dev` can instantiate this module more than once — the graph that serves
+ * server actions is not always the graph that serves route handlers — and a
+ * per-module `Map` meant an admin write's `invalidateCachedValue` cleared a copy
+ * nobody read, so the next read kept serving the pre-write settings for the full
+ * 60s TTL. That is what made a Settings → Feature Flags flip look like a switch
+ * that does nothing: the flip had saved, but `/api/dashboard/load` answered from
+ * its own stale copy. One map per process makes the invalidation visible to every
+ * module instance in it (production runs one graph, so this changes nothing
+ * there).
+ */
+const globalScope = globalThis as typeof globalThis & { __c2TtlCache?: TtlCacheStore };
+const { store, inflight } = (globalScope.__c2TtlCache ??= {
+  store: new Map<string, TtlEntry<unknown>>(),
+  inflight: new Map<string, Promise<unknown>>(),
+});
 
 /** Simple cap so an idle instance can't grow the store without bound. */
 const MAX_ENTRIES = 32;

@@ -14,7 +14,6 @@ import {
 import { notifications } from "@mantine/notifications";
 import {
   IconBell,
-  IconBook,
   IconCalendarPlus,
   IconCalendarWeek,
   IconCheck,
@@ -36,7 +35,6 @@ import { clearUiState } from "@/lib/ui/uiStateClient";
 
 import { useReportActivity } from "./ActivityBar";
 import { CalendarAccessModal } from "./CalendarAccessModal";
-import { GuideSheet } from "./GuideSheet";
 import { NotificationSettings } from "./NotificationSettings";
 import { PreferencesModal } from "./PreferencesModal";
 
@@ -48,9 +46,7 @@ interface UserMenuProps {
   /**
    * Which surface carries the trigger. The shell renders exactly **one**
    * instance per breakpoint — the header icon below `lg`, the sidebar's account
-   * row at `lg`+ — so the four modals this component owns mount once. The
-   * sidebar variant also drops its own Guide row, because the sidebar's utility
-   * row owns that entry at `lg`+ (the header variant keeps it below `lg`).
+   * row at `lg`+ — so the four modals this component owns mount once.
    */
   variant?: "header" | "sidebar";
   /** Sidebar rail mode: the account row collapses to the avatar circle. */
@@ -93,7 +89,6 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
   const [accessOpen, setAccessOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   // The stored scheme may be unset/unknown before first pick — normalize to
@@ -102,7 +97,12 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
     ? (colorScheme as Scheme)
     : "auto";
   const roleLabel = role === "admin" ? "Admin" : "User";
-  const subtitle = [roleLabel, phone].filter(Boolean).join(" · ");
+  const subtitleText = [roleLabel, phone].filter(Boolean).join(" · ");
+  // The break-glass root's display name *is* its role ("Admin"), so printing both
+  // made the account row read "Admin / Admin" and the profile header the same.
+  // A real person keeps the role · phone line, which is what those rows are for.
+  const roleRepeatsName = roleLabel.toLowerCase() === name.trim().toLowerCase();
+  const subtitle = roleRepeatsName ? "" : subtitleText;
 
   // The global amber activity bar mirrors the sign-out flight (the dropdown's
   // close and the hard navigation otherwise give no in-page signal until the
@@ -175,7 +175,9 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
                 {!collapsed && (
                   <span className="c2-side-account__id">
                     <span className="c2-side-account__name">{name}</span>
-                    <span className="c2-side-account__role">{roleLabel}</span>
+                    {!roleRepeatsName && (
+                      <span className="c2-side-account__role">{roleLabel}</span>
+                    )}
                   </span>
                 )}
               </UnstyledButton>
@@ -223,19 +225,6 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
               {label}
             </Menu.Item>
           ))}
-          {/* The in-app Guide (docs/ui-ux-improvements.md D2). Below `lg` this
-              menu is the only way in; at `lg`+ the sidebar's own utility row
-              carries it, so the item and its divider drop here and this variant
-              never mounts a second GuideSheet. The dashboard additionally
-              carries its own "?" in the toolbar. */}
-          {!sidebar && (
-            <>
-              <Menu.Divider />
-              <Menu.Item leftSection={<IconBook size={16} />} onClick={() => setGuideOpen(true)}>
-                Guide
-              </Menu.Item>
-            </>
-          )}
           <Menu.Divider />
           <Menu.Label>Settings</Menu.Label>
           <Menu.Item
@@ -267,7 +256,6 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
         onClose={() => setNotificationsOpen(false)}
       />
       <PreferencesModal opened={preferencesOpen} onClose={() => setPreferencesOpen(false)} />
-      {!sidebar && <GuideSheet opened={guideOpen} onClose={() => setGuideOpen(false)} />}
     </>
   );
 }

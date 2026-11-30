@@ -384,8 +384,8 @@ the floating fullscreen button — never over the canvas
   the wizard's Other settings step). Titles render via the `pinnedHeader` template target
   (panel list: `pinned`). Design: [docs/pinned-events.md](docs/pinned-events.md);
   flags: [docs/feature-flags.md](docs/feature-flags.md).
-- **Event search (calendar-only):** the shell header's "Search events" button at
-  `lg`+ (below `lg`: the calendar control pill's search circle left of the filter
+- **Event search:** the shell header's "Search events" button at `lg`+ on **every
+  route** (below `lg`: the calendar control pill's search circle left of the filter
   button, via `SearchPanelContext`) opens a modal whose **chrome is always
   mounted** (zoom-from-trigger transition like `PinnedEventsPanel`) while only the
   **body is lazy-loaded** (`dynamic` + `ssr: false`, skeleton fallback inside the

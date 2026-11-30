@@ -18,8 +18,9 @@ Holder (KAH) constraints, with Google Calendar as the event/visibility layer.
 
 ## 1.1 Status
 
-- All work through changelog **1.454 (the desktop sidebar's anatomy and grouped navigation)**
-  is shipped, plus **1.455** (rail tabs sized to their names + wheel panning), including
+- All work through changelog **1.456 (a three-zone sidebar, search back in the header and a
+  `desktopChrome` flag that actually flips)** is shipped, plus **1.455** (rail tabs sized to
+  their names + wheel panning) and **1.454** (the sidebar's grouped navigation), including
   the **1.453** one-row desktop calendar chrome, the **1.452** unified
   Toast Notification, the **1.451** centred event-history dialog, the **1.450** view-list
   management, the **1.448/1.449** demo-dataset theme + relabel pass,
@@ -3876,6 +3877,43 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   0 throughout, and at the end (368 = max) the wheel leaves `scrollLeft` at 368. Docs:
   [`dashboard-views.md`](docs/dashboard-views.md) §1.1, [`desktop-responsive.md`](docs/desktop-responsive.md)
   §1.4, [`AGENTS.md`](AGENTS.md). No schema change.
+
+- 1.456 **The sidebar got slim, search went back to the header, and the `desktopChrome` flag
+  started working** — three removals and one real bug.
+  **(1)** The column is now **three zones, all of them destinations** (grouped nav ·
+  Settings · account row): the brand row (`SidebarBrand`) and its `/icon.svg` + wordmark are
+  **deleted, not parked** — the shell has no desktop identity, and `/login`, the launch shell
+  and `WaitOverlay` keep the mark — along with `.c2-side-brand*` and `.c2-side__top`. The
+  column's 8px padding is now the whole top edge, so the rail's clusters start where the
+  expanded column's first label does.
+  **(2)** The in-app **Guide is deleted, not parked** (the admin judged it not useful):
+  `GuideSheet.tsx`, `src/lib/help/` (content module + its tests), the profile-menu row and
+  divider, the sidebar's `SidebarAction` row, and the `SidebarAction` export itself. Nothing
+  replaced it; `docs/user-guide.md` stays the reference. The utility zone now holds Settings
+  alone and **renders nothing when empty**, so a non-admin's column is nav + account with no
+  orphaned hairline (its list is labelled "Settings", not "Help and settings").
+  **(3)** Search went **back to the header's top right** on **every route** at `lg`
+  (`{isDashboard && …}` gate removed, so `searchButtonRef` is always mounted and ⌘/Ctrl-K now
+  zooms from it everywhere); `SidebarSearchTrigger.tsx` deleted. Below `lg` the calendar's
+  control pill keeps its circle.
+  **(4)** The account row stopped printing the break-glass root's name twice
+  ("Admin / Admin"): the role line is suppressed when it merely repeats the display name, in
+  the row and in the menu's profile block. Real users keep `Name / Admin · phone`.
+  **(5)** The reported **"desktopChrome flag does nothing"** was a real server-side bug, not a
+  client one: `/api/dashboard/load` answered from its own copy of the 60s config cache because
+  `next dev` can instantiate `src/lib/cache.ts` more than once (server-action graph vs
+  route-handler graph), so `invalidateConfigCache` on the write cleared a `Map` the read never
+  touched — flips landed one change late. The TTL maps now live on `globalThis`
+  (`__c2TtlCache`), which fixes every cached config read, not just flags. The save also clears
+  the device dashboard snapshots and fires `cloudy2:prefs-changed` (the D5 handoff), and the
+  flag's own description now states the measured truth: the rail needs an 840px row (≈1120px
+  window with the sidebar expanded) and below 800px the compact row renders either way.
+  Verified end-to-end: four alternating flips, each payload and rendered row matching
+  (`/api/dashboard/load` → `.c2-rail-row` / `.c2-compact-cluster`). Docs:
+  [`desktop-responsive.md`](docs/desktop-responsive.md) §1.2, [`event-search.md`](docs/event-search.md),
+  [`feature-flags.md`](docs/feature-flags.md), [`user-guide.md`](docs/user-guide.md),
+  [`dashboard-views.md`](docs/dashboard-views.md), [`ui-ux-improvements.md`](docs/ui-ux-improvements.md)
+  (D2 removed, C13 follow-up), [`AGENTS.md`](AGENTS.md). No schema change.
 
 ## 1.4 Open items & next steps
 

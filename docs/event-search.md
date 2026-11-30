@@ -1,7 +1,7 @@
 # 1. Event search
 
-A calendar-only **fuzzy** free-text search over every department calendar, launched
-from the shell header's "Search events" button (calendar page at `lg`+) or the
+A **fuzzy** free-text search over every department calendar, launched from the
+shell header's "Search events" button (every route at `lg`+) or the
 calendar-page bottom control pill's search circle (below `lg`).
 It reads the **layered events cache** for the months the date window touches,
 trims the result to the exact window, and Fuse.js-ranks title/location/type/
@@ -257,8 +257,9 @@ visible count.
   The Modal unmounts its children on close (Mantine's default `keepMounted:
 false`), so the search state resets for free on every reopen; the chrome
   stays mounted and keeps the history list (§1.10).
-- Owned by `AppShellShell` and **calendar-only**: at `lg`+ the shell header's
-  "Search events" button opens it; below `lg` the floating control pill's own
+- Owned by `AppShellShell`: at `lg`+ the shell header's "Search events" button
+  opens it on **every route** (1.456 moved it back out of the sidebar, which no
+  longer carries a search row); below `lg` the floating control pill's own
   search circle (left of the filter button) does. The desktop trigger is a
   `brand-8` pill **34px** tall — one step taller than the 30px pinned-events pill,
   so it lines up with the refresh/profile icons (`size="compact-md"`, `radius="xl"`,

@@ -4802,12 +4802,14 @@ html.c2-low-end::view-transition-group(*) {
 /* ==========================================================================
    Desktop sidebar (docs/desktop-responsive.md §1.2)
 
-   Six zones — brand, search, grouped primary nav, the quiet utility row, and
-   one account row carrying the collapse toggle. The column is absolutely
-   positioned inside the fixed `<nav>` so its height comes from the nav's own
-   `top` → `bottom` anchor (the rule above) instead of Mantine's `100dvh` math,
-   and only the primary nav list scrolls: brand, search, the utility row and the
-   footer stay pinned, so a short window never clips a destination.
+   Three zones — the grouped primary nav, the quiet utility row (Settings) and
+   one account row carrying the collapse toggle. The brand and the search
+   trigger that used to open this column were removed in 1.456: the column is
+   chrome around destinations, and search went back to the header's top right.
+   The column is absolutely positioned inside the fixed `<nav>` so its height
+   comes from the nav's own `top` → `bottom` anchor (the rule above) instead of
+   Mantine's `100dvh` math, and only the primary nav list scrolls: the utility
+   row and the footer stay pinned, so a short window never clips a destination.
 
    The active row is deliberately three signals — tint, semibold, and a 3px
    accent bar — because tint + accent text alone is colour-only state (WCAG
@@ -4825,17 +4827,10 @@ html.c2-low-end::view-transition-group(*) {
     calc(0.625rem * var(--mantine-scale));
 }
 
-.c2-side__top {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: calc(0.375rem * var(--mantine-scale));
-}
-
 /* The only scrolling zone. No visible scrollbar (the rail's own idiom): the
    sidebar is a 240px column, and a 1px gutter stealing 6px of label room reads
-   as a layout bug rather than an affordance. It is a flex column so the utility
-   zone's `margin-top: auto` actually parks that cluster at the foot. */
+   as a layout bug rather than an affordance. It grows to fill the column, which
+   is what parks the utility row and the account row at the foot. */
 .c2-side__scroll {
   display: flex;
   flex-direction: column;
@@ -4888,14 +4883,6 @@ html.c2-low-end::view-transition-group(*) {
   height: 1px;
   margin-block: calc(0.5rem * var(--mantine-scale));
   background: var(--mantine-color-default-border);
-}
-
-/* Rail: in the expanded column the first group's label is the gap under the
-   search box. With the label gone the first cluster began flush against it
-   (measured 0px), so the active tile touched the search box; this is the same
-   half-rem the cluster breaks use, which keeps one vertical rhythm in the rail. */
-.c2-side--rail .c2-side__scroll {
-  padding-top: calc(0.5rem * var(--mantine-scale));
 }
 
 /* The quiet cluster between the nav list and the account row (Guide, Settings),
@@ -4977,19 +4964,15 @@ html.c2-low-end::view-transition-group(*) {
 
 /* Focus is a ring, distinct from the active fill, and never colour-only. */
 .c2-side-item:focus-visible,
-.c2-side-search:focus-visible,
 .c2-side-account:focus-visible,
-.c2-side__toggle:focus-visible,
-.c2-side-brand:focus-visible {
+.c2-side__toggle:focus-visible {
   outline: 2px solid var(--mantine-color-brand-6);
   outline-offset: 2px;
 }
 
 [data-mantine-color-scheme="dark"] .c2-side-item:focus-visible,
-[data-mantine-color-scheme="dark"] .c2-side-search:focus-visible,
 [data-mantine-color-scheme="dark"] .c2-side-account:focus-visible,
-[data-mantine-color-scheme="dark"] .c2-side__toggle:focus-visible,
-[data-mantine-color-scheme="dark"] .c2-side-brand:focus-visible {
+[data-mantine-color-scheme="dark"] .c2-side__toggle:focus-visible {
   outline-color: var(--mantine-color-brand-4);
 }
 
@@ -5013,96 +4996,6 @@ html.c2-low-end::view-transition-group(*) {
 
 .c2-side-item--rail::before {
   left: calc(-0.625rem * var(--mantine-scale));
-}
-
-/* --- Brand --------------------------------------------------------------- */
-
-.c2-side-brand {
-  display: flex;
-  align-items: center;
-  gap: calc(0.5rem * var(--mantine-scale));
-  height: calc(2.25rem * var(--mantine-scale));
-  padding-inline: calc(0.375rem * var(--mantine-scale));
-  border-radius: var(--mantine-radius-md);
-  cursor: pointer;
-}
-
-.c2-side-brand--rail {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-/* The app icon is a square, so the box is square: Mantine's Image root is the
-   box and its inner image fills it absolutely. */
-.c2-side-brand__mark {
-  flex: 0 0 auto;
-  width: calc(1.5rem * var(--mantine-scale));
-  height: calc(1.5rem * var(--mantine-scale));
-  user-select: none;
-}
-
-.c2-side-brand__word {
-  font-size: var(--mantine-font-size-md);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--mantine-color-text);
-  white-space: nowrap;
-}
-
-/* --- Search trigger ------------------------------------------------------ */
-
-.c2-side-search {
-  display: flex;
-  align-items: center;
-  gap: calc(0.5rem * var(--mantine-scale));
-  width: 100%;
-  height: calc(2.125rem * var(--mantine-scale));
-  padding-inline: calc(0.5rem * var(--mantine-scale));
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7));
-  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
-  cursor: pointer;
-  transition: border-color var(--c2-dur-micro) var(--c2-ease-out);
-}
-
-.c2-side-search:hover {
-  border-color: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-4));
-}
-
-.c2-side-search--rail {
-  width: calc(2.5rem * var(--mantine-scale));
-  margin-inline: auto;
-  padding-inline: 0;
-  justify-content: center;
-}
-
-.c2-side-search__icon {
-  flex: 0 0 auto;
-}
-
-.c2-side-search__label {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--mantine-font-size-sm);
-  text-align: left;
-}
-
-/* The shortcut printed inside the trigger is what turns ⌘K from a hidden
-   shortcut into a discoverable affordance. */
-.c2-side-search__kbd {
-  flex: 0 0 auto;
-  height: auto;
-  padding: 0 calc(0.25rem * var(--mantine-scale));
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-sm);
-  background: none;
-  font-size: 0.625rem;
-  line-height: normal;
-  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
 }
 
 /* --- Account row --------------------------------------------------------- */
@@ -5192,7 +5085,6 @@ html.c2-low-end::view-transition-group(*) {
    Mantine's, on the nav element). */
 @media (prefers-reduced-motion: reduce) {
   .c2-side-item,
-  .c2-side-search,
   .c2-side-account,
   .c2-side__toggle {
     transition: none;

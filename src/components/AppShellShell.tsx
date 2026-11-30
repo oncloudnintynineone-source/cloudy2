@@ -479,14 +479,15 @@ export function AppShellShell({
     setSearchOpen(true);
   }, []);
 
-  // Search is calendar-only: on desktop the header's "Search events" button
-  // opens it, below `lg` the floating bottom control pill does. Both reach this
-  // shell-owned modal through the context provided below.
+  // The header's "Search events" button opens it at `lg`+ on every route (1.456
+  // moved it back out of the sidebar); below `lg` the calendar's floating
+  // control pill does. Both reach this shell-owned modal through the context
+  // provided below.
   const searchPanelValue: SearchPanelValue = useMemo(() => ({ openSearch }), [openSearch]);
 
   // Desktop keyboard shortcut: ⌘/Ctrl-K opens search from anywhere in the shell.
-  // Anchor it to the header trigger when that is mounted (calendar at `lg`+);
-  // elsewhere there is no trigger, so the modal zooms from the viewport center.
+  // The header trigger is mounted on every route at `lg`+, so the modal zooms
+  // from it; below `lg` there is no trigger and it zooms from the centre.
   useHotkeys([
     [
       "mod+K",
@@ -1215,41 +1216,40 @@ export function AppShellShell({
                   indicator={pinnedTickerIndicator}
                 />
                 <Group gap={isNarrow ? 2 : "xs"} wrap="nowrap">
-                  {/* Search is calendar-only: the desktop header carries the
-                      visible trigger (below `lg` the floating control pill's
-                      search circle takes over, so this is hidden there). */}
-                  {isDashboard && (
-                    <Button
-                      ref={searchButtonRef}
-                      visibleFrom="lg"
-                      variant="subtle"
-                      c="white"
-                      radius="xl"
-                      size="compact-md"
-                      fz="sm"
-                      // Height comes from `.c2-header-search` in globals.css (34px,
-                      // matching the refresh/profile icons); the pill body/hover go
-                      // through Mantine's variant vars so its own rules still apply.
-                      // The disc is absolutely positioned at the pill's left edge (see
-                      // `.c2-header-search-icon`) so its circle is exactly the pill's
-                      // left cap — a `leftSection` would push it off-centre.
-                      className="c2-header-search"
-                      __vars={{
-                        "--button-bg": "var(--mantine-color-brand-8)",
-                        "--button-hover": "var(--mantine-color-brand-9)",
-                      }}
-                      onPointerEnter={preloadEventSearchBody}
-                      onFocus={preloadEventSearchBody}
-                      onPointerDown={preloadEventSearchBody}
-                      onTouchStart={preloadEventSearchBody}
-                      onClick={(e) => openSearch(e.currentTarget.getBoundingClientRect())}
-                    >
-                      <span className="c2-header-search-icon" aria-hidden>
-                        <IconSearch size={16} />
-                      </span>
-                      Search events
-                    </Button>
-                  )}
+                  {/* Search sits in the header's top right on every route at
+                      `lg`+ — 1.456 removed the sidebar's own search row and
+                      put the one trigger back here. Below `lg` the calendar's
+                      control pill carries its own search circle. */}
+                  <Button
+                    ref={searchButtonRef}
+                    visibleFrom="lg"
+                    variant="subtle"
+                    c="white"
+                    radius="xl"
+                    size="compact-md"
+                    fz="sm"
+                    // Height comes from `.c2-header-search` in globals.css (34px,
+                    // matching the refresh/profile icons); the pill body/hover go
+                    // through Mantine's variant vars so its own rules still apply.
+                    // The disc is absolutely positioned at the pill's left edge (see
+                    // `.c2-header-search-icon`) so its circle is exactly the pill's
+                    // left cap — a `leftSection` would push it off-centre.
+                    className="c2-header-search"
+                    __vars={{
+                      "--button-bg": "var(--mantine-color-brand-8)",
+                      "--button-hover": "var(--mantine-color-brand-9)",
+                    }}
+                    onPointerEnter={preloadEventSearchBody}
+                    onFocus={preloadEventSearchBody}
+                    onPointerDown={preloadEventSearchBody}
+                    onTouchStart={preloadEventSearchBody}
+                    onClick={(e) => openSearch(e.currentTarget.getBoundingClientRect())}
+                  >
+                    <span className="c2-header-search-icon" aria-hidden>
+                      <IconSearch size={16} />
+                    </span>
+                    Search events
+                  </Button>
                   <HeaderRefreshButton
                     onRefresh={handleForceRefresh}
                     disabled={isDashboard && !googleConfigured}
@@ -1286,7 +1286,6 @@ export function AppShellShell({
               isActive={isActive}
               onTap={handleTap}
               onToggleCollapsed={() => setCollapsed((value) => !value)}
-              onOpenSearch={openSearch}
               account={
                 isDesktop ? (
                   <UserMenu

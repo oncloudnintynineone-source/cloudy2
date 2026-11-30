@@ -74,26 +74,27 @@ flowchart LR
 `src/components/AppShellShell.tsx` (client) renders the whole authenticated shell:
 
 - **Navbar** — `AppShell navbar={{ width: collapsed ? 64 : 240, breakpoint: "lg",
-collapsed: { mobile: true } }}`: appears at `lg` with a **six-zone column**
+collapsed: { mobile: true } }}`: appears at `lg` with a **three-zone column**
   (`src/components/ShellSidebar/SidebarNav.tsx`) built from the same `items`
   array the mobile footer renders (`NavItem` constants in `AppShellShell.tsx`):
-  brand (`SidebarBrand`) → search trigger (`SidebarSearchTrigger`, printing the
-  platform's `⌘K`/`Ctrl K`) → grouped primary nav → utility cluster (Guide +
-  Settings) → account row (`UserMenu variant="sidebar"`) carrying the collapse
-  toggle. Only the primary groups scroll (`.c2-side__scroll`); the brand, search,
-  utility cluster and account row stay pinned, so a short window never clips a
-  destination.
+  grouped primary nav → utility row (Settings for admins) → account row
+  (`UserMenu variant="sidebar"`) carrying the collapse toggle. Only the primary
+  groups scroll (`.c2-side__scroll`); the utility row and the account row stay
+  pinned, so a short window never clips a destination. The column deliberately
+  holds **no brand and no search trigger** (both removed in 1.456): the shell's
+  identity lives on `/login`, the launch shell and `WaitOverlay`, and the
+  header's top-right `Search events` button is the one desktop search entry.
   - **Grouped, labelled navigation** — the information architecture is pure and
     unit-tested (`src/lib/ui/sidebarNav.ts`: `SIDEBAR_GROUP_LABELS`,
     `SIDEBAR_GROUP_ORDER`, `ZONE_BY_HREF`, `buildSidebarSections`), mirroring the
     Settings tab strip's labelled groups: **Workspace** (Calendar, Parade State,
     Contacts) and **My work** (Double Booking, My Events, KAH Status), with
-    Settings in the utility cluster. Each group label is an uppercase
-    micro-label that is `aria-hidden` — the list under it is a real
-    `<ul aria-label="…">`, so the grouping reaches assistive tech once, not
-    twice. Items keep `aria-current="page"` (`aria-current` is omitted on the
-    Guide action, which opens a sheet rather than navigating) and the KAH entry
-    still reveals its breach badge asynchronously.
+    Settings in the utility row. Each group label is an uppercase micro-label
+    that is `aria-hidden` — the list under it is a real `<ul aria-label="…">`, so
+    the grouping reaches assistive tech once, not twice. Items keep
+    `aria-current="page"`, and the KAH entry still reveals its breach badge
+    asynchronously. The utility row renders only when it has an entry, so a
+    non-admin's column is nav + account with no orphaned hairline.
   - **Row states** — the active row is deliberately **three** signals: a tinted
     fill, semibold text, and a 3px accent bar (`.c2-side-item::before`), because
     fill + accent colour alone is colour-only state (WCAG 1.4.1) and vanishes in
@@ -109,10 +110,9 @@ collapsed: { mobile: true } }}`: appears at `lg` with a **six-zone column**
   width, so a row can never wrap mid-animation), rows become 40px squares whose
   names arrive on a right-side `Tooltip` while `aria-label`/`aria-current` stay
   put, and the group structure survives as clusters split by a hairline
-  (`.c2-side__sep`) instead of a flat icon column. The label that separates the
-  search box from the first group in the expanded column is gone in the rail, so
-  `.c2-side--rail .c2-side__scroll` restores it as a half-rem of top padding —
-  measured 0px before that, which left the active tile touching the search field.
+  (`.c2-side__sep`) instead of a flat icon column. The first cluster then starts
+  straight from the column's own top padding — there is no longer a search box
+  above it to keep a gap from.
   The `AppShell` `navbar.width` drops 240 → 64, which Mantine re-emits into the
   `--app-shell-navbar-width`/`-offset` CSS vars every render, so the main area's
   padding follows. The resize animates: the navbar gets an inline
