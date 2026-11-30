@@ -255,7 +255,11 @@ takes is the `desktopChrome` feature flag ([`feature-flags.md`](feature-flags.md
   The rail is the row's only flexible element, so it pans behind the shared
   `RailEdgeControl` edge fades when views overflow it — with a plateau fade, so
   the clipped label dissolves *under* the chevron instead of colliding with it —
-  and the ⌄ view-list chevron sits outside the scroller.
+  and the ⌄ view-list chevron sits outside the scroller. Each tab is only as wide
+  as its own icon + name: the per-tab drag handle and ⋮ menu are hover-revealed
+  **overlays** on the tab's edges rather than reserved space in the flow (touch,
+  which cannot hover, keeps them in the flow), and a vertical mouse wheel pans the
+  rail instead of scrolling the calendar beneath it.
 - **Compact navigator** (`compact`, and the fallback wherever a rail has no
   room): the row is laid out as two groups. A frosted **navigator slab**
   (`.c2-compact-cluster`, a **squircle**: 40px tall, 12px radius) holds the active

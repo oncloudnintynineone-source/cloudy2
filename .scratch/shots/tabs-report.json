@@ -1,0 +1,1434 @@
+﻿{
+ "rest": {
+  "rowW": 1168,
+  "listClient": 515,
+  "listScroll": 883,
+  "listPad": "14px / 14px",
+  "contentSum": 805,
+  "tabs": [
+   {
+    "name": "Month",
+    "itemW": 100.7,
+    "tabW": 100.7,
+    "labelW": 42.7,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 86.7,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "IPPT Training Pool",
+    "itemW": 173.1,
+    "tabW": 173.1,
+    "labelW": 115.1,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 159.1,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "Annual Leave Board",
+    "itemW": 184,
+    "tabW": 184,
+    "labelW": 126,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 170,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "Ops 2 Coordination",
+    "itemW": 181.8,
+    "tabW": 181.8,
+    "labelW": 123.8,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 167.8,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     }
+    ]
+   },
+   {
+    "name": "Roster Readiness",
+    "itemW": 165,
+    "tabW": 165,
+    "labelW": 107,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 151,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON"
+     }
+    ]
+   }
+  ]
+ },
+ "hover_first": {
+  "rowW": 1168,
+  "listClient": 515,
+  "listScroll": 883,
+  "listPad": "14px / 14px",
+  "contentSum": 805,
+  "tabs": [
+   {
+    "name": "Month",
+    "itemW": 100.7,
+    "tabW": 100.7,
+    "labelW": 42.7,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "svg"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 86.7,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "path"
+     }
+    ]
+   },
+   {
+    "name": "IPPT Training Pool",
+    "itemW": 173.1,
+    "tabW": 173.1,
+    "labelW": 115.1,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "path"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 159.1,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "Annual Leave Board",
+    "itemW": 184,
+    "tabW": 184,
+    "labelW": 126,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 170,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "Ops 2 Coordination",
+    "itemW": 181.8,
+    "tabW": 181.8,
+    "labelW": 123.8,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 167.8,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     }
+    ]
+   },
+   {
+    "name": "Roster Readiness",
+    "itemW": 165,
+    "tabW": 165,
+    "labelW": 107,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 151,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON"
+     }
+    ]
+   }
+  ]
+ },
+ "hover_middle": {
+  "rowW": 1168,
+  "listClient": 515,
+  "listScroll": 883,
+  "listPad": "14px / 14px",
+  "contentSum": 805,
+  "tabs": [
+   {
+    "name": "Month",
+    "itemW": 100.7,
+    "tabW": 100.7,
+    "labelW": 42.7,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 86.7,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "svg"
+     }
+    ]
+   },
+   {
+    "name": "IPPT Training Pool",
+    "itemW": 173.1,
+    "tabW": 173.1,
+    "labelW": 115.1,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "svg"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 159.1,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "path"
+     }
+    ]
+   },
+   {
+    "name": "Annual Leave Board",
+    "itemW": 184,
+    "tabW": 184,
+    "labelW": 126,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "path"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 170,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "Ops 2 Coordination",
+    "itemW": 181.8,
+    "tabW": 181.8,
+    "labelW": 123.8,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 167.8,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     }
+    ]
+   },
+   {
+    "name": "Roster Readiness",
+    "itemW": 165,
+    "tabW": 165,
+    "labelW": 107,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 151,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON"
+     }
+    ]
+   }
+  ]
+ },
+ "hover_last": {
+  "rowW": 1168,
+  "listClient": 515,
+  "listScroll": 883,
+  "listPad": "14px / 14px",
+  "contentSum": 805,
+  "tabs": [
+   {
+    "name": "Month",
+    "itemW": 100.7,
+    "tabW": 100.7,
+    "labelW": 42.7,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": null
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 86.7,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "DIV"
+     }
+    ]
+   },
+   {
+    "name": "IPPT Training Pool",
+    "itemW": 173.1,
+    "tabW": 173.1,
+    "labelW": 115.1,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "DIV"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 159.1,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "A"
+     }
+    ]
+   },
+   {
+    "name": "Annual Leave Board",
+    "itemW": 184,
+    "tabW": 184,
+    "labelW": 126,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "A"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 170,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "Ops 2 Coordination",
+    "itemW": 181.8,
+    "tabW": 181.8,
+    "labelW": 123.8,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 167.8,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "svg"
+     }
+    ]
+   },
+   {
+    "name": "Roster Readiness",
+    "itemW": 165,
+    "tabW": 165,
+    "labelW": 107,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "svg"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 151,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "path"
+     }
+    ]
+   }
+  ]
+ },
+ "afterUnhover": {
+  "rowW": 1168,
+  "listClient": 515,
+  "listScroll": 883,
+  "listPad": "14px / 14px",
+  "contentSum": 805,
+  "tabs": [
+   {
+    "name": "Month",
+    "itemW": 100.7,
+    "tabW": 100.7,
+    "labelW": 42.7,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 86.7,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "IPPT Training Pool",
+    "itemW": 173.1,
+    "tabW": 173.1,
+    "labelW": 115.1,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 159.1,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "Annual Leave Board",
+    "itemW": 184,
+    "tabW": 184,
+    "labelW": 126,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 170,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "Ops 2 Coordination",
+    "itemW": 181.8,
+    "tabW": 181.8,
+    "labelW": 123.8,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 167.8,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     }
+    ]
+   },
+   {
+    "name": "Roster Readiness",
+    "itemW": 165,
+    "tabW": 165,
+    "labelW": 107,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 151,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON"
+     }
+    ]
+   }
+  ]
+ },
+ "wheel": {
+  "before": {
+   "scrollLeft": 0,
+   "max": 368,
+   "pageY": 0
+  },
+  "vertical": {
+   "scrollLeft": 120,
+   "max": 368,
+   "pageY": 0
+  },
+  "verticalAgain": {
+   "scrollLeft": 240,
+   "max": 368,
+   "pageY": 0
+  },
+  "ctrl": {
+   "scrollLeft": 240,
+   "max": 368,
+   "pageY": 0
+  },
+  "atEnd": {
+   "before": {
+    "scrollLeft": 368,
+    "max": 368,
+    "pageY": 0
+   },
+   "after": {
+    "scrollLeft": 368,
+    "max": 368,
+    "pageY": 0
+   }
+  }
+ },
+ "dark": {
+  "rowW": 1168,
+  "listClient": 515,
+  "listScroll": 883,
+  "listPad": "14px / 14px",
+  "contentSum": 805,
+  "tabs": [
+   {
+    "name": "Month",
+    "itemW": 100.7,
+    "tabW": 100.7,
+    "labelW": 42.7,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 86.7,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "svg"
+     }
+    ]
+   },
+   {
+    "name": "IPPT Training Pool",
+    "itemW": 173.1,
+    "tabW": 173.1,
+    "labelW": 115.1,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "svg"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 159.1,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "path"
+     }
+    ]
+   },
+   {
+    "name": "Annual Leave Board",
+    "itemW": 184,
+    "tabW": 184,
+    "labelW": 126,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "path"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 170,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     }
+    ]
+   },
+   {
+    "name": "Ops 2 Coordination",
+    "itemW": 181.8,
+    "tabW": 181.8,
+    "labelW": 123.8,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 167.8,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     }
+    ]
+   },
+   {
+    "name": "Roster Readiness",
+    "itemW": 165,
+    "tabW": 165,
+    "labelW": 107,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 151,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON"
+     }
+    ]
+   }
+  ]
+ },
+ "coarse": {
+  "rowW": 1168,
+  "listClient": 515,
+  "listScroll": 1183,
+  "listPad": "14px / 14px",
+  "contentSum": 1105,
+  "tabs": [
+   {
+    "name": "Month",
+    "itemW": 160.7,
+    "tabW": 100.7,
+    "labelW": 42.7,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": 0,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "static",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "svg"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 132.7,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "static",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "path"
+     }
+    ]
+   },
+   {
+    "name": "IPPT Training Pool",
+    "itemW": 233.1,
+    "tabW": 173.1,
+    "labelW": 115.1,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": 0,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "static",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "svg"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 205.1,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "static",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "path"
+     }
+    ]
+   },
+   {
+    "name": "Annual Leave Board",
+    "itemW": 244,
+    "tabW": 184,
+    "labelW": 126,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": 0,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "static",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "svg"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 216,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "static",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     }
+    ]
+   },
+   {
+    "name": "Ops 2 Coordination",
+    "itemW": 241.8,
+    "tabW": 181.8,
+    "labelW": 123.8,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": 0,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "static",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 213.8,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "static",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "SPAN"
+     }
+    ]
+   },
+   {
+    "name": "Roster Readiness",
+    "itemW": 225,
+    "tabW": 165,
+    "labelW": 107,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": 0,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "static",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "SPAN"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 197,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "static",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "svg"
+     }
+    ]
+   }
+  ]
+ },
+ "coarseMedia": {
+  "coarse": true,
+  "fine": false,
+  "hoverNone": true
+ },
+ "w1280": {
+  "rowW": 1008,
+  "listClient": 355,
+  "listScroll": 883,
+  "listPad": "14px / 14px",
+  "contentSum": 805,
+  "tabs": [
+   {
+    "name": "Month",
+    "itemW": 100.7,
+    "tabW": 100.7,
+    "labelW": 42.7,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON[tab]"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 86.7,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "svg"
+     }
+    ]
+   },
+   {
+    "name": "IPPT Training Pool",
+    "itemW": 173.1,
+    "tabW": 173.1,
+    "labelW": 115.1,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "svg"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 159.1,
+      "opacity": 1,
+      "pe": "auto",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": true,
+      "hitTag": "path"
+     }
+    ]
+   },
+   {
+    "name": "Annual Leave Board",
+    "itemW": 184,
+    "tabW": 184,
+    "labelW": 126,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "path"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 170,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     }
+    ]
+   },
+   {
+    "name": "Ops 2 Coordination",
+    "itemW": 181.8,
+    "tabW": 181.8,
+    "labelW": 123.8,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "P"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 167.8,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON"
+     }
+    ]
+   },
+   {
+    "name": "Roster Readiness",
+    "itemW": 165,
+    "tabW": 165,
+    "labelW": 107,
+    "padX": "16px / 16px",
+    "chips": [
+     {
+      "side": "start",
+      "w": 28,
+      "xFromItemLeft": -14,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "BUTTON"
+     },
+     {
+      "side": "end",
+      "w": 28,
+      "xFromItemLeft": 151,
+      "opacity": 0,
+      "pe": "none",
+      "position": "absolute",
+      "overLabel": false,
+      "overIcon": false,
+      "hitIsChip": false,
+      "hitTag": "SPAN"
+     }
+    ]
+   }
+  ]
+ }
+}
+

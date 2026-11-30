@@ -19,7 +19,8 @@ Holder (KAH) constraints, with Google Calendar as the event/visibility layer.
 ## 1.1 Status
 
 - All work through changelog **1.454 (the desktop sidebar's anatomy and grouped navigation)**
-  is shipped, including the **1.453** one-row desktop calendar chrome, the **1.452** unified
+  is shipped, plus **1.455** (rail tabs sized to their names + wheel panning), including
+  the **1.453** one-row desktop calendar chrome, the **1.452** unified
   Toast Notification, the **1.451** centred event-history dialog, the **1.450** view-list
   management, the **1.448/1.449** demo-dataset theme + relabel pass,
   the **1.446** filter-dialog Event-name row + whole-group All/Clear,
@@ -3850,6 +3851,31 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   `gray-7`/`dark-1` (8.18:1 / 8.06:1). Docs: [`desktop-responsive.md`](docs/desktop-responsive.md)
   §1.2, [`accessibility.md`](docs/accessibility.md) §1.7, [`ui-ux-improvements.md`](docs/ui-ux-improvements.md)
   §1.6.13 (C13). No schema change.
+- 1.455 **Rail tabs are only as wide as their names — and the wheel now pans the rail**: the desktop
+  view rail reserved **60px per tab** for two hover-revealed controls nobody can see at rest (a 28px
+  drag handle + a 28px ⋮ menu, both in the flow, plus their 2px gaps), so "Month" measured ~166px for
+  a 43px word and the five-view fixture's strip measured **1145px**. Both are now **overlays**:
+  absolutely positioned and centred on the tab's own edges (−14px / +14px from the item box), so they
+  straddle the tab's Mantine padding — the 16px per side *is* the parking space that keeps a revealed
+  chip off the icon and the name, and the CSS comment says not to tighten it. Per-tab overhead drops
+  **120 → 58px** (icon 18 + gap 10 + padding 32) and the fixture to **805px**; measured
+  `overLabel`/`overIcon` are `false` for all five tabs in both hover states. At rest the chips are
+  `pointer-events: none` as well as invisible, so a chip parked on the neighbour's padding can never
+  swallow a tap meant for that neighbour's tab — measured by `elementFromPoint` at the chip's centre:
+  the tab button at rest, the chip while hovered. The scroller gains 14px inline padding (the first
+  tab's handle is no longer clipped, and the last tab's ⋮ adds nothing to `scrollWidth` — no phantom
+  pan for `useScrollEdges` to report), and the Add-view button's margin goes 4 → 14px to give that ⋮
+  a berth. Touch keeps the in-flow reserved layout: there is no hover to reveal the chips, and a
+  permanently-live overlay would be exactly the invisible target on someone else's tile that the
+  bottom nav's chevron avoids. Also new: [`wheelPan.ts`](src/lib/ui/wheelPan.ts) — a vertical mouse
+  wheel **pans the rail** instead of scrolling the calendar under it, through a non-passive native
+  listener (React's `onWheel` is passive, so `preventDefault` there is ignored) and a pure
+  `resolveWheelPan` that refuses zoom gestures (ctrl/⌘), leaves horizontal-dominant wheels to the
+  browser so trackpad inertia survives, scales line/page deltas, and hands the event back at either
+  end so the page scrolls. Measured: 0 → 120 → 240px per notch, ctrl+wheel a no-op, `window.scrollY`
+  0 throughout, and at the end (368 = max) the wheel leaves `scrollLeft` at 368. Docs:
+  [`dashboard-views.md`](docs/dashboard-views.md) §1.1, [`desktop-responsive.md`](docs/desktop-responsive.md)
+  §1.4, [`AGENTS.md`](AGENTS.md). No schema change.
 
 ## 1.4 Open items & next steps
 

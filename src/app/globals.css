@@ -1206,24 +1206,63 @@ html.c2-low-end::view-transition-group(*) {
 
 /* View-tab management affordances (docs/dashboard-views.md §1.1): since the
    Manage-views modal merged into the strip, each desktop tab carries a drag
-   handle (left) and a ⋮ menu (right) beside the tab button. They reveal on
-   hover/focus of the strip item so the resting strip stays as quiet as the old
-   tab row, and stay visible on touch devices, where hover never happens.
-   Opacity-only: the affordances always reserve their width, so revealing never
-   shifts the strip. */
+   handle (left) and a ⋮ menu (right) beside the tab button.
+
+   They are **overlays**, not siblings in the flow: a tab must be only as wide
+   as its own icon + name, and the old layout reserved 60px per tab (28 + 2 +
+   28 + 2) for two controls nobody can see at rest. Each chip is centred on the
+   tab's own edge, so it straddles 14px inside and 14px outside — and the tab's
+   Mantine padding (16px per side, spacing-md) is exactly the parking space that
+   keeps the clip off the icon and the name. **Keep that padding**: tightening it
+   is what would make a revealed chip cover the tab's own content.
+
+   `pointer-events: none` until revealed matters as much as the opacity: an
+   invisible chip parked on the neighbour's padding must never swallow a tap
+   meant for that neighbour's tab (the same reason the bottom nav's edge chevron
+   is `pointer-events: none`). */
 .c2-view-tab .c2-tab-affordance {
+  position: absolute;
+  top: 50%;
   opacity: 0;
+  pointer-events: none;
   transition: opacity var(--c2-dur-micro) var(--c2-ease-out);
+  z-index: 1;
+}
+
+.c2-view-tab .c2-tab-affordance--start {
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+
+.c2-view-tab .c2-tab-affordance--end {
+  right: 0;
+  transform: translate(50%, -50%);
 }
 
 .c2-view-tab:hover .c2-tab-affordance,
 .c2-view-tab:focus-within .c2-tab-affordance {
   opacity: 1;
+  pointer-events: auto;
+}
+
+/* A revealed chip paints over the neighbour's padding, and the neighbour is
+   later in the DOM — so the hovered/focused item has to win the paint order. */
+.c2-view-tab:hover,
+.c2-view-tab:focus-within {
+  z-index: 2;
 }
 
 @media (pointer: coarse) {
+  /* Touch keeps the in-flow, width-reserved layout: there is no hover to reveal
+     the chips, so they are permanent — and a permanent chip parked on the
+     neighbour's padding would be a live target sitting on someone else's tap
+     area, which is exactly what `pointer-events: none` above exists to prevent.
+     The rail's own spacing (`gap: 2` on the item) returns with them. */
   .c2-view-tab .c2-tab-affordance {
+    position: static;
+    transform: none;
     opacity: 1;
+    pointer-events: auto;
   }
 }
 
@@ -2524,11 +2563,18 @@ html.c2-low-end::view-transition-group(*) {
 /* The rail's scroller: one line, panned by swipe / wheel / keyboard, with the
    shared edge affordance in place of a scrollbar — a classic scrollbar would
    add height to a row that is only as tall as its 36px controls (the mobile
-   control pill's strip hides its scrollbar for the same reason). */
+   control pill's strip hides its scrollbar for the same reason).
+
+   The 14px inline padding is the overlay chips' parking space at the two
+   extremes (`.c2-tab-affordance`): without it the first tab's handle would be
+   clipped by the scroller, and the last tab's ⋮ would spill past the content box
+   and add a phantom 14px to `scrollWidth` (a pan with nothing to reveal, which
+   `useScrollEdges` would faithfully report as a live edge). */
 .c2-view-rail-list {
   display: flex;
   flex-wrap: nowrap;
   overflow-x: auto;
+  padding-inline: calc(0.875rem * var(--mantine-scale));
   scrollbar-width: none;
 }
 

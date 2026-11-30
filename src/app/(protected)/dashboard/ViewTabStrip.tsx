@@ -7,6 +7,7 @@ import { IconChevronDown, IconPlus } from "@tabler/icons-react";
 import { RailEdgeControl } from "@/components/RailEdgeControl";
 import { SortableList, SortableRow } from "@/components/SortableRow";
 import { useScrollEdges } from "@/lib/ui/scrollEdges";
+import { useWheelPan } from "@/lib/ui/wheelPan";
 import { useDashboardTabStatus } from "./DashboardDataContext";
 import { useViewActions, ViewRowMenu } from "./ViewActions";
 import { ViewListPopover } from "./ViewListPopover";
@@ -19,15 +20,19 @@ import type { DashboardViewTab } from "@/lib/dashboardViews/views";
  * inside the chrome's single desktop row, beside the period label and the date
  * controls, which makes it the row's **only flexible element**: it takes what
  * the date controls leave and pans horizontally when there are more views than
- * fit, with the shared edge affordance (`RailEdgeControl` + `useScrollEdges`,
- * the bottom-nav / Settings-strip idiom) signalling the clipped side. The
- * trailing chevron opens the same manageable popover the mobile pill and the
- * compact navigator trigger open, and it sits **outside** the scroller — so an
- * overflowed rail is manageable without panning it, and ⌄ stays reachable.
+ * fit — by swipe, by keyboard, and by a plain vertical mouse wheel
+ * (`useWheelPan`), with the shared edge affordance (`RailEdgeControl` +
+ * `useScrollEdges`, the bottom-nav / Settings-strip idiom) signalling the
+ * clipped side. The trailing chevron opens the same manageable popover the
+ * mobile pill and the compact navigator trigger open, and it sits **outside**
+ * the scroller — so an overflowed rail is manageable without panning it, and ⌄
+ * stays reachable.
  * Each tab is a sortable row: a drag handle leads and the ⋮ menu (Share / Edit /
- * Delete) trails, both revealed on hover/focus and always shown on touch
- * (`.c2-tab-affordance` in globals.css — the affordances reserve their width, so
- * revealing never shifts the rail).
+ * Delete) trails. Both are **overlays**, absolutely positioned on the tab's own
+ * edges and revealed on hover/focus (always shown on touch), so a tab is only
+ * as wide as its icon + name (`.c2-tab-affordance` in globals.css); they park
+ * in the tab's 16px inline padding, which is why a rail tab must keep that
+ * padding.
  *
  * Extracted from `DashboardView` so it reads the shared `ViewActions` context
  * (the optimistic reorder engine both lists share) without re-rendering the
@@ -88,6 +93,11 @@ export function ViewTabStrip({ activeId, onSwitch, onIntent, className }: ViewTa
     }
   }, [activeId]);
   const edges = useScrollEdges(tabListElRef);
+  // A vertical mouse wheel pans the rail instead of scrolling the page under it
+  // (a mouse has no horizontal axis, and the rail's only other gesture is a
+  // swipe, which a mouse cannot make). Trackpad pans and zoom gestures are left
+  // to the browser — see `resolveWheelPan`.
+  useWheelPan(tabListElRef);
 
   return (
     <Group align="center" wrap="nowrap" gap={0} className={className}>
@@ -149,7 +159,10 @@ export function ViewTabStrip({ activeId, onSwitch, onIntent, className }: ViewTa
                       variant="subtle"
                       color="gray"
                       size={36}
-                      ml={4}
+                      // 14px clears the last tab's revealed ⋮ chip, which is
+                      // centred on that tab's edge and spills half its width
+                      // (`.c2-tab-affordance--end`) into this gap.
+                      ml={14}
                       aria-label="Add view"
                       title="Add view"
                       onClick={openAddView}
@@ -223,9 +236,18 @@ function StripItem({
       role="presentation"
       ref={innerRef}
       className="c2-view-tab"
-      style={{ display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0 }}
+      // The affordances are absolutely positioned on this box (globals.css), so
+      // it is their anchor; `gap` only comes into play where they return to the
+      // flow (coarse pointers, which have no hover to reveal them).
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 2,
+        flexShrink: 0,
+        position: "relative",
+      }}
     >
-      {handle && <span className="c2-tab-affordance">{handle}</span>}
+      {handle && <span className="c2-tab-affordance c2-tab-affordance--start">{handle}</span>}
       {children}
     </Box>
   );
@@ -291,7 +313,7 @@ const DashboardTab = memo(function DashboardTab({
         )}
       </Tabs.Tab>
       {canManage && (
-        <span className="c2-tab-affordance">
+        <span className="c2-tab-affordance c2-tab-affordance--end">
           <ViewRowMenu tab={tab} tabCount={tabCount} size={28} iconSize={16} />
         </span>
       )}

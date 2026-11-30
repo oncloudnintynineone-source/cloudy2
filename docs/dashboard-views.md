@@ -100,9 +100,21 @@ string maps to the first tab of that kind.
     span (`.c2-view-tab`) carrying the affordances as **siblings of the tab
     button** (the tab is a `<button>`, so nothing interactive may nest in it):
     a **drag handle** on the left and the **⋮ menu** on the right, both in
-    `.c2-tab-affordance` spans. They **reveal on hover/focus** of the item
-    (`opacity`, so the strip never reflows as they appear) and are **always
-    visible on coarse pointers**, where hover never happens. The handle is the
+    `.c2-tab-affordance` spans. They are **overlays**, absolutely positioned and
+    centred on the tab's own edges (each straddles 14px inside and 14px outside),
+    so a tab is only as wide as its own icon + name — the old in-flow layout
+    reserved 60px per tab for two controls nobody can see at rest, and the rail's
+    measure went 1145 → 845px for the same five views. They **reveal on
+    hover/focus** of the item (`opacity`, so the strip never reflows as they
+    appear) and are **always visible on coarse pointers**, where hover never
+    happens — there they keep the in-flow, width-reserved layout, because a
+    permanent chip parked on the neighbour's padding would be a live target on
+    someone else's tap area. At rest they are also `pointer-events: none`, so an
+    invisible chip can never swallow a tap meant for the neighbouring tab; the
+    tab's own 16px inline padding is the parking space that keeps a revealed chip
+    clear of the icon and the name (**do not tighten it**), and the scroller's
+    14px end padding is where the first tab's handle and the last tab's ⋮ land so
+    neither is clipped nor adds a phantom pan. The handle is the
     shared `useReorderRows` control in the locked `reorderDrag` mode (**drag
     only**); dropping commits `reorderDashboardViews` (one batched
     `UPDATE … FROM (VALUES …)` for the whole strip) — see
@@ -199,8 +211,13 @@ string maps to the first tab of that kind.
     **only flexible element** (`flex: 1 100 auto` in `.c2-view-rail` — the shrink
     weight is the point: a tight row is taken out of the rail, not spread across
     the row): it takes exactly what the date controls leave, and when there are
-    more views than fit it **pans** behind the shared `RailEdgeControl` edge fades
-    (the bottom-nav / `SettingsTabs` idiom) with no scrollbar; the ⌄ sits outside
+    more views than fit it **pans** — by swipe, by keyboard, and, on a mouse, by a
+    plain vertical wheel (`useWheelPan`/`resolveWheelPan`: a rail that only pans
+    horizontally would otherwise scroll the calendar underneath it) — behind the
+    shared `RailEdgeControl` edge fades (the bottom-nav / `SettingsTabs` idiom)
+    with no scrollbar; a horizontal-dominant wheel is left to the browser so a
+    trackpad keeps its native inertia, and at either end the wheel is passed
+    through so the page scrolls. The ⌄ sits outside
     the scroller, so the full list stays reachable at any pan position. The rail
     passes the control a **plateau** fade (`railEdgeFade` — opaque across the outer
     two-thirds of the band, ramping only over the inner third): rail items are
@@ -1549,7 +1566,7 @@ t: eventTypeNames, b: sharerName }`. The owner's effective filters are
 | `src/lib/userPrefs/queries.ts` + `actions.ts`         | `user_preferences` row: parade filters (incl. `saveParadeFilters`)                                                                                                                                                |
 | `src/app/(protected)/dashboard/DashboardView.tsx`     | Chrome shell: optimistic tab switch + period rules + tab-URL prefetch, filter state, schedule zoom + month zoom state & widths; mounts `ViewActionsProvider` + the pill/compact view triggers |
 | `src/app/(protected)/dashboard/DashboardScreen.tsx`   | Snapshot/warm-cache/preload owner; resolves the displayed context from `previewView ?? ?view=` so warm tab switches paint without waiting on the RSC                                                              |
-| `src/app/(protected)/dashboard/ViewTabStrip.tsx`      | Desktop view rail: `SortableRow`-wrapped tabs with hover-revealed drag handle + **⋮ menu** affordances, trailing Add-view button and All-views popover chevron; the row's only flexible element, panning behind `RailEdgeControl` edge fades                                                    |
+| `src/app/(protected)/dashboard/ViewTabStrip.tsx`      | Desktop view rail: `SortableRow`-wrapped tabs whose hover-revealed drag handle + **⋮ menu** are overlays on the tab's own edges (a tab is only as wide as its icon + name), trailing Add-view button and All-views popover chevron; the row's only flexible element, panning by swipe, wheel (`useWheelPan`) and keyboard behind `RailEdgeControl` edge fades |
 | `src/app/(protected)/dashboard/ViewListPopover.tsx`   | View-list popover (strip chevron / mobile pill / compact trigger): sortable rows, load state + active tick, per-row **⋮ menu**, Add-view row                                                                       |
 | `src/app/(protected)/dashboard/ViewActions.tsx`       | Shared view-management engine: `useViewActions` context, the one `useReorderRows` instance, Edit/Share/Delete state + rules, `ViewRowMenu`                                                                        |
 | `src/app/(protected)/dashboard/ViewActionDialogs.tsx` | Re-hosted dialogs: Edit view (name + type + Edit filters… + Share view…), Share link, Delete confirm                                                                                                              |

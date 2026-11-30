@@ -9,7 +9,7 @@ const sql = postgres(url, { max: 1 });
 const mode = process.argv[2] ?? "peek";
 
 const KINDS = ["week", "weekv2", "weekgrid", "schedule", "agenda"];
-const NAMES = ["IPPT", "Leave", "Ops", "Roster"];
+const NAMES = ["IPPT", "Leave", "Ops", "Roster", "Agenda"];
 
 if (mode === "peek") {
   const users = await sql`select id, name, role from users order by id limit 10`;
@@ -34,6 +34,16 @@ if (mode === "peek") {
 } else if (mode === "prune") {
   const owner = process.argv[3];
   const names = [...NAMES, "IPPT Training Pool", "Annual Leave Board", "Ops 2 Coordination", "Roster Readiness"];
+  let del = [];
+  for (const name of names) {
+    const rows =
+      await sql`delete from user_dashboard_views where user_id = ${owner} and name = ${name} returning id, name`;
+    del = del.concat(rows);
+  }
+  console.log("deleted", del.length, JSON.stringify(del));
+} else if (mode === "del") {
+  const owner = process.argv[3];
+  const names = process.argv.slice(4);
   let del = [];
   for (const name of names) {
     const rows =

@@ -255,8 +255,10 @@ doc content here.
   tab strip opens the quick Add-view dialog; view management lives **on the view
   lists** (the Manage-views modal is gone — deleted, not parked): each desktop
   strip tab carries a hover/focus-revealed **drag handle** + **⋮ menu**
-  (Share/Edit/Delete) as siblings of the tab button (always visible on coarse
-  pointer), and the trailing chevron opens the **view-list popover** — sortable
+  (Share/Edit/Delete) as **overlays on the tab's own edges** — a tab is only as
+  wide as its icon + name, and on touch, which cannot hover, they return to the
+  flow and keep their reserved width — and the trailing chevron opens the
+  **view-list popover** — sortable
   rows (drag handle left, name middle, ⋮ right), a per-row
   **Edit** dialog
   (name + type + an **Edit filters…** button that switches to the view and opens its filter
