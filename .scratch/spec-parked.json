@@ -1,0 +1,68 @@
+{
+  "steps": [
+    {
+      "label": "parked-390-stale",
+      "url": "http://localhost:3000/zz-menu-probe",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "mobile": true,
+      "scheme": "dark",
+      "clearCookie": true,
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuNX0",
+      "waitMs": 2200,
+      "before": ["document.querySelector('[aria-haspopup]').click()"],
+      "afterScriptMs": 700,
+      "screenshot": "parked-390-dark.png",
+      "evaluate": {
+        "zoomRow": "return String(document.querySelectorAll('[aria-label=\"Page zoom\"]').length)",
+        "zoomWord": "var p=document.querySelector('[role=\"menu\"]');return p?JSON.stringify(p.textContent.replace(/\\s+/g,' ').slice(0,120)):'no menu'",
+        "clientWidth": "return String(document.documentElement.clientWidth)",
+        "vvScale": "return String(window.visualViewport&&window.visualViewport.scale)",
+        "metas": "return Array.from(document.querySelectorAll('meta[name=\"viewport\"]')).map(function(m){return m.getAttribute('content')}).join(' ;; ')",
+        "baseAttrs": "return String(document.querySelectorAll('meta[name=\"viewport\"][data-c2-base]').length)",
+        "headZoomScript": "return String(Array.from(document.querySelectorAll('head script')).filter(function(s){return /cloudy2/.test(s.textContent)}).length)",
+        "cookie": "var m=/(?:^|;\\s*)cloudy2\\.ui=([^;]*)/.exec(document.cookie);if(!m)return 'none';var b=decodeURIComponent(m[1]).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return new TextDecoder().decode(Uint8Array.from(atob(b),function(c){return c.charCodeAt(0)}))"
+      }
+    },
+    {
+      "label": "parked-1280-stale",
+      "url": "http://localhost:3000/zz-menu-probe",
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "scheme": "light",
+      "clearCookie": true,
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuNX0",
+      "waitMs": 2200,
+      "before": ["document.querySelector('[aria-haspopup]').click()"],
+      "afterScriptMs": 700,
+      "screenshot": "parked-1280-light.png",
+      "evaluate": {
+        "zoomRow": "return String(document.querySelectorAll('[aria-label=\"Page zoom\"]').length)",
+        "menuText": "var p=document.querySelector('[role=\"menu\"]');return p?JSON.stringify(p.textContent.replace(/\\s+/g,' ').slice(0,120)):'no menu'",
+        "dividers": "var p=document.querySelector('[role=\"menu\"]');return String(p?p.querySelectorAll('hr,[data-divider]').length:-1)",
+        "clientWidth": "return String(document.documentElement.clientWidth)",
+        "metas": "return Array.from(document.querySelectorAll('meta[name=\"viewport\"]')).map(function(m){return m.getAttribute('content')}).join(' ;; ')",
+        "cookie": "var m=/(?:^|;\\s*)cloudy2\\.ui=([^;]*)/.exec(document.cookie);if(!m)return 'none';var b=decodeURIComponent(m[1]).replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return new TextDecoder().decode(Uint8Array.from(atob(b),function(c){return c.charCodeAt(0)}))"
+      }
+    },
+    {
+      "label": "parked-390-clean",
+      "url": "http://localhost:3000/zz-menu-probe",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "mobile": true,
+      "scheme": "dark",
+      "clearCookie": true,
+      "waitMs": 2000,
+      "evaluate": {
+        "zoomRow": "return String(document.querySelectorAll('[aria-label=\"Page zoom\"]').length)",
+        "clientWidth": "return String(document.documentElement.clientWidth)",
+        "metas": "return Array.from(document.querySelectorAll('meta[name=\"viewport\"]')).map(function(m){return m.getAttribute('content')}).join(' ;; ')",
+        "headZoomScript": "return String(Array.from(document.querySelectorAll('head script')).filter(function(s){return /cloudy2/.test(s.textContent)}).length)"
+      }
+    }
+  ]
+}

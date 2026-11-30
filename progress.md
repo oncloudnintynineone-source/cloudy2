@@ -4016,6 +4016,20 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) A11 (revised 1.456 → here), [`AGENTS.md`](AGENTS.md).
   No schema change.
 
+- 1.462 **Page zoom is parked — hidden at every screen size** — the 1.458 feature stays in the
+  codebase but nothing reaches it: `PAGE_ZOOM_ENABLED` in `src/lib/ui/pageZoom.ts` is `false`, so the
+  profile menu renders neither the **Zoom** row nor its divider (theme rows → Settings, at every
+  width), `layout.tsx` emits no pre-paint script, and the client side never writes a viewport meta
+  (`applyPageZoom` returns early; `readPageZoom` reports 100%) — every document loads at the browser
+  default. One thing needed more than a hidden row: the launch shell and `offline.html` are static
+  documents that apply the cookie **before any bundle exists**, so on the first client render
+  `usePageZoomMeta` writes a remembered level back to 100% — otherwise a device that had zoomed would
+  keep launching that zoomed with no control left to undo it. The ladder, the `pageZoom` cookie field,
+  the mirrored scripts and their tests (pageZoom 21 cases, head script, launch shell 20) are
+  untouched, so the feature returns by flipping the constant. Docs:
+  [`accessibility.md`](docs/accessibility.md) §1.8.2 (new **Parked** paragraph),
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) B2, [`AGENTS.md`](AGENTS.md). No schema change.
+
 ## 1.4 Open items & next steps
 
 1. **`ADMIN_INITIAL_PASSWORD` + `ADMIN_PIN`** must be set on Vercel Preview, in the

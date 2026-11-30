@@ -297,6 +297,19 @@ path on a phone — and none at all in an **installed PWA**, where there is no
 browser menu, no `Ctrl`+`+`, and no address bar to pinch against. So the app owns
 page magnification itself.
 
+**Parked.** The control is **hidden at every screen size** for now:
+`PAGE_ZOOM_ENABLED` in `src/lib/ui/pageZoom.ts` is `false`. Nothing writes
+`initial-scale` while it is off — the profile-menu row and its divider are not
+rendered, the root layout emits no pre-paint script, and the client applier no-ops
+— so every document loads at the browser default. A level an earlier build left in
+`cloudy2.ui` is written back to 100% on the first client render, because the static
+launch shell and offline page apply that cookie before any bundle exists and would
+otherwise keep painting them zoomed with no control left to undo it. The mechanism,
+the ladder, the cookie field and the mirrored scripts stay exactly as they shipped
+(the rest of this section documents them), so flipping the constant restores the
+feature — and until then the app has the same text-resize story as before 1.458:
+browser magnification off (§1.8.1), no in-app path.
+
 **The control.** One row in the profile menu (`src/components/UserMenu.tsx`), under
 the theme rows: the word **Zoom**, the live percentage beside it, and a `[−][+]`
 pair at the right edge — the height of a single menu item (measured 36px against a

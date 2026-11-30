@@ -7,6 +7,7 @@ import {
   DEFAULT_PAGE_ZOOM,
   MAX_PAGE_ZOOM,
   MIN_PAGE_ZOOM,
+  PAGE_ZOOM_ENABLED,
   VIEWPORT_BASE_ATTR,
   type PageZoom,
   clampPageZoom,
@@ -25,8 +26,10 @@ import { readUiState, writeUiState } from "./uiStateClient";
  *  viewport-derived measurements. `event.detail.level` carries the new level. */
 export const PAGE_ZOOM_CHANGED_EVENT = "cloudy2:page-zoom-changed";
 
-/** The remembered level, or 100% when nothing is remembered. */
+/** The remembered level, or 100% when nothing is remembered (always 100% while
+ *  the feature is parked — see {@link PAGE_ZOOM_ENABLED}). */
 export function readPageZoom(): PageZoom {
+  if (!PAGE_ZOOM_ENABLED) return DEFAULT_PAGE_ZOOM;
   return clampPageZoom(readUiState()?.pageZoom) ?? DEFAULT_PAGE_ZOOM;
 }
 
@@ -50,6 +53,7 @@ export function readPageZoom(): PageZoom {
  * completely untouched, bookkeeping attribute included.
  */
 export function applyPageZoom(level: PageZoom): void {
+  if (!PAGE_ZOOM_ENABLED) return;
   if (typeof document === "undefined") return;
   document.querySelectorAll<HTMLMetaElement>('meta[name="viewport"]').forEach((meta) => {
     const live = meta.getAttribute("content");
@@ -120,10 +124,23 @@ export function usePageZoom(): {
  * metadata on soft navigation, which can hand back a pristine viewport meta and
  * silently undo the zoom; this is the cheap idempotent guard (a no-op when the
  * meta already says what the cookie says).
+ *
+ * While the feature is parked it does the opposite: a level an older build left
+ * in the cookie is **forgotten** here, once. The launch shell and the offline
+ * page are static documents that apply the cookie before any bundle exists, so
+ * leaving 150% behind would keep painting them zoomed on every cold start with
+ * no control left to undo it.
  */
 export function usePageZoomMeta(): void {
   const pathname = usePathname();
   useEffect(() => {
+    if (!PAGE_ZOOM_ENABLED) {
+      const remembered = readUiState()?.pageZoom;
+      if (remembered !== undefined && remembered !== DEFAULT_PAGE_ZOOM) {
+        writeUiState({ pageZoom: DEFAULT_PAGE_ZOOM });
+      }
+      return;
+    }
     applyPageZoom(readPageZoom());
   }, [pathname]);
 }

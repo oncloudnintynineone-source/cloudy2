@@ -43,6 +43,19 @@ export const MAX_PAGE_ZOOM: PageZoom = PAGE_ZOOM_LEVELS[PAGE_ZOOM_LEVELS.length 
 export const DEFAULT_PAGE_ZOOM: PageZoom = 1;
 
 /**
+ * **Parked switch** — flipped off on request while the feature is reworked.
+ *
+ * `false` hides the control from **every** screen size and keeps every document
+ * at 100%: the profile-menu row is not rendered, the pre-paint `<head>` script is
+ * not emitted, and the client applier never touches a viewport meta. The
+ * mechanism, the ladder, the cookie field and the launch/offline shell copies
+ * all stay exactly as they shipped, so this is one constant away from coming
+ * back (docs/accessibility.md §1.8.2). Typed `boolean` rather than the literal
+ * so the guarded code below is not narrowed away as unreachable.
+ */
+export const PAGE_ZOOM_ENABLED: boolean = false;
+
+/**
  * The viewport meta content Next renders from `export const viewport` in
  * `src/app/layout.tsx` today. Only a last-resort fallback: the pre-paint script
  * and the client hook both record the live content as the pristine base before

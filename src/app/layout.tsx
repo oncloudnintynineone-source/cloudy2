@@ -7,6 +7,7 @@ import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import { SerwistProvider } from "@serwist/turbopack/react";
 
 import AppProviders from "@/components/AppProviders";
+import { PAGE_ZOOM_ENABLED } from "@/lib/ui/pageZoom";
 import { PAGE_ZOOM_HEAD_SCRIPT } from "@/lib/ui/pageZoomScript";
 
 export const metadata: Metadata = {
@@ -68,9 +69,13 @@ export default function RootLayout({
             It rewrites every viewport meta and watches <head> for more, because
             React appends a second one during hydration and the engine lets the
             last one win (docs/accessibility.md §1.8.2).
+            Parked: with `PAGE_ZOOM_ENABLED` false nothing is emitted, so the
+            document loads at the browser default with no rewrite to undo.
             The React 19.2 "script tag while rendering" warning this shape can
             draw is the one AppProviders already filters for ColorSchemeScript. */}
-        <script dangerouslySetInnerHTML={{ __html: PAGE_ZOOM_HEAD_SCRIPT }} />
+        {PAGE_ZOOM_ENABLED && (
+          <script dangerouslySetInnerHTML={{ __html: PAGE_ZOOM_HEAD_SCRIPT }} />
+        )}
       </head>
       <body>
         <AppProviders>

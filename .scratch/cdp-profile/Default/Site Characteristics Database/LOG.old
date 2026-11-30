@@ -1,3 +1,5 @@
-2026/11/30-20:04:30.337 1c10 Reusing MANIFEST C:\Users\lowzh\Desktop\projects\cloudy2\.scratch\cdp-profile\Default\Site Characteristics Database/MANIFEST-000001
-2026/11/30-20:04:30.338 1c10 Recovering log #3
-2026/11/30-20:04:30.338 1c10 Reusing old log C:\Users\lowzh\Desktop\projects\cloudy2\.scratch\cdp-profile\Default\Site Characteristics Database/000003.log 
+2026/11/30-22:13:19.584 2a3c Log #3: 16 ops saved to Table #4 OK
+2026/11/30-22:13:19.586 2a3c Archiving C:\Users\lowzh\Desktop\projects\cloudy2\.scratch\cdp-profile\Default\Site Characteristics Database/000003.log: OK
+2026/11/30-22:13:19.587 2a3c Table #4: 16 entries OK
+2026/11/30-22:13:19.589 2a3c Archiving C:\Users\lowzh\Desktop\projects\cloudy2\.scratch\cdp-profile\Default\Site Characteristics Database/MANIFEST-000001: OK
+2026/11/30-22:13:19.616 2a3c **** Repaired leveldb C:\Users\lowzh\Desktop\projects\cloudy2\.scratch\cdp-profile\Default\Site Characteristics Database; recovered 1 files; 334 bytes. Some data may have been lost. ****
