@@ -2496,41 +2496,18 @@ html.c2-low-end::view-transition-group(*) {
   A1 — the "Back to Today" pill (docs/dashboard-views.md §1.1).
   It is an in-flow child of the single desktop row, immediately left of the
   period chevrons: the view rail is that row's flexible element, so the rail
-  gives first, the period label truncates only once the rail has reached its
-  floor, and every control to the right of the pill keeps its exact place —
-  being in flow is also what makes an overlap with the chevrons impossible (the
-  previous centred float could reach them once the row fell below ~700px). The
-  row is a size container so the pill can drop to a 36px icon circle when the row
-  cannot hold a labelled pill *and* a readable period label; measuring the row
-  (not the viewport) means the sidebar-rail state and a missing Quick-links
-  button are accounted for automatically. Threshold arithmetic (sm buttons, 10px
-  gaps): rail floor 168 + gap 10 + divider 9 + gap 10 + label floor 128 + gap 10
-  + pill ≈ 152 + gap 10 + right cluster ≈ 450 (36 + 36 + "New event" 124 +
-  "Quick links" 132 + 36 + 36 + 5 gaps) ≈ 947 — the query sits at 940, so the
-  pill gives up its label a hair before the row would have to choose.
+  gives first, the period label truncates next, and every control to the right of
+  the pill keeps its exact place — being in flow is also what makes an overlap
+  with the chevrons impossible (the previous centred float could reach them once
+  the row fell below ~700px). The pill keeps its label at every rail width: its
+  ~146px is part of `RAIL_MIN_ROW_PX`'s budget in DashboardView, so a row that
+  renders the rail can always read it. The 36px icon-circle collapse this rule
+  used to carry at 940px of row is **deleted, not parked** — the rail's own floor
+  (`RAIL_MIN_ROW_PX`, ~999px of row) sits above it, so the collapse could never
+  match again, and a rule nobody can reach would leave the docs describing a
+  state the app cannot produce. When the row is too tight for a labelled pill the
+  primary actions give up their labels first (`iconOnlyActions` in DashboardView).
 */
-.c2-nav-row {
-  container-type: inline-size;
-  container-name: c2-nav-row;
-}
-
-@container c2-nav-row (max-width: 940px) {
-  /* Doubled class beats Mantine's `.m_*:where([data-with-left-section])`
-     padding rule regardless of stylesheet order; the section margin goes too so
-     the icon stays optically centred once the label is hidden. */
-  .c2-today-pill.c2-glass-btn {
-    width: calc(2.25rem * var(--mantine-scale));
-    padding-inline: 0;
-  }
-
-  .c2-today-pill .c2-today-pill-label {
-    display: none;
-  }
-
-  .c2-today-pill .c2-today-pill-section {
-    margin-inline-end: 0;
-  }
-}
 
 /*
   The single desktop row under the `rail` chrome (Settings → Feature Flags):
@@ -2541,9 +2518,17 @@ html.c2-low-end::view-transition-group(*) {
   behind its edge fades) first, and the period label and the two primary action
   labels only give up a character once the rail has hit its floor. A plain
   `flex-shrink: 1` on every child would instead spread the deficit by base width
-  and ellipsize "New event" / "Quick links" beside a half-empty rail. Below
-  `RAIL_MIN_ROW_PX` of row width (measured in DashboardView) the compact
-  navigator renders instead, so these floors are never actually in conflict.
+  and ellipsize "New event" / "Quick links" beside a half-empty rail.
+
+  Two guards keep those floors from being in conflict:
+  - Below `RAIL_MIN_ROW_PX` of row width (measured in DashboardView) the compact
+    navigator renders instead — the row is simply not wide enough for a rail.
+  - Between `RAIL_MIN_ROW_PX` and `RAIL_LABEL_ACTIONS_ROW_PX` the two primary
+    actions render as icon squares (DashboardView's `iconOnlyActions`), which is
+    what buys the rail its room on a ~1280px laptop.
+  The 168px `min-width` below is the last-resort floor for a rail that loses
+  width to a very long Week/Day period label; at the thresholds it is never
+  reached (the rail gets ~370px+).
 */
 .c2-view-rail {
   flex: 1 100 auto;

@@ -937,16 +937,35 @@ const CHIP_DISCARD_MIN = 92;
 const CHIP_TEXT_MIN = 160;
 const CHIP_DETAIL_MIN = 220;
 
-// The narrowest desktop row that can hold the view rail beside the date
-// controls. Budget (the widths the `.c2-nav-row` comment in globals.css measures
-// at this writing): rail floor 168 (one tab with its reserved handle + ⋮, plus
-// the Add-view and ⌄ buttons) + gap 10 + divider 9 + gap 10 + period-label floor
-// 110 + gap 10 + the Today icon circle 36 + gap 10 + the right cluster 450 (‹ ›
-// 36+36, "New event" 124, "Quick links" 132, filter 36, date 36, 5 gaps) ≈ 813,
-// with ~27px of slack for label padding. Below this the rail would have to eat
-// the period label or the labelled primary actions, so the compact navigator
-// renders instead — the same single row, without the rail.
-const RAIL_MIN_ROW_PX = 840;
+// The desktop row's width budgets, MEASURED in the browser (two independent
+// probes agree) rather than estimated — the old single 840px threshold was a
+// guess and left the rail just 131-187px of strip at the moment it appeared,
+// about one sliver of a tab.
+//
+// `ROW_CHROME_PX` is everything in the row except the rail and the Back-to-Today
+// pill: divider + period-label floor + ‹ › + the two labelled actions + filter +
+// date + the rail's own ⌄, plus the gaps between them. Read off `row - railStride`
+// at two row widths (1168 → 515, 1008 → 355) and confirmed from the off-today
+// pass (1344 → 574, with the single-view rail's ⌄ absent: +40 ⇒ 814).
+const ROW_CHROME_PX = 653;
+// What the two action labels cost over their icon squares: "New event" 125 and
+// "Quick links" 127 measured, against 36px squares.
+const ACTION_LABEL_PX = 180;
+// The labelled Back-to-Today pill plus its gap. It is inside the rail's budget
+// on purpose: the pill never has to collapse to its icon any more.
+const TODAY_PILL_PX = 156;
+// The strip the views must get before the rail is worth choosing: ~three short
+// names, or two of the long ones, plus the rail's own +/⌄.
+const RAIL_MIN_STRIP_PX = 370;
+// Rail instead of the compact navigator: the actions have already given up their
+// labels, so this is the row that still leaves the strip whole. ≈ a 1271px window
+// with the 240px sidebar open (≈1095px with it collapsed to the icon rail).
+const RAIL_MIN_ROW_PX = ROW_CHROME_PX - ACTION_LABEL_PX + TODAY_PILL_PX + RAIL_MIN_STRIP_PX;
+// The two actions regain their labels once the row can pay for them *and* keep
+// the strip whole — ≈ a 1451px window open, ≈1275px collapsed. Between the two
+// thresholds the rail is full-width with square actions, which is what lets a
+// 1280px laptop keep its views instead of folding them into the navigator.
+const RAIL_LABEL_ACTIONS_ROW_PX = ROW_CHROME_PX + TODAY_PILL_PX + RAIL_MIN_STRIP_PX;
 
 function DashboardViewImpl({
   month,
@@ -1181,15 +1200,22 @@ function DashboardViewImpl({
   // is the row's only flexible element: it pans behind edge fades, and the ⌄
   // view list stays reachable), `compact` folds the views behind one navigator
   // trigger inside a slab. The rail additionally needs the measured row to be
-  // wide enough to hold it (`RAIL_MIN_ROW_PX`); where it is not — the narrow
-  // 640-799px band, a 1024px laptop, or a wide viewport with the sidebar
-  // expanded — the navigator slab renders instead, so the row never has to
-  // squeeze the period label or the primary actions. Both are width-driven,
-  // like `isNarrowDesktop`: the row shape can never change as the user pages
-  // months, and the vertical saving is identical either way.
+  // wide enough to hold it (`RAIL_MIN_ROW_PX`) — measured, so the
+  // user-collapsible sidebar and a missing Quick-links button are accounted for
+  // without a viewport guess. Below it the navigator slab renders instead, so the
+  // row never has to squeeze the period label or fold the views into a sliver.
+  // Both are width-driven, like `isNarrowDesktop`: the row shape can never change
+  // as the user pages months, and the vertical saving is identical either way.
   const useRailChrome =
     desktopChrome === "rail" && isDesktopWide && chromeRowWidth >= RAIL_MIN_ROW_PX;
   const isCompactRow = isDesktop && !useRailChrome;
+  // The rail's two tiers: while the row cannot pay for both labels *and* leave
+  // the strip whole, the primary actions become icon squares (their labels come
+  // back above `RAIL_LABEL_ACTIONS_ROW_PX`). Deliberately rail-scoped — the
+  // compact slab already decides its own action size (`isNarrowDesktop`), and it
+  // has room for the labels at every width it renders.
+  const iconOnlyActions =
+    isNarrowDesktop || (useRailChrome && chromeRowWidth < RAIL_LABEL_ACTIONS_ROW_PX);
 
   // The event wizard modal scales with the viewport: it keeps phone widths
   // (xs/sm) below the desktop band, holds md (440px) across the narrow
@@ -4022,18 +4048,22 @@ function DashboardViewImpl({
   // floating bottom-right pill, and the period chevrons join the FAB cluster
   // (with Quick links). Controls stay compact (36px) — the row is permanently
   // visible. It is the chrome's ONLY row at every `lg`+ width, and it comes in
-  // two shapes (Settings → Feature Flags):
+  // two shapes (Settings → Feature Flags), with the rail's own two tiers:
   // - **rail** (`useRailChrome`): the view rail opens the row, a hairline divides
   //   it from the date controls — period label · Today · ‹ › · New event · Quick
   //   links · filter · date. The rail is the row's only flexible element (it
-  //   pans behind edge fades); the label truncates next, then the Today pill
-  //   becomes an icon circle (`.c2-nav-row` in globals.css).
+  //   pans behind edge fades); the label truncates next, and the Today pill keeps
+  //   its label because the rail's row budget pays for it. While the row is under
+  //   `RAIL_LABEL_ACTIONS_ROW_PX` the two primary actions give up their labels
+  //   first (36px icon squares), which is what lets the rail start at a ~1271px
+  //   window instead of folding the views away there; their labels return once
+  //   the row can pay for them.
   // - **compact** (`isCompactRow`): **two groups** instead of a flat run of
   //   pills — a frosted navigator slab on the left (view trigger · period
   //   stepper · filter · date, divided into logical sections) and the saturated
   //   New-event / Quick-links actions on the right. Rendered whenever the rail
-  //   has no room: the narrow 640-799px band, or any row narrower than
-  //   `RAIL_MIN_ROW_PX`. In the narrow band the actions drop to icon-only so the
+  //   has no room: any row narrower than `RAIL_MIN_ROW_PX`, which includes the
+  //   narrow 640-799px band. In that band the actions drop to icon-only so the
   //   row fits the ~544px content width the 64px icon rail leaves; a wider row
   //   keeps their labels (docs/dashboard-views.md §1.1).
   // A1: the Today jump (docs/ui-ux-improvements.md A1) exists only while today
@@ -4128,10 +4158,24 @@ function DashboardViewImpl({
   // **no** "?" of its own — the profile menu (`src/components/UserMenu.tsx`) is
   // the single entry at every width, so the mobile pill keeps its room for the
   // period label and the wide toolbar's tail stays short.
-  const navNewEvent = isNarrowDesktop ? (
+  //
+  // The two primary actions. They drop to icon squares (still saturated, still
+  // carrying their name for a screen reader) in exactly two cases: the narrow
+  // 640-799px compact band, where the row has ~544px to work with, and the rail
+  // while the row cannot pay for both labels *and* keep the view strip whole
+  // (`iconOnlyActions`) — giving up the labels is what lets the rail survive down
+  // to a ~1271px window instead of folding the views away there. In the compact
+  // band they are 40px / radius-12 squircles like the rest of that surface; in the
+  // rail they match the row's 36px controls and keep the labelled button's own
+  // corner radius. `aria-label` + `title` are what carry the name once the text
+  // is gone, so neither tier loses it.
+  const actionSquare = isCompactRow
+    ? { size: 40, radius: 12, icon: 20 }
+    : { size: 36, radius: undefined, icon: 18 };
+  const navNewEvent = iconOnlyActions ? (
     <ActionIcon
-      size={40}
-      radius={12}
+      size={actionSquare.size}
+      radius={actionSquare.radius}
       variant="default"
       className="c2-glass-btn c2-glass-fab--brand-solid"
       aria-label="New event"
@@ -4142,7 +4186,7 @@ function DashboardViewImpl({
         openCreate(isAgenda ? headerDate : today, e.currentTarget.getBoundingClientRect())
       }
     >
-      <IconPlus size={20} />
+      <IconPlus size={actionSquare.icon} />
     </ActionIcon>
   ) : (
     <Button
@@ -4166,16 +4210,16 @@ function DashboardViewImpl({
         links={quickLinks}
         position="bottom-end"
         trigger={
-          isNarrowDesktop ? (
+          iconOnlyActions ? (
             <ActionIcon
-              size={40}
-              radius={12}
+              size={actionSquare.size}
+              radius={actionSquare.radius}
               variant="default"
               className="c2-glass-btn c2-glass-fab--accent-solid"
               aria-label="Quick links"
               title="Quick links"
             >
-              <IconLink size={20} />
+              <IconLink size={actionSquare.icon} />
             </ActionIcon>
           ) : (
             <Button
@@ -4231,10 +4275,10 @@ function DashboardViewImpl({
   // chevrons impossible at any width (the previous centred float could reach
   // them once the row got narrower than ~700px). It lives inside the sticky
   // chrome box, so it stays pinned, follows immersive mode, and never covers the
-  // calendar canvas. When the row is too narrow for a labelled pill *and* a
-  // readable period label, `.c2-nav-row` in globals.css drops it to a 36px icon
-  // circle — the accessible name and hover title stay, since the label span is
-  // what the query hides. The compact desktop tier has no room in its squircle
+  // calendar canvas. It keeps its label at every rail width: its 146px is part
+  // of `RAIL_MIN_ROW_PX`'s budget, so the row that renders a rail is always wide
+  // enough to read "Back to Today" (the old 36px icon collapse is gone with the
+  // old threshold). The compact desktop tier has no room in its squircle
   // row and docks an icon circle under the floating fullscreen button instead
   // (see `FullscreenToggle below`); below `lg` the jump rides the FAB row left
   // of the step pill.
@@ -4296,12 +4340,7 @@ function DashboardViewImpl({
       align="center"
       gap="xs"
       wrap="nowrap"
-      // Size container for the "Back to Today" pill: when this row is too
-      // narrow to hold a labelled pill and still read the period, the pill
-      // becomes a 36px icon circle (`.c2-nav-row` in globals.css). The row is
-      // the container, not any of its children, so collapsing the pill can
-      // never change what the query measures.
-      className="c2-nav-row c2-rail-row"
+      className="c2-rail-row"
       style={{ width: "100%" }}
     >
       {/* The saved views, in the same row as the date they belong to. View

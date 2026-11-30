@@ -224,11 +224,16 @@ string maps to the first tab of that kind.
     words, and the shared chevron sits mid-band, so the plain ramp the bottom nav
     uses left the hint printed on top of a still-crisp label. The period label
     (`.c2-rail-label`, floor 128px — the widest `November 2026` the Month view can
-    print) truncates only once the rail has reached its own 168px floor — and the
-    two primary action labels never give way at all, which is what a plain
-    `flex-shrink: 1` on every child would have done — and below 940px of row the
-    `.c2-nav-row` container query drops the **Back to Today** pill to a 36px icon
-    circle.
+    print) truncates only once the rail has reached its own 168px floor, and the
+    two primary action labels never shrink in place — which is what a plain
+    `flex-shrink: 1` on every child would have done. What yields first, before the
+    rail itself does, is those two labels becoming **36px icon squares** (`+` and
+    the link icon, still saturated, `aria-label` + `title` carrying the name):
+    between `RAIL_MIN_ROW_PX` and `RAIL_LABEL_ACTIONS_ROW_PX` the row renders the
+    rail with square actions, and past the second threshold the labels return. The
+    **Back to Today** pill keeps its label at every rail width — its ~146px is part
+    of the row budget, so its old 36px icon collapse is gone with the old
+    threshold.
   - **Compact navigator** (`compact`, and the shape the row falls back to
     wherever a rail has no room): the row is laid out as **two groups**, not a
     flat run of pills.
@@ -251,14 +256,21 @@ string maps to the first tab of that kind.
   The rail additionally needs **room**, which is measured, not inferred from the
   viewport: the row element's own `offsetWidth` (read in the chrome
   `ResizeObserver`, so the swap happens before paint) must reach
-  `RAIL_MIN_ROW_PX` (840px — rail floor + divider + label floor + icon Today +
-  the right cluster, budgeted in [globals.css](../src/app/globals.css) beside
-  `.c2-nav-row`). Measuring the row rather than the window is what makes the
-  user-collapsible sidebar (240px or 64px) part of the decision for free, and the
-  row fills its container in both shapes, so swapping a rail for a slab can never
-  change what the measurement says — no feedback loop. Like `isNarrowDesktop`,
-  the choice is **width-driven only**: it can never change as the user pages
-  months. The height trigger this replaces is gone — see the
+  `RAIL_MIN_ROW_PX` — **999px**, built in `DashboardView.tsx` from measured
+  parts rather than a guess: the row's non-rail chrome (653px), minus the 180px
+  the two action labels cost over their icon squares, plus the labelled
+  Back-to-Today pill (156px), plus a **370px strip floor**. Above that threshold
+  the rail renders with the two primary actions as 36px icon squares; at
+  `RAIL_LABEL_ACTIONS_ROW_PX` (**1179px**) the row can pay for their labels again
+  and they return, with the strip still whole. In window terms that is ≈1271px
+  and ≈1451px with the 240px sidebar open (≈1095px / ≈1275px with it collapsed to
+  the icon rail) — so a 1280px laptop keeps its rail with square actions, and a
+  1440px one gets the labels back by collapsing the sidebar. Measuring the row
+  rather than the window is what makes the user-collapsible sidebar part of the
+  decision for free, and the row fills its container in both shapes, so swapping a
+  rail for a slab can never change what the measurement says — no feedback loop.
+  Like `isNarrowDesktop`, the choice is **width-driven only**: it can never change
+  as the user pages months. The height trigger this replaces is gone — see the
   [ui-ux backlog](ui-ux-improvements.md) A-series row for why a short viewport is
   no longer a reason to fold the views away.
 
@@ -315,11 +327,13 @@ string maps to the first tab of that kind.
   (the pill used to be absolutely centred in the row's empty
   middle, which reached the chevrons as soon as the row fell below ~700px); it
   rides the sticky chrome, staying pinned and following immersive mode for
-  free. Below `940px` of row — too tight for a labelled pill _and_ a readable
-  period label once the rail is in the line — the `.c2-nav-row` container query
-  in `globals.css` drops the
-  pill to a 36px icon circle (the label span is what hides, so the
-  `aria-label`/`title` carry the name); measuring the row rather than the
+  free. It **keeps its label at every rail width**: the ~146px is inside
+  `RAIL_MIN_ROW_PX`'s budget, so a row that renders a rail is always wide enough
+  to read "Back to Today"; the 36px icon-circle collapse the old 940px container
+  query carried was **deleted, not parked**, because the rail's new floor sits
+  above it and it could never match again. When the row is genuinely tight it is
+  the two primary action labels that yield instead (see the rail bullet above).
+  Measuring the row rather than the
   viewport covers the collapsed-sidebar and no-Quick-links cases for free. The
   compact navigator, whose row is full (the squircle fills it), docks a 40px icon
   circle **stacked under the floating fullscreen button** in that top-right

@@ -94,8 +94,11 @@ export const motionProfileFlag: FeatureFlagDef<"motionProfile", MotionProfile> =
  * (tabs + Add view + All views) in the same row as the period label, the
  * chevrons, filter/date and the two primary actions, so the grid gets the row
  * the old two-row chrome used to spend; `compact` folds the rail behind a view
- * trigger inside a navigator slab. Below 800px the compact row renders either
- * way — there is no room for a rail next to the date controls.
+ * trigger inside a navigator slab. The rail has its own two steps: while the row
+ * cannot pay for the "New event" / "Quick links" labels *and* leave the view
+ * strip whole (~999–1178px of row), those two buttons render as icon squares so
+ * the views keep their room. Below 800px the compact row renders either way —
+ * there is no room for a rail next to the date controls.
  */
 export type DesktopChrome = "rail" | "compact";
 
@@ -112,8 +115,10 @@ export const desktopChromeFlag: FeatureFlagDef<"desktopChrome", DesktopChrome> =
     "navigator folds the views behind one trigger button, which leaves the row " +
     "roomier but hides which views exist. Both are a single row, so the calendar " +
     "keeps the height either way. The rail also needs room to exist: with the " +
-    "sidebar expanded the window has to be about 1120px wide (the row itself " +
-    "needs 840px of it), and below 800px the compact row renders whichever " +
+    "sidebar expanded the window has to be about 1270px wide (the row itself " +
+    "needs 999px of it), and between there and about 1450px its New event / " +
+    "Quick links buttons shrink to icon squares so the views keep their room. " +
+    "Below 800px the compact row renders whichever " +
     "option is picked — so on a small laptop both choices look the same. " +
     "Toggle to compare them live.",
   options: DESKTOP_CHROME_OPTIONS,

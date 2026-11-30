@@ -18,8 +18,10 @@ Holder (KAH) constraints, with Google Calendar as the event/visibility layer.
 
 ## 1.1 Status
 
-- All work through changelog **1.459 (the collapse handle hangs on the sidebar divider)** is
-  shipped, plus **1.458** (page zoom as the app's own control), plus
+- All work through changelog **1.461 (the rail starts at a 1280px window, with squared-off
+  primary actions)** is shipped, plus
+  **1.460** (11px month chips), **1.459** (the collapse handle on the sidebar divider), **1.458** (page
+  zoom as the app's own control), plus
   **1.457** (the collapse toggle floats at the sidebar's centre), plus
   **1.456** (a three-zone sidebar, search back in the header and a
   `desktopChrome` flag that actually flips), plus **1.455** (rail tabs sized to
@@ -3991,6 +3993,28 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   `monthFitChipCount`'s 21px slot floor stays as a comfort floor — comment rewritten, tests
   unchanged. Docs: [`dashboard-views.md`](docs/dashboard-views.md) §1.4/§1.8.1,
   [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (B3 partial). No schema change.
+- 1.461 **The rail now starts at a 1280px window instead of a 1024px one — by squaring the two
+  primary actions first**: the rail's cutover was a **840px row**, but the chrome beside it
+  measures **653px** without the Back-to-Today pill and **809px** with it, so at the moment the
+  rail appeared it was handed just **131–187px** — about one sliver of a tab, which is what "the
+  transition ignores the width" looked like. The budget is now measured and split in
+  `DashboardView.tsx`: `RAIL_MIN_ROW_PX` = **999px** (row chrome 653 − the 180px the two action
+  labels cost over their squares + the 156px pill + a 370px strip floor), and the two primary
+  actions render as **36×36 saturated icon squares** (`+`, link — `aria-label`/`title` carry the
+  name, the labelled button's own 8px corner) from there up to `RAIL_LABEL_ACTIONS_ROW_PX` =
+  **1179px**, where their labels return and the strip recomputes to ~371px. In window terms:
+  ≈1271px for the rail and ≈1451px for the labels with the 240px sidebar open (≈1095 / ≈1275 with
+  it collapsed) — so a 1280 laptop keeps its views in a rail, a 1440 one gets the labels back by
+  collapsing the sidebar, and 1024 folds to the navigator as before. Measured: compact at 1264
+  (row 992), rail at 1272 (row 1000) with **527px** of strip and 36px squares, 1440 with 695px of
+  strip, 1452 with labels and 527px, 1920 with 994px; off-today at 1272 the labelled pill
+  (145.7px) leaves **371px**, and at 1452 **372px**; collapsed sidebar at 1280 (row 1184) gives a
+  rail with labels and 376px. The **Today pill's 36px icon collapse at 940px of row is deleted,
+  not parked** — with the rail's floor now above it, `.c2-nav-row` and its `@container` could never
+  match again. Docs: [`dashboard-views.md`](docs/dashboard-views.md) §1.1,
+  [`desktop-responsive.md`](docs/desktop-responsive.md) §1.4, [`feature-flags.md`](docs/feature-flags.md),
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) A11 (revised 1.456 → here), [`AGENTS.md`](AGENTS.md).
+  No schema change.
 
 ## 1.4 Open items & next steps
 

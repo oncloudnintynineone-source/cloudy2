@@ -291,7 +291,22 @@ The rail's extra condition is **measured, not inferred**: the row element's own
 the live row — the row mounts with the chrome, not with the view, so an
 `observe(ref.current)` inside the measurement effect could bind to nothing and
 never re-bind — and applied in `useLayoutEffect`, so the swap lands before paint)
-must reach `RAIL_MIN_ROW_PX` (840px). Measuring the row instead of the
+must reach `RAIL_MIN_ROW_PX` (**999px**, derived from measured parts rather than
+guessed). Between there and `RAIL_LABEL_ACTIONS_ROW_PX` (**1179px**) the rail
+renders with New event / Quick links as **36px icon squares**, which is exactly
+what buys it the strip; above the second threshold their labels come back. In
+window terms, with the 240px sidebar open, that is ≈1271px (rail) and ≈1451px
+(labels) — or ≈1095px / ≈1275px with the sidebar collapsed to the icon rail:
+
+| Row | Window (sidebar 240 / 64) | Shape | Primary actions |
+| --- | --- | --- | --- |
+| < 999px | < 1271 / < 1095 | compact navigator | labelled 40px, icon squares below an 800px window |
+| 999–1178px | 1271–1450 / 1095–1274 | rail | 36px icon squares |
+| ≥ 1179px | ≥ 1451 / ≥ 1275 | rail | labelled "New event" / "Quick links" |
+
+At the first threshold the strip is ~370px of tabs and never less; at the second
+it is ~371px again after the labels take their room back, so neither step can
+starve the views. Measuring the row instead of the
 viewport folds the user-collapsible sidebar into the decision for free, and
 because the row fills its container in both shapes, swapping a rail for a slab
 can never change what the measurement says — no feedback loop. Like

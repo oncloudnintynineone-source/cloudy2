@@ -295,20 +295,24 @@ doc content here.
     sections — with the primary New-event / Quick-links actions outside it at the
     same 40px/12px squircle, **fully saturated** (`c2-glass-fab--brand-solid` /
     `--accent-solid`, no frosted tint). Compact is also the fallback wherever a
-    rail has no room: below 800px always, and otherwise whenever the row element's
-    own measured `offsetWidth` is under `RAIL_MIN_ROW_PX` — measured, never
+    rail has no room: whenever the row element's
+    own measured `offsetWidth` is under `RAIL_MIN_ROW_PX` (999 — ≈1271px window with the sidebar
+    open), which includes every width below 800px — measured, never
     viewport-derived, so the user-collapsible sidebar counts and swapping shapes
     cannot change the measurement. Width-driven only, like `isNarrowDesktop`, so
     it cannot flip as months are paged; the old short-viewport trigger
     (`compactDesktopForHeight` / `src/lib/ui/dashboardChrome.ts` + its tests) is
-    **deleted, not parked**. New-event / Quick links go icon-only only in the
-    narrow 640–799px band. While today is off-screen the
+    **deleted, not parked**. New-event / Quick links go icon-only in two places: the
+    narrow 640–799px compact band (40px squares) and the rail between
+    `RAIL_MIN_ROW_PX` and `RAIL_LABEL_ACTIONS_ROW_PX` (1179 — ≈1451px window), where
+    36px squares keep the strip ~370px wide instead of folding the views away; their
+    labels return above that. While today is off-screen the
 **Back to Today** jump appears, **always anchored immediately left of the period chevrons** so
 it can never cover them: a 56px circle in the mobile
 FAB row left of the `[<|>]` step pill (right-anchored row), and at `lg`+ an **in-flow** pill in
 the chrome row just before `‹ ›` — the view rail is that row's flexible child and the
-period label truncates next, so every control to the right keeps its place, and below
-940px of row the `.c2-nav-row` container query drops the pill to a 36px icon circle — compact
+period label truncates next, so every control to the right keeps its place; the pill keeps
+its label at every rail width (its ~146px is inside `RAIL_MIN_ROW_PX`'s budget) — compact
 navigator: an icon circle stacked under
 the floating fullscreen button — never over the canvas
 (`src/lib/ui/todayAffordance.ts`, `dashboard-views.md` §1.1). The mobile floating rows
