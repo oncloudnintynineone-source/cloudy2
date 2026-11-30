@@ -18,8 +18,9 @@ Holder (KAH) constraints, with Google Calendar as the event/visibility layer.
 
 ## 1.1 Status
 
-- All work through changelog **1.456 (a three-zone sidebar, search back in the header and a
-  `desktopChrome` flag that actually flips)** is shipped, plus **1.455** (rail tabs sized to
+- All work through changelog **1.457 (the collapse toggle floats at the sidebar's centre)** is
+  shipped, plus **1.456** (a three-zone sidebar, search back in the header and a
+  `desktopChrome` flag that actually flips), plus **1.455** (rail tabs sized to
   their names + wheel panning) and **1.454** (the sidebar's grouped navigation), including
   the **1.453** one-row desktop calendar chrome, the **1.452** unified
   Toast Notification, the **1.451** centred event-history dialog, the **1.450** view-list
@@ -3914,6 +3915,23 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   [`feature-flags.md`](docs/feature-flags.md), [`user-guide.md`](docs/user-guide.md),
   [`dashboard-views.md`](docs/dashboard-views.md), [`ui-ux-improvements.md`](docs/ui-ux-improvements.md)
   (D2 removed, C13 follow-up), [`AGENTS.md`](AGENTS.md). No schema change.
+
+- 1.457 **The collapse toggle left the account row and floats at the column's centre** — the
+  admin asked for the sidebar's expand/collapse control to move from the bottom to the middle
+  of the bar, centrally aligned. It is now a **36px disc absolutely positioned at
+  `top: 50%; left: 50%` of `.c2-side`** — dead centre in both the 240px column and the 64px
+  rail, and `left: 50%` re-centres it every frame while the width animates (no JS). It is a
+  direct child of the column between the nav and the utility row, so tab order is
+  nav → toggle → Settings → account, and the `Tooltip` moved from `top` to `right` (the rail
+  items' idiom). Because the control is about the column, not a destination, it belongs to no
+  zone — and because on a short window the nav list reaches the middle, the disc wears its
+  **own opaque surface, border and shadow** (white / dark-7 + `default-border` + a scheme-
+  tuned shadow) instead of the old transparent hover square: it floats *above* rows that
+  scroll beneath it, an accepted trade-off the admin chose. The footer is now the account row
+  alone (the rail's column-stack rule deleted; the account control sizes itself — `width:
+  100%` expanded, 40px + `margin-inline: auto` in the rail). `aria-label`/`aria-expanded`/
+  `mod+B`/cookie persistence unchanged. Docs: [`desktop-responsive.md`](desktop-responsive.md)
+  §1.2, [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (C13 follow-up). No schema change.
 
 ## 1.4 Open items & next steps
 

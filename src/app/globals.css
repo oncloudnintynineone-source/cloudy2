@@ -4803,9 +4803,10 @@ html.c2-low-end::view-transition-group(*) {
    Desktop sidebar (docs/desktop-responsive.md §1.2)
 
    Three zones — the grouped primary nav, the quiet utility row (Settings) and
-   one account row carrying the collapse toggle. The brand and the search
-   trigger that used to open this column were removed in 1.456: the column is
-   chrome around destinations, and search went back to the header's top right.
+   one account row. The brand and the search trigger that used to open this
+   column were removed in 1.456: the column is chrome around destinations, and
+   search went back to the header's top right. The collapse toggle belongs to
+   no zone — since 1.457 it floats as a disc at the column's own centre.
    The column is absolutely positioned inside the fixed `<nav>` so its height
    comes from the nav's own `top` → `bottom` anchor (the rule above) instead of
    Mantine's `100dvh` math, and only the primary nav list scrolls: the utility
@@ -4897,19 +4898,13 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 /* No hairline of its own: the account row is the second half of the utility
-   zone, so one rule above the pair is enough. */
+   zone, so one rule above the pair is enough. Since 1.457 it is the zone's
+   only remaining member — the collapse toggle floats at the column's centre —
+   so the row layout is gone and the account control simply fills the block. */
 .c2-side__footer {
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: calc(0.25rem * var(--mantine-scale));
   margin-top: calc(0.25rem * var(--mantine-scale));
   padding-top: calc(0.25rem * var(--mantine-scale));
-}
-
-.c2-side--rail .c2-side__footer {
-  flex-direction: column;
-  gap: calc(0.375rem * var(--mantine-scale));
 }
 
 /* --- Rows ---------------------------------------------------------------- */
@@ -5004,7 +4999,7 @@ html.c2-low-end::view-transition-group(*) {
   display: flex;
   align-items: center;
   gap: calc(0.5rem * var(--mantine-scale));
-  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   padding: calc(0.375rem * var(--mantine-scale));
   border-radius: var(--mantine-radius-md);
@@ -5019,9 +5014,10 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 .c2-side-account--rail {
-  flex: 0 0 auto;
   width: calc(2.5rem * var(--mantine-scale));
   height: calc(2.5rem * var(--mantine-scale));
+  /* The rail items' centring idiom — the footer is a plain block now. */
+  margin-inline: auto;
   padding: 0;
   justify-content: center;
 }
@@ -5063,18 +5059,36 @@ html.c2-low-end::view-transition-group(*) {
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
 }
 
-/* --- Collapse toggle ----------------------------------------------------- */
-
+/* --- Collapse toggle -------------------------------------------------------
+   A disc floating at the column's own centre (1.457) — the control is about
+   the column, so it sits on the column, not on a row. Absolutely positioned
+   against `.c2-side` (already a containing block), so `left: 50%` re-centres
+   it every frame while the width animates 240 → 64 — no JS. It deliberately
+   floats *above* the list: on a short window where the nav reaches the middle,
+   the disc covers a row that still scrolls beneath it, which is why it wears
+   its own opaque surface, border and shadow rather than the old transparent
+   hover square. */
 .c2-side__toggle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
   display: grid;
   place-items: center;
-  flex: 0 0 auto;
-  width: calc(2rem * var(--mantine-scale));
-  height: calc(2rem * var(--mantine-scale));
-  border-radius: var(--mantine-radius-md);
-  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
+  width: calc(2.25rem * var(--mantine-scale));
+  height: calc(2.25rem * var(--mantine-scale));
+  border-radius: 50%;
+  border: 1px solid var(--mantine-color-default-border);
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+  box-shadow: 0 1px 4px rgba(13, 38, 65, 0.16);
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
   cursor: pointer;
   transition: background-color var(--c2-dur-micro) var(--c2-ease-out);
+}
+
+[data-mantine-color-scheme="dark"] .c2-side__toggle {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
 .c2-side__toggle:hover {

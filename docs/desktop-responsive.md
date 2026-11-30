@@ -78,7 +78,7 @@ collapsed: { mobile: true } }}`: appears at `lg` with a **three-zone column**
   (`src/components/ShellSidebar/SidebarNav.tsx`) built from the same `items`
   array the mobile footer renders (`NavItem` constants in `AppShellShell.tsx`):
   grouped primary nav → utility row (Settings for admins) → account row
-  (`UserMenu variant="sidebar"`) carrying the collapse toggle. Only the primary
+  (`UserMenu variant="sidebar"`). Only the primary
   groups scroll (`.c2-side__scroll`); the utility row and the account row stay
   pinned, so a short window never clips a destination. The column deliberately
   holds **no brand and no search trigger** (both removed in 1.456): the shell's
@@ -100,12 +100,19 @@ collapsed: { mobile: true } }}`: appears at `lg` with a **three-zone column**
     fill + accent colour alone is colour-only state (WCAG 1.4.1) and vanishes in
     greyscale. Hover is a light fill; keyboard focus is a 2px ring drawn
     **outside** the fill so it can never be mistaken for "current page".
-- **Collapsible rail (desktop only)** — a labelled icon button at the foot of the
-  account row (`IconLayoutSidebarLeftCollapse`/`IconLayoutSidebarLeftExpand`,
+- **Collapsible rail (desktop only)** — a labelled icon button **floating as a
+  36px disc at the column's own centre** (1.457; `position: absolute; top: 50%;
+  left: 50%` against `.c2-side`, so it re-centres every frame while the width
+  animates — no JS), `IconLayoutSidebarLeftCollapse`/`IconLayoutSidebarLeftExpand`,
   `aria-label="Collapse sidebar (Ctrl+B)"` / `"Expand …"` with `aria-expanded`;
-  the modifier glyph follows the platform) minimizes the sidebar to a 64px
-  **icon-only rail**. The shell also binds `mod+B` (`useHotkeys`) so the state is
-  reachable without aiming at one 28px control. Collapsing **prints the same
+  the modifier glyph follows the platform; the `Tooltip` rides the rail items'
+  right side) minimizes the sidebar to a 64px
+  **icon-only rail**. The disc is about the column, not about a destination, so
+  it belongs to no zone — and it wears its own opaque surface, border and shadow
+  because on a short window the nav list reaches the middle and the disc floats
+  over a row that still scrolls beneath it. The shell also binds `mod+B`
+  (`useHotkeys`) so the state is
+  reachable without aiming at one 36px control. Collapsing **prints the same
   tree** rather than swapping components: labels leave the DOM (never fade to zero
   width, so a row can never wrap mid-animation), rows become 40px squares whose
   names arrive on a right-side `Tooltip` while `aria-label`/`aria-current` stay
