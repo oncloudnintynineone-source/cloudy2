@@ -4829,19 +4829,16 @@ function DashboardViewImpl({
                     // library's natural row height applies.
                     style={monthFitStyle}
                     styles={{ monthViewInner: MONTH_INNER_STYLE }}
-                    // Full desktop (≥800px): make the in-cell chip text match the
-                    // 14px day number (globals.css). Gated on width alone — the
-                    // chrome variant says nothing about how much room the grid has,
-                    // and the fit-to-height chip count already floors the slot at
-                    // 21px, so the text never falls into the tiny auto-size tier.
-                    classNames={{
-                      monthView: isDesktopWide ? "c2-month-grid--full-desktop" : undefined,
-                    }}
+                    // In-cell chip text needs no per-instance class: the theme's
+                    // `c2-month-grid` hook marks every month root, and globals.css
+                    // sizes its chips to the dense-grid token at every tier.
                     scrollAreaProps={monthScrollAreaProps}
                     // Fit-height chip count (`lg`): 4 while the fitted row can hold
-                    // 21px slots, fewer when it can't, so the chip text never falls
-                    // into the library's 9px auto-size tier (see `monthFitChips`
-                    // above); below `lg` the natural mobile count stays 3.
+                    // 21px slots, fewer when it can't — a comfort floor for the 11px
+                    // chip line, not a clipping guard (the month chip's size is set by
+                    // the `c2-month-grid` rule in globals.css, which the library's 9px
+                    // auto-size tier cannot outrank); below `lg` the natural mobile
+                    // count stays 3.
                     maxEventsPerDay={monthFitActive ? (monthFitChips ?? 4) : isDesktop ? 4 : 3}
                     moreEventsProps={{
                       // On the fit-to-width zoom the 7 columns drop to ~45-51px on

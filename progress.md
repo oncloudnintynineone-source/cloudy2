@@ -3977,6 +3977,21 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   [`desktop-responsive.md`](desktop-responsive.md) §1.2,
   [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (C13 follow-up). No schema change.
 
+- 1.460 **Month chips drop to 11px — one size at every tier** — the month grid's in-cell chips had
+  been forced to the day number's 14px at ≥800px, and the cost showed: the chips outshouted the
+  dates they sit under, so the grid scanned as a list of titles instead of a calendar. They now
+  render at the app's dense-grid chip size — **11px**, the floor for meaningful text (backlog B3)
+  — on phones and desktops alike, through a new `--c2-grid-chip-fz` token in `globals.css`, and the
+  day number deliberately stays 14px so the date remains the cell's anchor. The
+  `c2-month-grid--full-desktop` modifier and its `@media (min-width: 50em)` belt-and-braces floor
+  are **deleted, not parked**: the theme's `c2-month-grid` hook marks every month root, so one
+  3-class selector covers every width, and its specificity (0-3-0 against the library's 0-1-0
+  `:where()` rule) means the `autoSize` 9px text tier can no longer fire in the month grid at all.
+  Day / Week (H) / Week (D) / Resources chips are untouched at the library's 12px, and
+  `monthFitChipCount`'s 21px slot floor stays as a comfort floor — comment rewritten, tests
+  unchanged. Docs: [`dashboard-views.md`](docs/dashboard-views.md) §1.4/§1.8.1,
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (B3 partial). No schema change.
+
 ## 1.4 Open items & next steps
 
 1. **`ADMIN_INITIAL_PASSWORD` + `ADMIN_PIN`** must be set on Vercel Preview, in the

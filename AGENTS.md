@@ -332,8 +332,9 @@ the floating fullscreen button — never over the canvas
     Month
     grids zoom from fit-to-width (`src/lib/ui/monthZoom.ts`,
     `dashboard.monthZoom`) and fit the whole screen at `lg` (bounded column +
-    the pure `monthFillEvents` row fill + `monthFitChipCount` legibility floor (21px
-    chip slot — above the library's 9px auto-size text tier — count shrinks from 4 as
+    the pure `monthFillEvents` row fill + `monthFitChipCount` comfort floor (21px
+    chip slot — roomy for the 11px chip line, which the `c2-month-grid` rule in
+    `globals.css` sets at every tier — count shrinks from 4 as
     fitted rows get shorter) — §1.8.1); Week (D) is a custom matrix (`buildWeekLanes`). Entry highlights:
     amber = mine, purple = external (`c2-my-*` / `c2-ext-*` in `globals.css`).
     Design: [docs/dashboard-views.md](docs/dashboard-views.md).

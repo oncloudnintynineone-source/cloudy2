@@ -971,18 +971,25 @@ justify-content: center`) so a single-line title no longer hugs the top of the
   `globals.css` with a two-class selector that beats the library's `.m_*` rule.
   All grid chips (Month / Day / Week (H) / Week (Grid) / per-department
   Resources) render through `ScheduleEvent`, so one rule covers them.
-  **Month chips match the day number's size in the full desktop layout.**
-  The month root always carries the `c2-month-grid` theme hook; the
-  `c2-month-grid--full-desktop` modifier is applied per instance only when the
-  dashboard is at ≥800px (`isDesktopWide`). Then its in-cell chips render at
-  `--mantine-font-size-sm` (14px, the same var as the day label) instead of
-  the library's 12px / 9px auto-size tiers. The rule is also wrapped in
-  `@media (min-width: 50em)` as a hard floor, so it can never fire below
-  800px even if the modifier class leaks. Which desktop chrome shape is showing
-  says nothing about how much room the grid has — the fit-to-height chip count
-  already floors a slot at 21px — so the modifier is gated on width alone.
-  Mobile keeps the library's 12px text; Day/Week chips are never
-  affected.
+  **Month chips render at the dense-grid chip size — 11px — at every tier.** The
+  month cell is the only grid whose chips compete with a label of their own (the
+  14px day number), and the earlier rule forced the two equal at ≥800px; at 14px
+  the chips outshouted the dates they sit under, so the grid scanned as a list of
+  titles instead of a calendar. The size is now one token, `--c2-grid-chip-fz`
+  (11px — the app's floor for meaningful text, see
+  [`ui-ux-improvements.md`](ui-ux-improvements.md) §1.5.2), applied by
+  `.c2-month-grid .c2-schedule-event .c2-event-inner` in `globals.css` with **no
+  width gate**: the `c2-month-grid` theme hook marks every month root, so the
+  `c2-month-grid--full-desktop` modifier and its `@media (min-width: 50em)`
+  belt-and-braces floor are **deleted, not parked**. The day number deliberately
+  stays `--mantine-font-size-sm` (14px) — the date is the cell's anchor and the
+  chip is secondary text. Keeping the month root in the selector is what scopes
+  the rule: the two-class `.c2-schedule-event .c2-event-inner` is shared by every
+  grid, so Day / Week (H) / Week (D) / Resources chips stay at the library's
+  12px. That 3-class specificity (0-3-0) also outranks the library's
+  `@container (max-height: 18px)` auto-size tier (0-1-0 — `:where()` contributes
+  nothing), so the 9px text tier can never fire inside the month grid at any
+  width.
   Separately, on the mobile band (`max-width: 39.99em`, below the app's `lg`
   breakpoint) the inner box's padding is tightened from the library's `3px 4px`
   (`4px 6px` at `size="md"`) to `1px 2px`, so more of a small chip's width is
@@ -1461,11 +1468,11 @@ border per row) — the natural 4–6 rows then land exactly inside the box, so
 nothing scrolls. The chip count follows the fitted height: Mantine lays chips as
 `100 / maxEventsPerDay` rows of the day, so the pure `monthFitChipCount` keeps
 each chip slot ≥ 21px — 4 by default, dropping to 3/2/1 on short fitted rows —
-that floor is the point where the library's `autoSize` chips would otherwise
-drop their text from 12px to 9px (`@container (max-height: 18px)`, chip box =
-slot − 2px), and it also keeps the full-desktop month-chip text — forced to
-the day number's 14px, see §1.4 — unclipped (the compact/semi-desktop tiers
-keep the library's 12px text). The count is therefore a function of the month's
+that floor is now comfort rather than clipping: the chip's 11px text
+(`--c2-grid-chip-fz`, §1.4) with its 1px block padding and the event root's 1px
+padding wants ~17px of slot, and the library's `autoSize` 9px tier
+(`@container (max-height: 18px)`) is outranked by the app's own selector, so it
+can no longer fire in this grid. The count is therefore a function of the month's
 **shape** as well as the viewport: a four-row month has the tallest day cells
 (four chips), a six-row month the shortest (one chip on a short laptop) — that
 is the fit working as intended, not a regression, and the *chrome* tier above

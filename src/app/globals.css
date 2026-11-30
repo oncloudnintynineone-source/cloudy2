@@ -4093,26 +4093,37 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 /*
-  Month-grid chips are never smaller than the day number in their cell — but
-  only in the full desktop layout: the day label uses `--mantine-font-size-sm`
-  (14px), while the library's chip text is 12px (and its
-  `@container (max-height: 18px)` tier drops to 9px). The `c2-month-grid`
-  theme hook always marks the month root; the `--full-desktop` modifier is
-  added per instance only when the dashboard is at ≥800px and not in the
-  compact-desktop tier (`isDesktopWide && !isCompactDesktop`). Mobile and the
-  semi-desktop / compact tiers therefore keep the library's 12px chip text.
-  The `@media (min-width: 50em)` wrapper is a hard belt-and-braces floor: even
-  if the modifier class ever leaked onto a narrower render, the rule cannot
-  fire below 800px. The 3-class selector also beats the library's auto-size
-  container query. The reduced block padding keeps a 14px line inside the
-  smallest 21px fitted slot (chip box = slot − 2px, minus the event root's 1px
-  padding).
+  Month-grid chip text — one size at every tier. The dense month cell is the
+  only grid whose chips compete with a same-cell label (the 14px day number),
+  and the previous rule tried to keep the two equal at ≥800px; at 14px the
+  chips read louder than the dates they sit under, so the grid stopped scanning
+  as a calendar and started scanning as a list of titles. Month chips now
+  render at the app's dense-grid chip size — 11px, the floor for meaningful
+  text (the wizard step rail above; backlog B3) — on phones and desktops alike,
+  and the day number deliberately stays `--mantine-font-size-sm` (14px) so the
+  date remains the loudest thing in the cell.
+  The `c2-month-grid` theme hook (`src/lib/theme.ts`) marks every month root, so
+  the rule needs no width gate and no per-instance modifier: the
+  `--full-desktop` modifier and its `@media (min-width: 50em)` belt-and-braces
+  floor are deleted, not parked. Keeping the month root in the selector is also
+  what scopes this to Month — `.c2-schedule-event .c2-event-inner` is shared by
+  every grid chip, and Day / Week (H) / Week (D) / Resources stay at the
+  library's 12px. The 3-class specificity (0-3-0) outranks the library's
+  `@container (max-height: 18px)` auto-size tier
+  (`.m_*:where([data-auto-size])` = 0-1-0, `:where()` adds nothing), so the 9px
+  text tier can never fire inside the month grid; the reduced block padding
+  keeps the line centred in the smallest fitted slot.
 */
-@media (min-width: 50em) {
-  .c2-month-grid--full-desktop .c2-schedule-event .c2-event-inner {
-    font-size: var(--mantine-font-size-sm);
-    padding-block: calc(0.0625rem * var(--mantine-scale));
-  }
+:root {
+  /* Dense grid chip text: tokenised (backlog B3) and scale-aware, like every
+     other literal here. Deliberately not `--c2-chip-height` — that is the 36px
+     *picker* chip surface, a different thing sharing the word "chip". */
+  --c2-grid-chip-fz: calc(0.6875rem * var(--mantine-scale)); /* 11px */
+}
+
+.c2-month-grid .c2-schedule-event .c2-event-inner {
+  font-size: var(--c2-grid-chip-fz);
+  padding-block: calc(0.0625rem * var(--mantine-scale));
 }
 
 /*
