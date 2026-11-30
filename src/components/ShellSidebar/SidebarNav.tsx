@@ -5,8 +5,9 @@
  *
  * Three zones top to bottom — the primary nav (labelled groups), the quiet
  * utility row (Settings, admins only) and one account row. The collapse toggle
- * belongs to none of them: it floats as a disc at the column's own centre
- * (1.457), so it stays reachable wherever the list happens to end. The brand
+ * belongs to none of them: it hangs as a drawer handle on the divider between
+ * the column and the content (1.459), centred on the seam it moves — never over
+ * a nav row. The brand
  * and the search trigger that used to sit above the nav were removed in 1.456:
  * the column is chrome around destinations, and search belongs in the header's
  * top right where it is visible on every page.
@@ -88,11 +89,11 @@ export function SidebarNav({
         ))}
       </div>
 
-      {/* The collapse toggle floats at the column's own centre (1.457) rather
-          than riding the account row: it is the one control about the column
-          itself, not about a destination. Absolutely positioned, so it never
-          joins the tab order out of place — it sits here, right after the nav,
-          so keyboard order is nav → toggle → Settings → account. */}
+      {/* The collapse toggle hangs on the divider between the column and the
+          content (1.459), vertically centred — a drawer handle on the seam it
+          moves, never over a nav row. Absolutely positioned, so it never joins
+          the tab order out of place — it sits here, right after the nav, so
+          keyboard order is nav → toggle → Settings → account. */}
       <Tooltip label={`${toggleWord} sidebar · ${mod}B`} position="right" withArrow>
         <UnstyledButton
           className="c2-side__toggle"

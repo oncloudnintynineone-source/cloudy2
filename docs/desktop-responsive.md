@@ -100,17 +100,23 @@ collapsed: { mobile: true } }}`: appears at `lg` with a **three-zone column**
     fill + accent colour alone is colour-only state (WCAG 1.4.1) and vanishes in
     greyscale. Hover is a light fill; keyboard focus is a 2px ring drawn
     **outside** the fill so it can never be mistaken for "current page".
-- **Collapsible rail (desktop only)** — a labelled icon button **floating as a
-  36px disc at the column's own centre** (1.457; `position: absolute; top: 50%;
-  left: 50%` against `.c2-side`, so it re-centres every frame while the width
-  animates — no JS), `IconLayoutSidebarLeftCollapse`/`IconLayoutSidebarLeftExpand`,
+- **Collapsible rail (desktop only)** — a labelled icon button **hanging as a
+  36px drawer handle on the divider between the column and the content** (the
+  1.457 disc sat at the column's own centre; 1.459 moved it onto the seam —
+  `position: absolute; top: 50%; right: 0; transform: translate(50%, -50%)`
+  against `.c2-side`, so it straddles the navbar's own border and rides the
+  divider every frame while the width animates — no JS; nothing clips it, as
+  Mantine's AppShell navbar sets no `overflow`, and the navbar's z-index paints
+  it above the main content; below `lg` it is hidden with the column, since a
+  handle that hangs past the navbar's edge would otherwise peek at the screen's
+  left edge while the navbar is parked off-canvas), `IconLayoutSidebarLeftCollapse`/`IconLayoutSidebarLeftExpand`,
   `aria-label="Collapse sidebar (Ctrl+B)"` / `"Expand …"` with `aria-expanded`;
   the modifier glyph follows the platform; the `Tooltip` rides the rail items'
   right side) minimizes the sidebar to a 64px
-  **icon-only rail**. The disc is about the column, not about a destination, so
-  it belongs to no zone — and it wears its own opaque surface, border and shadow
-  because on a short window the nav list reaches the middle and the disc floats
-  over a row that still scrolls beneath it. The shell also binds `mod+B`
+  **icon-only rail**. The handle is about the column, not about a destination,
+  so it belongs to no zone — and it wears its own opaque surface, border and
+  shadow because it floats over the content's left edge; centred on the seam it
+  never sits over a nav row. The shell also binds `mod+B`
   (`useHotkeys`) so the state is
   reachable without aiming at one 36px control. Collapsing **prints the same
   tree** rather than swapping components: labels leave the DOM (never fade to zero

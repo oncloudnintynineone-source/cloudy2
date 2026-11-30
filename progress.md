@@ -18,8 +18,9 @@ Holder (KAH) constraints, with Google Calendar as the event/visibility layer.
 
 ## 1.1 Status
 
-- All work through changelog **1.458 (page zoom as the app's own control)** is
-  shipped, plus **1.457** (the collapse toggle floats at the sidebar's centre), plus
+- All work through changelog **1.459 (the collapse handle hangs on the sidebar divider)** is
+  shipped, plus **1.458** (page zoom as the app's own control), plus
+  **1.457** (the collapse toggle floats at the sidebar's centre), plus
   **1.456** (a three-zone sidebar, search back in the header and a
   `desktopChrome` flag that actually flips), plus **1.455** (rail tabs sized to
   their names + wheel panning) and **1.454** (the sidebar's grouped navigation), including
@@ -3958,6 +3959,23 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   [`accessibility.md`](docs/accessibility.md) §1.8.1/§1.8.2,
   [`ui-state.md`](docs/ui-state.md) §1.5.2, [`pwa-offline.md`](docs/pwa-offline.md) §1.9. No
   schema change.
+
+- 1.459 **The collapse handle moved from the column's centre onto the divider** — the admin
+  saw the 1.457 disc in place and rejected the one thing it cost: on a short window it sat
+  over a nav row. It is now a **drawer handle centred on the seam itself** — `right: 0;
+  transform: translate(50%, -50%)` against `.c2-side`, so the 36px disc straddles the
+  navbar's own border, half over the column and half over the content, at mid-height, and
+  **rides the divider every frame** while the width animates 240 → 64 (no JS). Nothing had
+  to be unhidden — Mantine's AppShell navbar sets no `overflow`, and its z-index already
+  paints the handle above the main content — but one thing had to be **hidden**: below `lg`
+  the parked navbar would otherwise show the handle as a sliver at the screen's left edge
+  (it hangs 18px past that edge), so the control now appears only with the column
+  (`display: none` → `grid` at `40em`; the mobile shot is byte-identical to before). The opaque surface, border and shadow stay —
+  the handle now floats over the content's left edge instead of over the list — and
+  centred on the seam it never covers a nav row again. DOM, tab order, `aria-label`/
+  `aria-expanded`, `mod+B` and cookie persistence are exactly as 1.457 left them. Docs:
+  [`desktop-responsive.md`](desktop-responsive.md) §1.2,
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (C13 follow-up). No schema change.
 
 ## 1.4 Open items & next steps
 

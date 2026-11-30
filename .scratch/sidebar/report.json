@@ -113,7 +113,7 @@
         "toggle": {
           "w": 36,
           "h": 36,
-          "dx": 0,
+          "dxEdge": -1,
           "dy": 0,
           "bg": "rgb(255, 255, 255)",
           "radius": "50%",
@@ -242,7 +242,7 @@
         "toggle": {
           "w": 36,
           "h": 36,
-          "dx": 0,
+          "dxEdge": -1,
           "dy": 0,
           "bg": "rgb(36, 36, 36)",
           "radius": "50%",
@@ -371,7 +371,7 @@
         "toggle": {
           "w": 36,
           "h": 36,
-          "dx": 0,
+          "dxEdge": -1,
           "dy": 0,
           "bg": "rgb(255, 255, 255)",
           "radius": "50%",
@@ -497,7 +497,7 @@
         "toggle": {
           "w": 36,
           "h": 36,
-          "dx": 0,
+          "dxEdge": -1,
           "dy": 0,
           "bg": "rgb(255, 255, 255)",
           "radius": "50%",
@@ -623,7 +623,7 @@
         "toggle": {
           "w": 36,
           "h": 36,
-          "dx": 0,
+          "dxEdge": -1,
           "dy": 0,
           "bg": "rgb(36, 36, 36)",
           "radius": "50%",
@@ -749,7 +749,7 @@
         "toggle": {
           "w": 36,
           "h": 36,
-          "dx": 0,
+          "dxEdge": -1,
           "dy": 0,
           "bg": "rgb(255, 255, 255)",
           "radius": "50%",
@@ -878,7 +878,7 @@
         "toggle": {
           "w": 36,
           "h": 36,
-          "dx": 0,
+          "dxEdge": -1,
           "dy": 0,
           "bg": "rgb(255, 255, 255)",
           "radius": "50%",
@@ -1007,7 +1007,7 @@
         "toggle": {
           "w": 36,
           "h": 36,
-          "dx": 0,
+          "dxEdge": -1,
           "dy": 0,
           "bg": "rgb(255, 255, 255)",
           "radius": "50%",
@@ -1136,13 +1136,13 @@
         "toggle": {
           "w": 36,
           "h": 36,
-          "dx": 0,
+          "dxEdge": -1,
           "dy": 0,
           "bg": "rgb(255, 255, 255)",
           "radius": "50%",
           "hasBorder": true,
           "hasShadow": true,
-          "coversRow": true
+          "coversRow": false
         },
         "footerNavPresent": true,
         "footerTransform": "matrix(1, 0, 0, 1, 0, 56)",
@@ -1263,10 +1263,10 @@
         "toggleAria": "Collapse sidebar (Ctrl+B)",
         "toggleExpanded": "true",
         "toggle": {
-          "w": 36,
-          "h": 36,
-          "dx": 0,
-          "dy": 0,
+          "w": 0,
+          "h": 0,
+          "dxEdge": 0,
+          "dy": -434,
           "bg": "rgb(255, 255, 255)",
           "radius": "50%",
           "hasBorder": true,

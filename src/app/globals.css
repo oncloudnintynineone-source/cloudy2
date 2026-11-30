@@ -4806,7 +4806,8 @@ html.c2-low-end::view-transition-group(*) {
    one account row. The brand and the search trigger that used to open this
    column were removed in 1.456: the column is chrome around destinations, and
    search went back to the header's top right. The collapse toggle belongs to
-   no zone — since 1.457 it floats as a disc at the column's own centre.
+   no zone — since 1.459 it hangs as a drawer handle on the divider between
+    the column and the content.
    The column is absolutely positioned inside the fixed `<nav>` so its height
    comes from the nav's own `top` → `bottom` anchor (the rule above) instead of
    Mantine's `100dvh` math, and only the primary nav list scrolls: the utility
@@ -5060,21 +5061,22 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 /* --- Collapse toggle -------------------------------------------------------
-   A disc floating at the column's own centre (1.457) — the control is about
-   the column, so it sits on the column, not on a row. Absolutely positioned
-   against `.c2-side` (already a containing block), so `left: 50%` re-centres
-   it every frame while the width animates 240 → 64 — no JS. It deliberately
-   floats *above* the list: on a short window where the nav reaches the middle,
-   the disc covers a row that still scrolls beneath it, which is why it wears
-   its own opaque surface, border and shadow rather than the old transparent
-   hover square. */
+   A drawer handle centred on the divider between the column and the content
+   (1.459) — the control opens and closes the column, so it lives on the seam
+   that moves, not inside either side. Absolutely positioned against `.c2-side`
+   (already a containing block) at `right: 0` — the navbar's own border edge —
+   so `translate(50%, -50%)` hangs it half over each side and the handle rides
+   the divider every frame while the width animates 240 → 64 — no JS. Nothing
+   clips it (Mantine's AppShell navbar sets no `overflow`) and the navbar's
+   z-index paints it above the main content. It still wears its own opaque
+   surface, border and shadow because it floats over the content's left edge. */
 .c2-side__toggle {
   position: absolute;
   top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  right: 0;
+  transform: translate(50%, -50%);
   z-index: 1;
-  display: grid;
+  display: none;
   place-items: center;
   width: calc(2.25rem * var(--mantine-scale));
   height: calc(2.25rem * var(--mantine-scale));
@@ -5085,6 +5087,16 @@ html.c2-low-end::view-transition-group(*) {
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
   cursor: pointer;
   transition: background-color var(--c2-dur-micro) var(--c2-ease-out);
+}
+
+/* The handle is a desktop control: below `lg` the navbar is parked off-canvas
+   by Mantine's transform, and since the handle hangs 18px past its right edge
+   it would peek at the screen's left edge. It appears with the column.
+   (Immersive mode hides the whole nav, so nothing peeks there.) */
+@media (min-width: 40em) {
+  .c2-side__toggle {
+    display: grid;
+  }
 }
 
 [data-mantine-color-scheme="dark"] .c2-side__toggle {

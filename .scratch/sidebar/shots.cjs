@@ -122,9 +122,10 @@ const FACTS = `(() => {
       return {
         w: Math.round(r.width),
         h: Math.round(r.height),
-        // Distance of the disc's centre from the navbar's centre — the ±2px
-        // "centrally aligned" success criterion.
-        dx: Math.round(cx - (navRect.left + navRect.width / 2)),
+        // Distance of the handle's centre from the navbar's right edge (the
+        // divider) — the ±1px "centred on the seam" success criterion (1.459) —
+        // and from its vertical centre.
+        dxEdge: Math.round(cx - navRect.right),
         dy: Math.round(cy - (navRect.top + navRect.height / 2)),
         bg: cs(t, "background-color"),
         radius: cs(t, "border-radius"),
