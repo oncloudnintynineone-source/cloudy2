@@ -321,7 +321,7 @@ When a navigation has neither a cache hit for its exact URL nor a working networ
 
 Only when there are **no saved views at all** (first-ever install, right after a deploy wipe or sign-out) does the fallback serve `offline.html`, a branded, self-contained explainer (navy header, no external assets, included in `__SW_MANIFEST` as `/offline.html` — the `pnpm build` log prints the precache entry count): "You're offline — reconnect to keep using the app" with a Try again (`/`) button. There is no saved-views list on it — when it appears, the document cache is empty, so a list would be dead UI.
 
-**Why `matchPrecache`, not `caches.match`:** Serwist stores revisioned precache entries under a `?__WB_REVISION__=<hash>` cache key, so the plain `caches.match("/offline.html")` misses every time. `handlerDidError` therefore resolves the precache key via `serwist.matchPrecache("/offline.html")`. If that (or the precache itself) is ever unavailable, the SW serves a self-contained inline copy of the branded page (`OFFLINE_FALLBACK_HTML` in `src/app/sw.ts`, kept in sync with `public/offline.html`) — never a bare error string. All three standalone documents (`offline.html`, `loading.html` and that inline copy) also carry the app's `html { touch-action: pan-x pan-y }` page-zoom rule, so a pinch never magnifies an offline or launching page either ([`accessibility.md`](accessibility.md#18-page-zoom-policy) §1.8).
+**Why `matchPrecache`, not `caches.match`:** Serwist stores revisioned precache entries under a `?__WB_REVISION__=<hash>` cache key, so the plain `caches.match("/offline.html")` misses every time. `handlerDidError` therefore resolves the precache key via `serwist.matchPrecache("/offline.html")`. If that (or the precache itself) is ever unavailable, the SW serves a self-contained inline copy of the branded page (`OFFLINE_FALLBACK_HTML` in `src/app/sw.ts`, kept in sync with `public/offline.html`) — never a bare error string. All three standalone documents (`offline.html`, `loading.html` and that inline copy) also carry the app's `html { touch-action: pan-x pan-y }` page-zoom rule, so a pinch never magnifies an offline or launching page either ([`accessibility.md`](accessibility.md#18-page-zoom-policy) §1.8). They carry the **page zoom** copy too (§1.8.2): each decodes `pageZoom` out of `cloudy2.ui` and rewrites its own viewport meta before first paint, so a zoomed device launches — and fails over — at the magnification it is used to, exactly as the app's root layout does.
 
 - Offline with a previously visited view → served from the document/RSC SWR caches, no fallback needed.
 - Offline **launch** (start URL `/`) → the §1.5.1 shell is precached, so it still paints; it then redirects to the remembered page, which resolves from the document cache when it was visited before, or falls through to this same fallback when it wasn't.
@@ -422,7 +422,7 @@ Client-side helpers live in `src/lib/pwa/client.ts`: `invalidatePathCaches` /
 `documentCachedAtIso()` — the single reader of the SW's document stamp.
 
 Tests: `src/lib/pwa/swRules.test.ts` (61 cases) and
-`src/lib/pwa/launchShell.test.ts` (12 cases — parses `public/loading.html` and
+`src/lib/pwa/launchShell.test.ts` (20 cases — parses `public/loading.html` and
 holds its inline copy of the route whitelist to the server's definitions, plus
 its default target, its paint-before-redirect structure, its view-variant
 skeletons, and its color-scheme override; it also **executes the shell's redirect
@@ -430,7 +430,10 @@ script under a DOM shim** (`node:vm`) and asserts the launch always navigates �
 the guard that caught `VIEW_VALUES` leaking out of scope and stranding the launch
 on the skeleton — and **parses `src/app/sw.ts`** to hold the launch route to its
 two invariants: it answers from the precache, and it contains no redirect and no
-cookie peek). The rest of the SW bundle (`src/app/sw.ts`) is wiring only.
+cookie peek; and it **runs every standalone document's page-zoom copy** — the
+shell's, `offline.html`'s and the SW's inline one, the last through its template
+literal so the escaping is exercised — against the pure `viewportMetaContent`
+helper). The rest of the SW bundle (`src/app/sw.ts`) is wiring only.
 Integration is validated by `pnpm build` (precache count + inspecting the emitted
 SW bundle) + manual PWA checks: second open instant, cold launch (the
 skeleton must paint before any content), F5, profile-menu force-refresh bypass,

@@ -411,14 +411,16 @@ grid additionally inherits the schedule library's auto-size text tiers, which is
 `monthFitChipCount` keeps a 21px chip-slot floor "above the library's 9px auto-size text tier"
 (`AGENTS.md`, dashboard views bullet).
 
-**Impact.** 9–10px labels are below the practical floor for a mobile app, and — because page
-magnification is switched off app-wide (`globals.css:63-66`,
-[`accessibility.md`](accessibility.md) §1.8) — there is no user-side escape hatch on a phone.
+**Impact.** 9–10px labels are below the practical floor for a mobile app. Page magnification
+is switched off app-wide (`globals.css:63-66`, [`accessibility.md`](accessibility.md) §1.8.1);
+the app's own **Page zoom** (B2, shipped **1.458**, §1.8.2) gives a phone user a way to enlarge
+the page, but it does not fix a type ramp that starts at 9px — the chips get bigger, the grid
+just holds fewer of them.
 
 **Fix.** Raise every literal to a tokenised 11px minimum (`font-size: max(0.6875rem, …)` style
 guards where the library drives the size), then re-check the Month chip-count trade-off: fewer
 legible chips per cell beat more unreadable ones. **This finding stands on its own** — it is not
-gated on the held text-size control (B2).
+gated on the text-size control (B2), which shipped independently.
 
 **Effort.** S. **Respect.** Keep the compact tier (≤ 360px, `NARROW_MEDIA_QUERY`) working; re-run
 the `monthFitChipCount` legibility floor tests after the change.
@@ -1717,7 +1719,6 @@ specified.
 | A3  | Swipe to change period on Month / Week / Day (swipe exists only on the Agenda tab and the day modal: `DashboardView.tsx:5192`, `:5830`, `DAY_SWIPE_THRESHOLD` `:501`; the Month grid at `:5077` has none) | as cited                     | Held 2026-11-22                                                                              |
 | A5  | Drag-to-create / drag-to-reschedule on the grids (dnd-kit is used only for reorderable lists, `docs/reorder.md`)                                                                                          | grids + `useGridPan`         | Held 2026-11-22                                                                              |
 | A6  | Delete undo, and naming the department-copy count in the delete confirm (`EventDetailBody.tsx:562-569`, success toast `:229`)                                                                             | as cited                     | Held 2026-11-22                                                                              |
-| B2  | In-app text-size control driving `--mantine-scale` (only preference today is week start, `PreferencesModal.tsx`; pinch/double-tap zoom disabled at `globals.css:63-66`)                                   | as cited                     | Held 2026-11-22 — the WCAG 1.4.4 trade-off in `accessibility.md` §1.8 **stands as accepted** |
 | D1  | Login affordances: format hint, `inputMode`/`autoComplete`/`enterKeyHint`, help line, version row (`LoginForm.tsx:124-134`, `LoginShell.tsx`)                                                             | as cited                     | Held 2026-11-22 — the masked single field with no hint is the intended design                |
 | D3  | First-run orientation for new staff                                                                                                                                                                       | no onboarding surface exists | Held 2026-11-22                                                                              |
 | D4  | In-app pull-to-refresh (the native gesture is disabled at `globals.css:39-46`; the header Force refresh is the only path)                                                                                 | as cited                     | Held 2026-11-22                                                                              |
@@ -1812,6 +1813,7 @@ land here.
 | E7  | 1.444 (2026-11-28) | Three subtractions: the **Event-name field is a level-1 control** (below `lg` it disappears when a panel opens and the option list gets the dialog; `lg`+ keeps it above both levels), the level-1 row's **amber inset bar is gone** (the subtitle says the state; the open row keeps its brand tint, and the amber state word stays), and the footer **`Showing: …` line is removed** with `effectiveSetLine` + its 5 tests deleted, so the footer is actions only. Row state words, section counts, All/None/Clear/Reset vocabulary, storage and `FilterModalProps` unchanged. [`dashboard-views.md`](dashboard-views.md) §1.2, [`accessibility.md`](accessibility.md) §1.7/§1.9.2. |
 | E7  | 1.446 (2026-11-28) | The **Event-name filter became the last entry of level 1** — a row like any other, under a hairline, drilling into a panel that holds its field — so the rows read in the order the filters are **applied** (calendars → users → types → name). That position is the whole of how the order is said: no caption, no glyph, no copy. `level1Entries` / `textRowState` / `groupDraftState` added to the pure model (+ unit tests, 46 in the file); the level-1 aside markup and `.c2-filter-sheet__aside` are deleted. The panel's **All/Clear now reaches every section**: enablement moved off the group's state word onto what is actually ticked, which had left both buttons disabled at rest in a search group — the Users panel. Below `lg` stepping back slides the list back in and chips fade their colour instead of snapping. Row state words, All/None/Clear/Reset vocabulary, storage, share tokens and `FilterModalProps` unchanged. [`dashboard-views.md`](dashboard-views.md) §1.2, [`motion.md`](motion.md) §1.6. |
 | A11 | 1.453 (2026-11-30) | The desktop chrome is **one row at every desktop width**: the view rail joins the date controls (rail · divider · period label · Today · `‹ ›` · New event · Quick links · filter · date) and the box drops ~104 → ~50px, handing the grid back a week row. The rail is the row's only flexible element — `flex: 1 100 auto` with a 168px floor, panning behind the shared `RailEdgeControl` fades (the bottom-nav / Settings-tabs idiom) with the ⌄ view list outside the scroller — and the period label truncates next (`lineClamp={1}`, 128px floor — the widest `November 2026`), so nothing to the right moves and no control loses its label. Behind the live **`desktopChrome`** flag (`rail` default / `compact` = the existing navigator squircle), which is also the fallback wherever a rail has no room: below 800px always, otherwise whenever the row's own measured `offsetWidth` is under `RAIL_MIN_ROW_PX` (840) — measured, so the user-collapsible sidebar counts and swapping shapes cannot change the number. The two-row wide chrome and the short-viewport trigger (`compactDesktopForHeight` / `src/lib/ui/dashboardChrome.ts` + 7 tests) are deleted, not parked; the Today-pill container query moves 720 → 940px of row. [`dashboard-views.md`](dashboard-views.md) §1.1, [`desktop-responsive.md`](desktop-responsive.md) §1.4, [`feature-flags.md`](feature-flags.md). **Follow-up 1.455:** the tab's drag handle and ⋮ menu became **overlays** on the tab's own edges instead of reserved space, so a tab is only as wide as its icon + name (overhead 120 → 58px/tab; the five-view rail 1145 → 805px), and a vertical mouse wheel pans the rail rather than scrolling the grid under it. |
+| B2  | 1.458 (2026-11-30) | **Page zoom, the app's own** — released from Held by the PWA case: an installed app has no browser menu, so with pinch/double-tap off there was no magnification path at all on a phone. Not `--mantine-scale`: a profile-menu **Page zoom** row (one row — the word, the live percentage beside it, and a `[−][+]` pair; the number is the reset once zoomed, and clicks inside never close the menu) writes `initial-scale` on the viewport meta — the browser's real page zoom, so the layout viewport, media queries and every measurement follow it, where CSS `zoom` pre-multiplies used values only and skews `getBoundingClientRect` against `offsetWidth`. Ladder 80–200% (`src/lib/ui/pageZoom.ts`), `pageZoom` in the device cookie (v3.8), applied pre-paint by an inline script in `layout.tsx` and mirrored in the launch shell + both offline documents. The WCAG 1.4.4 trade-off in [`accessibility.md`](accessibility.md) §1.8.1 now has a replacement path in-app; `user-scalable`/`maximum-scale` stay banned. §1.8.2. |
 
 ## 1.11 Implementation guardrails
 
@@ -1835,7 +1837,9 @@ Every item above inherits these; they are the reason some obvious-looking fixes 
   string, and appending makes an invalid query that always returns false); CSS switches live under
   `@media (min-width: 40em)`.
 - **Page zoom:** the `touch-action: pan-x pan-y` rule on `html` stays; never add
-  `user-scalable=no`/`maximum-scale`.
+  `user-scalable=no`/`maximum-scale`. Magnification the app *does* offer rides the viewport
+  meta (`src/lib/ui/pageZoom.ts`, B2/1.458) — never CSS `zoom`, which leaves the layout
+  viewport, media queries and `offsetWidth` behind.
 - **Docs:** update the owning subsystem doc with the change, keep TOC anchors and hierarchical
   numbering, add a Mermaid diagram where a diagram helps.
 - **Handover:** a code change bumps `APP_VERSION` in `src/lib/appVersion.ts` and ends with the

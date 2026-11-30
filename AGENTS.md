@@ -466,7 +466,7 @@ the floating fullscreen button — never over the canvas
 - **User preferences are split by scope.** Cross-account prefs live in Postgres
   (`user_preferences` + `user_dashboard_views`, via `src/lib/userPrefs` +
   `src/lib/dashboardViews`); the device-local cookie `cloudy2.ui` keeps only
-  `lastPage` / `sidebarCollapsed` / dashboard `date`/`month` + `zoom`/`monthZoom`. The
+  `lastPage` / `sidebarCollapsed` / `pageZoom` / dashboard `date`/`month` + `zoom`/`monthZoom`. The
   server applies the cookie as fallback only where the URL param is absent (URL always
   wins); `clearUiState()` runs on sign-out. Design: [docs/ui-state.md](docs/ui-state.md).
 - **PWA offline & instant open** (Serwist, `src/app/sw.ts`): the start URL `/` answers with
@@ -493,8 +493,11 @@ the floating fullscreen button — never over the canvas
   app-wide through `touch-action: pan-x pan-y` on `html` (`globals.css`, mirrored in
   `public/offline.html` / `public/loading.html` / the SW's offline copy) — never add
   `user-scalable=no`/`maximum-scale` (ignored by iOS Safari + modern Chrome, and a WCAG 1.4.4
-  audit failure), and a future surface that needs page zoom must own the gesture, since
-  `touch-action` can't be re-enabled below `html`. Design:
+  audit failure). The app therefore **owns page magnification**: the profile menu's **Page
+  zoom** row writes `initial-scale` on the viewport meta from `cloudy2.ui`'s `pageZoom`
+  (`src/lib/ui/pageZoom.ts`; pre-paint copy in `layout.tsx` + the three standalone documents,
+  never CSS `zoom` — it skews every measurement). A component needing its own gesture still
+  cannot re-enable `touch-action` below `html`. Design:
   [docs/accessibility.md](docs/accessibility.md) §1.7 (contrast) / §1.8 (page zoom) /
   §1.9 (touch targets — 44px floor for choice rows (`RadioCardGroup`); chip surfaces ride
   `--c2-chip-height`).

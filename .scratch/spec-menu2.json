@@ -1,0 +1,43 @@
+{
+  "steps": [
+    {
+      "label": "menu-100-light",
+      "url": "http://localhost:3000/zz-menu-probe",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "mobile": true,
+      "scheme": "light",
+      "clearCookie": true,
+      "waitMs": 1500,
+      "before": ["document.querySelector('[aria-haspopup]').click()"],
+      "afterScriptMs": 600,
+      "evaluate": {
+        "rowText": "return document.querySelector('[aria-label=\"Page zoom\"]').textContent",
+        "rowH": "return document.querySelector('[aria-label=\"Page zoom\"]').getBoundingClientRect().height",
+        "btnHeights": "return Array.from(document.querySelectorAll('[aria-label=\"Page zoom\"] button')).map(function(b){return Math.round(b.getBoundingClientRect().height)}).join('/')",
+        "contrast": "var r=document.querySelector('[aria-label=\"Page zoom\"]');var s=getComputedStyle(r);var p=getComputedStyle(document.querySelector('[role=\"menu\"]'));return s.color+' on '+p.backgroundColor"
+      },
+      "screenshot": ".scratch/shots/menu-100-light.png"
+    },
+    {
+      "label": "menu-125-desktop",
+      "url": "http://localhost:3000/zz-menu-probe",
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1,
+      "mobile": false,
+      "scheme": "light",
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuMjV9",
+      "waitMs": 1500,
+      "before": ["document.querySelector('[aria-haspopup]').click()"],
+      "afterScriptMs": 600,
+      "evaluate": {
+        "rowText": "return document.querySelector('[aria-label=\"Page zoom\"]').textContent",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "vvScale": "return window.visualViewport && window.visualViewport.scale"
+      },
+      "screenshot": ".scratch/shots/menu-125-desktop.png"
+    }
+  ]
+}

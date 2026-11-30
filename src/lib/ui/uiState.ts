@@ -11,6 +11,7 @@
  *   {
  *     lastPage?: string,            // bottom-nav path, incl. /settings sub-tab
  *     sidebarCollapsed?: boolean,   // desktop sidebar minimized to the icon rail
+ *     pageZoom?: number,            // whole-page magnification (pageZoom.ts)
  *     dashboard?: {                 // per-device dashboard "where you are"
  *       date?: string,              //   day-anchored views
  *       month?: string,             //   Month view
@@ -36,6 +37,7 @@
 
 import { clampGridWeekColZoom, clampZoom } from "./slotZoom";
 import { clampMonthZoom } from "./monthZoom";
+import { clampPageZoom, type PageZoom } from "./pageZoom";
 
 export const UI_STATE_COOKIE = "cloudy2.ui";
 
@@ -60,6 +62,12 @@ export interface UiState {
   lastPage?: string;
   /** Desktop sidebar minimized to the icon rail (desktop-only, no-op below lg). */
   sidebarCollapsed?: boolean;
+  /**
+   * Whole-page magnification (pageZoom.ts) applied to the viewport meta by the
+   * pre-paint head script. Device-local like the rest of this cookie, so it is
+   * dropped by `clearUiState()` on sign-out with everything else.
+   */
+  pageZoom?: PageZoom;
   dashboard?: DashboardNavState;
 }
 
@@ -85,6 +93,10 @@ export function normalizeUiState(value: unknown): UiState | null {
   }
   if (typeof value.sidebarCollapsed === "boolean") {
     state.sidebarCollapsed = value.sidebarCollapsed;
+  }
+  const pageZoom = clampPageZoom(value.pageZoom);
+  if (pageZoom !== null) {
+    state.pageZoom = pageZoom;
   }
   const dashboard = isPlainObject(value.dashboard) ? value.dashboard : undefined;
   if (dashboard !== undefined) {
@@ -137,7 +149,7 @@ function fromBase64Url(value: string): string {
 // are unchanged: a major mismatch in EITHER direction drops the cookie, a
 // newer minor decodes as-is (forward-compatible), an older minor runs the
 // migration chain before normalization.
-const COOKIE_VERSION: readonly [number, number] = [3, 7];
+const COOKIE_VERSION: readonly [number, number] = [3, 8];
 
 /**
  * Minor migrations within the CURRENT major, keyed by the minor they upgrade
@@ -157,7 +169,8 @@ const COOKIE_VERSION: readonly [number, number] = [3, 7];
  * zoom (`weekMatrixZoom`) — a pass-through (a missing key = the view's fit
  * default). v3.7 retires the Month & Agenda split (`dualSplit`): the key is no
  * longer read, so a pre-retirement cookie simply loses it on the next write —
- * a pass-through, no migration needed.
+ * a pass-through, no migration needed. v3.8 adds the whole-page magnification
+ * (`pageZoom`, pageZoom.ts) — a pass-through (a missing key = 100%).
  */
 const MINOR_MIGRATIONS: Record<number, (value: Record<string, unknown>) => Record<string, unknown>> =
   {
@@ -174,6 +187,7 @@ const MINOR_MIGRATIONS: Record<number, (value: Record<string, unknown>) => Recor
     },
     5: (value) => value,
     6: (value) => value,
+    7: (value) => value,
   };
 
 function parseCookieVersion(raw: unknown): [number, number] | null {
@@ -231,6 +245,9 @@ export function mergeUiState(current: UiState, patch: UiState): UiState {
       : {}),
     ...(current.sidebarCollapsed !== undefined || patch.sidebarCollapsed !== undefined
       ? { sidebarCollapsed: patch.sidebarCollapsed ?? current.sidebarCollapsed }
+      : {}),
+    ...(current.pageZoom !== undefined || patch.pageZoom !== undefined
+      ? { pageZoom: patch.pageZoom ?? current.pageZoom }
       : {}),
     ...(patch.dashboard !== undefined
       ? { dashboard: patch.dashboard }

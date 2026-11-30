@@ -18,8 +18,9 @@ Holder (KAH) constraints, with Google Calendar as the event/visibility layer.
 
 ## 1.1 Status
 
-- All work through changelog **1.457 (the collapse toggle floats at the sidebar's centre)** is
-  shipped, plus **1.456** (a three-zone sidebar, search back in the header and a
+- All work through changelog **1.458 (page zoom as the app's own control)** is
+  shipped, plus **1.457** (the collapse toggle floats at the sidebar's centre), plus
+  **1.456** (a three-zone sidebar, search back in the header and a
   `desktopChrome` flag that actually flips), plus **1.455** (rail tabs sized to
   their names + wheel panning) and **1.454** (the sidebar's grouped navigation), including
   the **1.453** one-row desktop calendar chrome, the **1.452** unified
@@ -3133,7 +3134,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   candidate-trimming resolver. Fixed: comma-joined URLs became one bogus href
   (`https://a.com,https://b.com` → `https://a.com,https//b.com`), the rendered href
   dropped `#fragments` (wrong section), and prose glued to a URL's tail was
-  percent-encoded into it (`…/a的东西`, `…/a’s`) — the tail is now returned to the text
+  percent-encoded into it (`…/a的东西`, `…/a's`) — the tail is now returned to the text
   while IDN hosts survive. Scheme-less hosts (`example.com/x`, `www.x.com`, `foo.sg/a`)
   linkify via a curated TLD list with an email/path/scheme-payload guard, so `e.g.`,
   `report.pdf` and `name@example.com` stay text. Fragments are kept for rendering and
@@ -3932,6 +3933,31 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   100%` expanded, 40px + `margin-inline: auto` in the rail). `aria-label`/`aria-expanded`/
   `mod+B`/cookie persistence unchanged. Docs: [`desktop-responsive.md`](desktop-responsive.md)
   §1.2, [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (C13 follow-up). No schema change.
+
+- 1.458 **Page zoom became the app's own control in the profile menu** — the browser's
+  magnification has been off app-wide since the pinch-zoom policy (accessibility §1.8), and
+  an **installed PWA** has no browser menu to reach `Ctrl`+`+` from either, so a low-vision
+  user on a phone had no text-resize path at all. The profile menu grows a **Page zoom**
+  row under the theme rows — the word **Zoom**, the live percentage beside it and a zoom-out /
+  zoom-in pair, all in the height of one menu item (36px against a 35px item). The number is the
+  read-out and, once zoomed, the reset; clicks inside never close the menu, so it updates under the thumb. The level rides the **viewport meta's `initial-scale`**, never
+  CSS `zoom`: the browser's own zoom reflows the layout viewport and media queries, so
+  `100dvh`, the measured control pill and every grid keep agreeing, where CSS `zoom`
+  pre-multiplies used values only and leaves `getBoundingClientRect` disagreeing with
+  `offsetWidth`/`getComputedStyle`. Fixed ladder 80–200% (`src/lib/ui/pageZoom.ts`, clamped
+  to the nearest rung on read), stored as `pageZoom` in the device cookie (v3.8 — dropped on
+  sign-out, like `sidebarCollapsed`), and applied **before the first layout** by an inline
+  script in the root layout plus the same copy in the launch shell, `offline.html` and the
+  SW's inline offline document, so a cold start never paints one frame at 100%. Measured in Chrome 158: the app
+   document carries **two** viewport metas — Next's stream plus one React's metadata
+   renderer appends during hydration — and the engine merges them in document order, so the
+   **last** wins; rewriting only the first painted the level and then silently reverted, which
+   is why every copy rewrites all of them and the head script watches `<head>` for late
+   arrivals.
+  `user-scalable`/`maximum-scale` stay banned. Docs:
+  [`accessibility.md`](docs/accessibility.md) §1.8.1/§1.8.2,
+  [`ui-state.md`](docs/ui-state.md) §1.5.2, [`pwa-offline.md`](docs/pwa-offline.md) §1.9. No
+  schema change.
 
 ## 1.4 Open items & next steps
 

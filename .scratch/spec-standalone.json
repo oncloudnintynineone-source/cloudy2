@@ -1,0 +1,76 @@
+{
+  "steps": [
+    {
+      "label": "offline-100",
+      "url": "http://localhost:3000/offline.html",
+      "clearCookie": true,
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "waitMs": 700,
+      "screenshot": ".scratch/shots/offline-100.png",
+      "evaluate": {
+        "meta": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('content')",
+        "base": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('data-c2-base')",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "innerWidth": "return window.innerWidth",
+        "vvWidth": "return Math.round(window.visualViewport.width)",
+        "vvScale": "return window.visualViewport.scale",
+        "overflowX": "return document.documentElement.scrollWidth - document.documentElement.clientWidth",
+        "bodyFontPx": "return getComputedStyle(document.body).fontSize"
+      }
+    },
+    {
+      "label": "offline-150",
+      "url": "http://localhost:3000/offline.html",
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuNX0",
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "waitMs": 700,
+      "screenshot": ".scratch/shots/offline-150.png",
+      "evaluate": {
+        "meta": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('content')",
+        "base": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('data-c2-base')",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "innerWidth": "return window.innerWidth",
+        "vvWidth": "return Math.round(window.visualViewport.width)",
+        "vvScale": "return window.visualViewport.scale",
+        "overflowX": "return document.documentElement.scrollWidth - document.documentElement.clientWidth",
+        "bodyFontPx": "return getComputedStyle(document.body).fontSize"
+      }
+    },
+    {
+      "label": "loading-100",
+      "url": "http://localhost:3000/loading.html",
+      "clearCookie": true,
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "waitMs": 700,
+      "screenshot": ".scratch/shots/loading-100.png",
+      "evaluate": {
+        "meta": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('content')",
+        "base": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('data-c2-base')",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "overflowX": "return document.documentElement.scrollWidth - document.documentElement.clientWidth"
+      }
+    },
+    {
+      "label": "loading-150",
+      "url": "http://localhost:3000/loading.html",
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuNX0",
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "waitMs": 700,
+      "screenshot": ".scratch/shots/loading-150.png",
+      "evaluate": {
+        "meta": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('content')",
+        "base": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('data-c2-base')",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "overflowX": "return document.documentElement.scrollWidth - document.documentElement.clientWidth"
+      }
+    }
+  ]
+}
