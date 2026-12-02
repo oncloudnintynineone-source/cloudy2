@@ -4,7 +4,6 @@ import { useCallback, useState } from "react";
 import {
   ActionIcon,
   Avatar,
-  Group,
   Menu,
   Stack,
   Text,
@@ -14,7 +13,6 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
-  IconArrowsMaximize,
   IconBell,
   IconCalendarPlus,
   IconCalendarWeek,
@@ -25,18 +23,15 @@ import {
   IconSunMoon,
   IconTag,
   IconUser,
-  IconZoomIn,
-  IconZoomOut,
 } from "@tabler/icons-react";
 import { signOut } from "next-auth/react";
 
 import { APP_VERSION } from "@/lib/appVersion";
 import { clearAllDashboardSnapshots } from "@/lib/dashboard/localStore";
+import { clearAllViewPreviews } from "@/lib/dashboard/viewPreviewStore";
 import { clearEventHistoryCache } from "@/lib/events/historyCache";
 import { useMotion } from "@/components/MotionProvider";
 import { clearAllSavedPages } from "@/lib/pwa/client";
-import { PAGE_ZOOM_ENABLED, pageZoomLabel } from "@/lib/ui/pageZoom";
-import { usePageZoom } from "@/lib/ui/pageZoomClient";
 import { clearUiState } from "@/lib/ui/uiStateClient";
 
 import { useReportActivity } from "./ActivityBar";
@@ -96,11 +91,6 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  // Whole-page magnification (src/lib/ui/pageZoom.ts). One row carries it all:
-  // the word, the live percentage next to it, and the [−][+] pair — so the
-  // number updates under the thumb as the user steps, in the height of a single
-  // menu item.
-  const zoom = usePageZoom();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   // The stored scheme may be unset/unknown before first pick — normalize to
   // "auto" (system) so exactly one row is ever flagged active.
@@ -141,7 +131,13 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
       // can never serve the previous user's cached calendar mid-transition.
       // The device-local dashboard snapshot is purged alongside it so the next
       // account on a shared device can't paint the previous user's calendar.
-      await Promise.all([clearAllSavedPages(), clearAllDashboardSnapshots()]);
+      // The remembered view previews go too: they are derived event data
+      // (times/tones), so they must not outlive the account on a shared device.
+      await Promise.all([
+        clearAllSavedPages(),
+        clearAllDashboardSnapshots(),
+        clearAllViewPreviews(),
+      ]);
       // On success next-auth assigns window.location.href = "/login"; this page
       // is normally gone before the await settles, and the watchdog dies with it.
       await signOut({ callbackUrl: "/login" });
@@ -163,20 +159,6 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
         width={240}
         position={sidebar ? "top-start" : "bottom-end"}
         withinPortal
-        // Page zoom (src/lib/ui/pageZoom.ts) shrinks the layout viewport, so at the
-        // top rungs a fixed 240px dropdown is wider than the screen — measured 240px
-        // inside a 195px viewport at 200%, which cut the zoom row's [+] off. Cap the
-        // width to what is available; height is deliberately left alone, or a long
-        // menu would clip instead of reaching its last row.
-        middlewares={{
-          size: {
-            apply: ({ elements, availableWidth }) => {
-              // Mantine's shift middleware keeps 5px from the viewport edge, so the
-              // usable width is 10px less than what the size middleware reports.
-              elements.floating.style.maxWidth = `${Math.max(0, availableWidth - 10)}px`;
-            },
-          },
-        }}
         transitionProps={{
           transition: sidebar ? "pop-bottom-left" : "pop-top-right",
           duration: motion.duration.popover,
@@ -251,92 +233,6 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
             </Menu.Item>
           ))}
           <Menu.Divider />
-          {/* Parked (`PAGE_ZOOM_ENABLED` in src/lib/ui/pageZoom.ts): the row and
-              the divider under it are not rendered at any width, so the menu goes
-              straight from the theme rows to Settings. The markup and the reasoning
-              below are unchanged, so flipping the switch brings the control back. */}
-          {PAGE_ZOOM_ENABLED && (
-            <>
-              {/* Page zoom (src/lib/ui/pageZoom.ts) — the app's own magnification,
-                  because the browser's is switched off app-wide and an installed
-                  PWA has no browser menu to reach it from. The level rides the
-                  device cookie, so it survives reload, cold start and offline.
-                  One row, one item's worth of height: the number is the read-out and
-                  the pair steps it. Not a Menu.Item — an item is a <button>, and a
-                  button cannot hold two buttons; this wears an item's padding and
-                  typography instead, and clicks inside it never close the menu.
-                  At anything but 100% the number itself is the reset, so undoing the
-                  zoom stays one tap without spending a third control on it. */}
-              <Group
-                wrap="nowrap"
-                justify="space-between"
-                gap="xs"
-                pl="sm"
-                pr={0}
-                py={0}
-                role="group"
-                aria-label="Page zoom"
-              >
-                {/* The item's own icon column — a 16px glyph and the 10px gap
-                    Mantine keeps between an icon and its label — so "Zoom" starts
-                    exactly where every other row's text starts; the pair at the
-                    right carries no end padding, so it ends on the divider's edge
-                    rather than the text's. */}
-                <Group gap={10} wrap="nowrap" miw={0}>
-                  <IconArrowsMaximize size={16} />
-                  <Group gap={2} wrap="nowrap" miw={0}>
-                    <Text size="sm">Zoom</Text>
-                    {zoom.isDefault ? (
-                      <Text size="sm" c="dimmed" px={6}>
-                        {pageZoomLabel(zoom.level)}
-                      </Text>
-                    ) : (
-                      // The number is the reset — one tap back to 100% without
-                      // spending a third control on it. Same 14px as the read-out it
-                      // replaces (the size prop would jump it to 16), and padding,
-                      // not a bigger glyph, grows the target (§1.9's recipe).
-                      <UnstyledButton
-                        fz="sm"
-                        fw={500}
-                        td="underline"
-                        px={6}
-                        py={4}
-                        title="Reset to 100%"
-                        aria-label={`Reset page zoom to 100% (currently ${pageZoomLabel(zoom.level)})`}
-                        onClick={zoom.reset}
-                      >
-                        {pageZoomLabel(zoom.level)}
-                      </UnstyledButton>
-                    )}
-                  </Group>
-                </Group>
-                {/* 36px circles — the size the app's other chrome ActionIcons use
-                    (accessibility §1.9), and the pair is what sets the row's height,
-                    which is why the row carries no vertical padding of its own. */}
-                <Group gap={2} wrap="nowrap">
-                  <ActionIcon
-                    variant="subtle"
-                    size={36}
-                    disabled={!zoom.canZoomOut}
-                    aria-label={`Zoom out (currently ${pageZoomLabel(zoom.level)})`}
-                    onClick={zoom.zoomOut}
-                  >
-                    <IconZoomOut size={18} />
-                  </ActionIcon>
-                  <ActionIcon
-                    variant="subtle"
-                    size={36}
-                    disabled={!zoom.canZoomIn}
-                    aria-label={`Zoom in (currently ${pageZoomLabel(zoom.level)})`}
-                    onClick={zoom.zoomIn}
-                  >
-                    <IconZoomIn size={18} />
-                  </ActionIcon>
-                </Group>
-              </Group>
-              <Menu.Divider />
-            </>
-          )}
           <Menu.Label>Settings</Menu.Label>
           <Menu.Item
             leftSection={<IconCalendarPlus size={16} />}

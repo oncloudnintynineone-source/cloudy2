@@ -1113,7 +1113,7 @@ event-details modal (`EventDetail`)
 and the date picker. Only the target screen's active renderer loads on first
 paint; the warm policy is deliberately probability-based. (The manage-views
 modal's lazy body is gone with the modal itself — view management now lives on
-the strip and the view-list popover, so the shared reorder stack
+the strip and the view gallery, so the shared reorder stack
 (`@dnd-kit/react`) rides the dashboard chunk: every stored-view account renders
 the affordances, so splitting it off would only add a fetch to a path everyone
 takes.) The warm policy:

@@ -113,32 +113,10 @@ const FACTS = `(() => {
     footerText: footer ? footer.textContent.replace(/\\s+/g, " ").trim().slice(0, 60) : null,
     toggleAria: q(".c2-side__toggle")?.getAttribute("aria-label"),
     toggleExpanded: q(".c2-side__toggle")?.getAttribute("aria-expanded"),
-    toggle: (() => {
-      const t = q(".c2-side__toggle");
-      if (!t) return null;
-      const r = t.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      return {
-        w: Math.round(r.width),
-        h: Math.round(r.height),
-        // Distance of the handle's centre from the navbar's right edge (the
-        // divider) — the ±1px "centred on the seam" success criterion (1.459) —
-        // and from its vertical centre.
-        dxEdge: Math.round(cx - navRect.right),
-        dy: Math.round(cy - (navRect.top + navRect.height / 2)),
-        bg: cs(t, "background-color"),
-        radius: cs(t, "border-radius"),
-        hasBorder: cs(t, "border-width") !== "0px",
-        hasShadow: cs(t, "box-shadow") !== "none",
-        // Does the disc's centre land on top of a nav row? (expected true only
-        // on the short-window shot — the accepted float-over-rows trade-off)
-        coversRow: [...nav.querySelectorAll(".c2-side-item")].some((e) => {
-          const b = e.getBoundingClientRect();
-          return cx > b.left && cx < b.right && cy > b.top && cy < b.bottom;
-        }),
-      };
-    })(),
+    searchAria: q(".c2-side-search")?.getAttribute("aria-label"),
+    kbd: q(".c2-side-search__kbd")?.textContent ?? null,
+    brandWord: q(".c2-side-brand__word")?.textContent ?? null,
+    brandMark: q(".c2-side-brand img")?.getAttribute("src") ?? null,
     footerNavPresent: !!document.querySelector(".app-shell-root > footer"),
     footerTransform: getComputedStyle(document.querySelector(".app-shell-root > footer")).transform,
     headerUserMenu: !!document.querySelector("header [aria-label='Profile']"),

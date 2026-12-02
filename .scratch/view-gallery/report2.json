@@ -1,0 +1,656 @@
+{
+  "report": [
+    {
+      "label": "1440 light",
+      "name": "gallery2-1440",
+      "width": 1440,
+      "height": 900,
+      "dark": false,
+      "mobile": false,
+      "scheme": "light",
+      "cards": 16,
+      "columns": 3,
+      "hydratedStatuses": 0,
+      "neverOpened": 2,
+      "activeCard": "Extra 9",
+      "activeStatus": "Current",
+      "activeVisible": true,
+      "activeTopVisible": true,
+      "activeInBodyScroll": 411,
+      "panel": {
+        "width": 1040,
+        "height": 774
+      },
+      "headerAdd": 113,
+      "triggerPopup": "dialog",
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+        "label": null,
+        "text": "Extra 9Month · Dec 2026Current"
+      },
+      "activeBodyTabIndex": "0",
+      "otherBodyTabIndex": "-1",
+      "firstBodyTabIndex": "-1",
+      "focusedCardBody": 15,
+      "modalOpen": true,
+      "fly": false
+    },
+    {
+      "label": "1440 dark",
+      "name": "gallery2-1440-dark",
+      "width": 1440,
+      "height": 900,
+      "dark": true,
+      "mobile": false,
+      "scheme": "dark",
+      "cards": 16,
+      "columns": 3,
+      "hydratedStatuses": 0,
+      "neverOpened": 2,
+      "activeCard": "Extra 9",
+      "activeStatus": "Current",
+      "activeVisible": true,
+      "activeTopVisible": true,
+      "activeInBodyScroll": 411,
+      "panel": {
+        "width": 1040,
+        "height": 774
+      },
+      "headerAdd": 113,
+      "triggerPopup": "dialog",
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+        "label": null,
+        "text": "Extra 9Month · Dec 2026Current"
+      },
+      "activeBodyTabIndex": "0",
+      "otherBodyTabIndex": "-1",
+      "firstBodyTabIndex": "-1",
+      "focusedCardBody": 15,
+      "modalOpen": true,
+      "fly": false
+    },
+    {
+      "label": "1024 light",
+      "name": "gallery2-1024",
+      "width": 1024,
+      "height": 768,
+      "dark": false,
+      "mobile": false,
+      "scheme": "light",
+      "cards": 16,
+      "columns": 3,
+      "hydratedStatuses": 0,
+      "neverOpened": 2,
+      "activeCard": "Extra 9",
+      "activeStatus": "Current",
+      "activeVisible": true,
+      "activeTopVisible": true,
+      "activeInBodyScroll": 323,
+      "panel": {
+        "width": 922,
+        "height": 660
+      },
+      "headerAdd": 113,
+      "triggerPopup": "dialog",
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+        "label": null,
+        "text": "Extra 9Month · Dec 2026Current"
+      },
+      "activeBodyTabIndex": "0",
+      "otherBodyTabIndex": "-1",
+      "firstBodyTabIndex": "-1",
+      "focusedCardBody": 15,
+      "modalOpen": true,
+      "fly": false
+    },
+    {
+      "label": "768 light",
+      "name": "gallery2-768",
+      "width": 768,
+      "height": 1024,
+      "dark": false,
+      "mobile": false,
+      "scheme": "light",
+      "cards": 16,
+      "columns": 2,
+      "hydratedStatuses": 0,
+      "neverOpened": 2,
+      "activeCard": "Extra 9",
+      "activeStatus": "Current",
+      "activeVisible": true,
+      "activeTopVisible": true,
+      "activeInBodyScroll": 520,
+      "panel": {
+        "width": 691,
+        "height": 881
+      },
+      "headerAdd": 113,
+      "triggerPopup": "dialog",
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+        "label": null,
+        "text": "Extra 9Month · Dec 2026Current"
+      },
+      "activeBodyTabIndex": "0",
+      "otherBodyTabIndex": "-1",
+      "firstBodyTabIndex": "-1",
+      "focusedCardBody": 15,
+      "modalOpen": true,
+      "fly": false
+    },
+    {
+      "label": "390 light",
+      "name": "gallery2-390",
+      "width": 390,
+      "height": 844,
+      "dark": false,
+      "mobile": true,
+      "scheme": "light",
+      "cards": 16,
+      "columns": 1,
+      "hydratedStatuses": 0,
+      "neverOpened": 2,
+      "activeCard": "Extra 9",
+      "activeStatus": "Current",
+      "activeVisible": true,
+      "activeTopVisible": true,
+      "activeInBodyScroll": 369,
+      "panel": {
+        "width": 351,
+        "height": 726
+      },
+      "headerAdd": 113,
+      "triggerPopup": "dialog",
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+        "label": null,
+        "text": "Extra 9Month · Dec 2026Current"
+      },
+      "activeBodyTabIndex": "0",
+      "otherBodyTabIndex": "-1",
+      "firstBodyTabIndex": "-1",
+      "focusedCardBody": 15,
+      "modalOpen": true,
+      "fly": false
+    },
+    {
+      "label": "360 light",
+      "name": "gallery2-360",
+      "width": 360,
+      "height": 800,
+      "dark": false,
+      "mobile": true,
+      "scheme": "light",
+      "cards": 16,
+      "columns": 1,
+      "hydratedStatuses": 0,
+      "neverOpened": 2,
+      "activeCard": "Extra 9",
+      "activeStatus": "Current",
+      "activeVisible": true,
+      "activeTopVisible": true,
+      "activeInBodyScroll": 349,
+      "panel": {
+        "width": 324,
+        "height": 688
+      },
+      "headerAdd": 38,
+      "triggerPopup": "dialog",
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+        "label": null,
+        "text": "Extra 9Month · Dec 2026Current"
+      },
+      "activeBodyTabIndex": "0",
+      "otherBodyTabIndex": "-1",
+      "firstBodyTabIndex": "-1",
+      "focusedCardBody": 15,
+      "modalOpen": true,
+      "fly": false
+    },
+    {
+      "label": "320 light",
+      "name": "gallery2-320",
+      "width": 320,
+      "height": 568,
+      "dark": false,
+      "mobile": true,
+      "scheme": "light",
+      "cards": 16,
+      "columns": 1,
+      "hydratedStatuses": 0,
+      "neverOpened": 2,
+      "activeCard": "Extra 9",
+      "activeStatus": "Current",
+      "activeVisible": true,
+      "activeTopVisible": true,
+      "activeInBodyScroll": 173,
+      "panel": {
+        "width": 288,
+        "height": 488
+      },
+      "headerAdd": 38,
+      "triggerPopup": "dialog",
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+        "label": null,
+        "text": "Extra 9Month · Dec 2026Current"
+      },
+      "activeBodyTabIndex": "0",
+      "otherBodyTabIndex": "-1",
+      "firstBodyTabIndex": "-1",
+      "focusedCardBody": 15,
+      "modalOpen": true,
+      "fly": false
+    },
+    {
+      "label": "844 landscape",
+      "name": "gallery2-844-landscape",
+      "width": 844,
+      "height": 390,
+      "dark": false,
+      "mobile": false,
+      "scheme": "light",
+      "cards": 16,
+      "columns": 2,
+      "hydratedStatuses": 0,
+      "neverOpened": 2,
+      "activeCard": "Extra 9",
+      "activeStatus": "Current",
+      "activeVisible": false,
+      "activeTopVisible": true,
+      "activeInBodyScroll": 8,
+      "panel": {
+        "width": 760,
+        "height": 335
+      },
+      "headerAdd": 113,
+      "triggerPopup": "dialog",
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+        "label": null,
+        "text": "Extra 9Month · Dec 2026Current"
+      },
+      "activeBodyTabIndex": "0",
+      "otherBodyTabIndex": "-1",
+      "firstBodyTabIndex": "-1",
+      "focusedCardBody": 15,
+      "modalOpen": true,
+      "fly": false
+    },
+    {
+      "label": "loading",
+      "scheme": "light",
+      "cards": 16,
+      "columns": 3,
+      "hydratedStatuses": 15,
+      "neverOpened": 0,
+      "activeCard": "Extra 9",
+      "activeStatus": "Current",
+      "activeVisible": true,
+      "activeTopVisible": true,
+      "activeInBodyScroll": 411,
+      "panel": {
+        "width": 1040,
+        "height": 774
+      },
+      "headerAdd": 113,
+      "triggerPopup": "dialog",
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+        "label": null,
+        "text": "Extra 9Month · Dec 2026Current"
+      },
+      "activeBodyTabIndex": "0",
+      "otherBodyTabIndex": "-1",
+      "firstBodyTabIndex": "-1",
+      "focusedCardBody": 15,
+      "modalOpen": true,
+      "fly": false
+    },
+    {
+      "label": "initial-focus",
+      "scheme": "light",
+      "cards": 16,
+      "columns": 3,
+      "hydratedStatuses": 0,
+      "neverOpened": 2,
+      "activeCard": "Extra 9",
+      "activeStatus": "Current",
+      "activeVisible": true,
+      "activeTopVisible": true,
+      "activeInBodyScroll": 411,
+      "panel": {
+        "width": 1040,
+        "height": 774
+      },
+      "headerAdd": 113,
+      "triggerPopup": "dialog",
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+        "label": null,
+        "text": "Extra 9Month · Dec 2026Current"
+      },
+      "activeBodyTabIndex": "0",
+      "otherBodyTabIndex": "-1",
+      "firstBodyTabIndex": "-1",
+      "focusedCardBody": 15,
+      "modalOpen": true,
+      "fly": false
+    },
+    {
+      "label": "keyboard",
+      "initial": {
+        "scheme": "light",
+        "cards": 16,
+        "columns": 3,
+        "hydratedStatuses": 0,
+        "neverOpened": 2,
+        "activeCard": "Extra 9",
+        "activeStatus": "Current",
+        "activeVisible": true,
+        "activeTopVisible": true,
+        "activeInBodyScroll": 411,
+        "panel": {
+          "width": 1040,
+          "height": 774
+        },
+        "headerAdd": 113,
+        "triggerPopup": "dialog",
+        "activeElement": {
+          "tag": "BUTTON",
+          "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+          "label": null,
+          "text": "Extra 9Month · Dec 2026Current"
+        },
+        "activeBodyTabIndex": "0",
+        "otherBodyTabIndex": "-1",
+        "firstBodyTabIndex": "-1",
+        "focusedCardBody": 15,
+        "modalOpen": true,
+        "fly": false
+      },
+      "home": {
+        "scheme": "light",
+        "cards": 16,
+        "columns": 3,
+        "hydratedStatuses": 0,
+        "neverOpened": 2,
+        "activeCard": "Extra 9",
+        "activeStatus": "Current",
+        "activeVisible": false,
+        "activeTopVisible": false,
+        "activeInBodyScroll": 1527,
+        "panel": {
+          "width": 1040,
+          "height": 774
+        },
+        "headerAdd": 113,
+        "triggerPopup": "dialog",
+        "activeElement": {
+          "tag": "BUTTON",
+          "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+          "label": null,
+          "text": "Ops MonthMonth · Dec 2026Updated 3 Dec 2"
+        },
+        "activeBodyTabIndex": "-1",
+        "otherBodyTabIndex": "0",
+        "firstBodyTabIndex": "0",
+        "focusedCardBody": 0,
+        "modalOpen": true,
+        "fly": false
+      },
+      "right": {
+        "scheme": "light",
+        "cards": 16,
+        "columns": 3,
+        "hydratedStatuses": 0,
+        "neverOpened": 2,
+        "activeCard": "Extra 9",
+        "activeStatus": "Current",
+        "activeVisible": false,
+        "activeTopVisible": false,
+        "activeInBodyScroll": 1527,
+        "panel": {
+          "width": 1040,
+          "height": 774
+        },
+        "headerAdd": 113,
+        "triggerPopup": "dialog",
+        "activeElement": {
+          "tag": "BUTTON",
+          "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+          "label": null,
+          "text": "Duty WeekWeek (H) · 7–13 Dec 2026Updated"
+        },
+        "activeBodyTabIndex": "-1",
+        "otherBodyTabIndex": "-1",
+        "firstBodyTabIndex": "-1",
+        "focusedCardBody": 1,
+        "modalOpen": true,
+        "fly": false
+      },
+      "end": {
+        "scheme": "light",
+        "cards": 16,
+        "columns": 3,
+        "hydratedStatuses": 0,
+        "neverOpened": 2,
+        "activeCard": "Extra 9",
+        "activeStatus": "Current",
+        "activeVisible": true,
+        "activeTopVisible": true,
+        "activeInBodyScroll": 403,
+        "panel": {
+          "width": 1040,
+          "height": 774
+        },
+        "headerAdd": 113,
+        "triggerPopup": "dialog",
+        "activeElement": {
+          "tag": "BUTTON",
+          "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+          "label": null,
+          "text": "Extra 9Month · Dec 2026Current"
+        },
+        "activeBodyTabIndex": "0",
+        "otherBodyTabIndex": "-1",
+        "firstBodyTabIndex": "-1",
+        "focusedCardBody": 15,
+        "modalOpen": true,
+        "fly": false
+      }
+    },
+    {
+      "label": "focus-return",
+      "menuOpen": true,
+      "editOpen": true,
+      "afterDialog": {
+        "scheme": "light",
+        "cards": 16,
+        "columns": 3,
+        "hydratedStatuses": 0,
+        "neverOpened": 2,
+        "activeCard": "Extra 9",
+        "activeStatus": "Current",
+        "activeVisible": false,
+        "activeTopVisible": false,
+        "activeInBodyScroll": 1527,
+        "panel": {
+          "width": 1040,
+          "height": 774
+        },
+        "headerAdd": 113,
+        "triggerPopup": "dialog",
+        "activeElement": {
+          "tag": "BUTTON",
+          "className": "mantine-focus-auto mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 ",
+          "label": "Options for Ops Month",
+          "text": ""
+        },
+        "activeBodyTabIndex": "-1",
+        "otherBodyTabIndex": "0",
+        "firstBodyTabIndex": "0",
+        "focusedCardBody": null,
+        "modalOpen": true,
+        "fly": false
+      }
+    },
+    {
+      "label": "fly",
+      "flyImmediately": {
+        "scheme": "light",
+        "cards": 16,
+        "columns": 3,
+        "hydratedStatuses": 0,
+        "neverOpened": 2,
+        "activeCard": "Extra 9",
+        "activeStatus": "Current",
+        "activeVisible": false,
+        "activeTopVisible": false,
+        "activeInBodyScroll": 166,
+        "panel": {
+          "width": 125,
+          "height": 93
+        },
+        "headerAdd": 14,
+        "triggerPopup": "dialog",
+        "activeElement": {
+          "tag": "BUTTON",
+          "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+          "label": null,
+          "text": "Extra 9Month · Dec 2026Current"
+        },
+        "activeBodyTabIndex": "0",
+        "otherBodyTabIndex": "-1",
+        "firstBodyTabIndex": "-1",
+        "focusedCardBody": 15,
+        "modalOpen": true,
+        "fly": true
+      },
+      "flyAfter": {
+        "scheme": "light",
+        "cards": 0,
+        "columns": 0,
+        "hydratedStatuses": 0,
+        "neverOpened": 0,
+        "activeVisible": null,
+        "activeTopVisible": null,
+        "activeInBodyScroll": null,
+        "panel": null,
+        "headerAdd": null,
+        "triggerPopup": "dialog",
+        "activeElement": {
+          "tag": "BODY",
+          "className": "",
+          "label": null,
+          "text": ":root, :host{--mantine-primary-color-fil"
+        },
+        "focusedCardBody": null,
+        "modalOpen": false,
+        "fly": false
+      }
+    },
+    {
+      "label": "reduced",
+      "reduced": {
+        "scheme": "light",
+        "cards": 0,
+        "columns": 0,
+        "hydratedStatuses": 0,
+        "neverOpened": 0,
+        "activeVisible": null,
+        "activeTopVisible": null,
+        "activeInBodyScroll": null,
+        "panel": null,
+        "headerAdd": null,
+        "triggerPopup": "dialog",
+        "activeElement": {
+          "tag": "BODY",
+          "className": "",
+          "label": null,
+          "text": ":root, :host{--mantine-primary-color-fil"
+        },
+        "focusedCardBody": null,
+        "modalOpen": false,
+        "fly": false
+      }
+    },
+    {
+      "label": "drag",
+      "drag": {
+        "scheme": "light",
+        "cards": 17,
+        "columns": 3,
+        "hydratedStatuses": 0,
+        "neverOpened": 2,
+        "activeCard": "Extra 9",
+        "activeStatus": "Current",
+        "activeVisible": false,
+        "activeTopVisible": false,
+        "activeInBodyScroll": 1527,
+        "panel": {
+          "width": 1040,
+          "height": 774
+        },
+        "headerAdd": 113,
+        "triggerPopup": "dialog",
+        "activeElement": {
+          "tag": "BUTTON",
+          "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+          "label": null,
+          "text": "Extra 9Month · Dec 2026Current"
+        },
+        "activeBodyTabIndex": "0",
+        "otherBodyTabIndex": "-1",
+        "firstBodyTabIndex": "-1",
+        "focusedCardBody": 15,
+        "modalOpen": true,
+        "fly": false
+      },
+      "after": {
+        "scheme": "light",
+        "cards": 16,
+        "columns": 3,
+        "hydratedStatuses": 0,
+        "neverOpened": 2,
+        "activeCard": "Extra 9",
+        "activeStatus": "Current",
+        "activeVisible": false,
+        "activeTopVisible": false,
+        "activeInBodyScroll": 1527,
+        "panel": {
+          "width": 1040,
+          "height": 774
+        },
+        "headerAdd": 113,
+        "triggerPopup": "dialog",
+        "activeElement": {
+          "tag": "BUTTON",
+          "className": "mantine-focus-auto c2-view-card-body m_87cf2631 mantine-UnstyledButton-root",
+          "label": null,
+          "text": "Extra 9Month · Dec 2026Current"
+        },
+        "activeBodyTabIndex": "0",
+        "otherBodyTabIndex": "-1",
+        "firstBodyTabIndex": "-1",
+        "focusedCardBody": 15,
+        "modalOpen": true,
+        "fly": false
+      }
+    }
+  ],
+  "consoleErrors": []
+}

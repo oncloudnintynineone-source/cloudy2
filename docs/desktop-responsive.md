@@ -78,7 +78,7 @@ collapsed: { mobile: true } }}`: appears at `lg` with a **three-zone column**
   (`src/components/ShellSidebar/SidebarNav.tsx`) built from the same `items`
   array the mobile footer renders (`NavItem` constants in `AppShellShell.tsx`):
   grouped primary nav → utility row (Settings for admins) → account row
-  (`UserMenu variant="sidebar"`). Only the primary
+  (`UserMenu variant="sidebar"`) carrying the collapse toggle. Only the primary
   groups scroll (`.c2-side__scroll`); the utility row and the account row stay
   pinned, so a short window never clips a destination. The column deliberately
   holds **no brand and no search trigger** (both removed in 1.456): the shell's
@@ -100,25 +100,12 @@ collapsed: { mobile: true } }}`: appears at `lg` with a **three-zone column**
     fill + accent colour alone is colour-only state (WCAG 1.4.1) and vanishes in
     greyscale. Hover is a light fill; keyboard focus is a 2px ring drawn
     **outside** the fill so it can never be mistaken for "current page".
-- **Collapsible rail (desktop only)** — a labelled icon button **hanging as a
-  36px drawer handle on the divider between the column and the content** (the
-  1.457 disc sat at the column's own centre; 1.459 moved it onto the seam —
-  `position: absolute; top: 50%; right: 0; transform: translate(50%, -50%)`
-  against `.c2-side`, so it straddles the navbar's own border and rides the
-  divider every frame while the width animates — no JS; nothing clips it, as
-  Mantine's AppShell navbar sets no `overflow`, and the navbar's z-index paints
-  it above the main content; below `lg` it is hidden with the column, since a
-  handle that hangs past the navbar's edge would otherwise peek at the screen's
-  left edge while the navbar is parked off-canvas), `IconLayoutSidebarLeftCollapse`/`IconLayoutSidebarLeftExpand`,
+- **Collapsible rail (desktop only)** — a labelled icon button at the foot of the
+  account row (`IconLayoutSidebarLeftCollapse`/`IconLayoutSidebarLeftExpand`,
   `aria-label="Collapse sidebar (Ctrl+B)"` / `"Expand …"` with `aria-expanded`;
-  the modifier glyph follows the platform; the `Tooltip` rides the rail items'
-  right side) minimizes the sidebar to a 64px
-  **icon-only rail**. The handle is about the column, not about a destination,
-  so it belongs to no zone — and it wears its own opaque surface, border and
-  shadow because it floats over the content's left edge; centred on the seam it
-  never sits over a nav row. The shell also binds `mod+B`
-  (`useHotkeys`) so the state is
-  reachable without aiming at one 36px control. Collapsing **prints the same
+  the modifier glyph follows the platform) minimizes the sidebar to a 64px
+  **icon-only rail**. The shell also binds `mod+B` (`useHotkeys`) so the state is
+  reachable without aiming at one 28px control. Collapsing **prints the same
   tree** rather than swapping components: labels leave the DOM (never fade to zero
   width, so a row can never wrap mid-animation), rows become 40px squares whose
   names arrive on a right-side `Tooltip` while `aria-label`/`aria-current` stay
@@ -268,7 +255,7 @@ takes is the `desktopChrome` feature flag ([`feature-flags.md`](feature-flags.md
   The rail is the row's only flexible element, so it pans behind the shared
   `RailEdgeControl` edge fades when views overflow it — with a plateau fade, so
   the clipped label dissolves *under* the chevron instead of colliding with it —
-  and the ⌄ view-list chevron sits outside the scroller. Each tab is only as wide
+  and the ⌄ view-gallery chevron sits outside the scroller. Each tab is only as wide
   as its own icon + name: the per-tab drag handle and ⋮ menu are hover-revealed
   **overlays** on the tab's edges rather than reserved space in the flow (touch,
   which cannot hover, keeps them in the flow), and a vertical mouse wheel pans the
@@ -291,22 +278,7 @@ The rail's extra condition is **measured, not inferred**: the row element's own
 the live row — the row mounts with the chrome, not with the view, so an
 `observe(ref.current)` inside the measurement effect could bind to nothing and
 never re-bind — and applied in `useLayoutEffect`, so the swap lands before paint)
-must reach `RAIL_MIN_ROW_PX` (**999px**, derived from measured parts rather than
-guessed). Between there and `RAIL_LABEL_ACTIONS_ROW_PX` (**1179px**) the rail
-renders with New event / Quick links as **36px icon squares**, which is exactly
-what buys it the strip; above the second threshold their labels come back. In
-window terms, with the 240px sidebar open, that is ≈1271px (rail) and ≈1451px
-(labels) — or ≈1095px / ≈1275px with the sidebar collapsed to the icon rail:
-
-| Row | Window (sidebar 240 / 64) | Shape | Primary actions |
-| --- | --- | --- | --- |
-| < 999px | < 1271 / < 1095 | compact navigator | labelled 40px, icon squares below an 800px window |
-| 999–1178px | 1271–1450 / 1095–1274 | rail | 36px icon squares |
-| ≥ 1179px | ≥ 1451 / ≥ 1275 | rail | labelled "New event" / "Quick links" |
-
-At the first threshold the strip is ~370px of tabs and never less; at the second
-it is ~371px again after the labels take their room back, so neither step can
-starve the views. Measuring the row instead of the
+must reach `RAIL_MIN_ROW_PX` (840px). Measuring the row instead of the
 viewport folds the user-collapsible sidebar into the decision for free, and
 because the row fills its container in both shapes, swapping a rail for a slab
 can never change what the measurement says — no feedback loop. Like

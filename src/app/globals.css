@@ -1275,6 +1275,7 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 .c2-viewp-thumb {
+  display: block;
   aspect-ratio: 3 / 2;
   border-radius: var(--mantine-radius-sm);
   background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
@@ -1308,6 +1309,145 @@ html.c2-low-end::view-transition-group(*) {
 
 @media (prefers-reduced-motion: reduce) {
   .c2-viewp-thumb {
+    transition: none;
+  }
+}
+
+/* ---- View gallery (docs/dashboard-views.md §1.1) ----
+   The surface every view trigger opens: a responsive card grid of remembered
+   previews, each with its own corner drag handle + ⋮ menu, plus the card that
+   expands into the chosen view (`.c2-view-fly`). Cards are content-sized by an
+   auto-fill grid (1 column on phones, 2 around 640px, 3 in the 1040px panel),
+   never a horizontal carousel. */
+.c2-view-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--mantine-spacing-sm);
+  align-items: stretch;
+}
+
+.c2-view-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  transition: border-color var(--c2-dur-micro) var(--c2-ease-out);
+}
+
+.c2-view-card:hover,
+.c2-view-card:focus-within {
+  border-color: var(--mantine-color-gray-5);
+}
+
+/* The active card also says "Current" in words (status line), so the amber
+   ring is an emphasis, not the only signal. Ring only — the card system does
+   not use drop shadows. */
+.c2-view-card[data-active] {
+  border-color: var(--mantine-color-accent-5);
+  box-shadow: 0 0 0 1px var(--mantine-color-accent-5);
+}
+
+.c2-view-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: var(--mantine-spacing-xs);
+  border-radius: inherit;
+  text-align: left;
+  color: var(--mantine-color-text);
+}
+
+.c2-view-card-body:focus-visible {
+  outline: 2px solid var(--mantine-color-accent-6);
+  outline-offset: 2px;
+}
+
+/* The SVG `Shell` draws the preview's own frame; an extra CSS border would
+   double it. */
+.c2-view-card-thumb {
+  width: 100%;
+}
+
+.c2-view-card-name {
+  display: block;
+  padding: 0 2px;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.c2-view-card-meta,
+.c2-view-card-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 2px;
+  overflow: hidden;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.c2-view-card[data-active] .c2-view-card-status {
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+/* The two management chips sit on the preview's top corners, over the card's
+   own surface, so they never consume layout. They are siblings of the select
+   button — a button may not nest a button. Solid body fills (no backdrop blur)
+   keep them cheap on low-end devices and legible over any preview. */
+.c2-view-card-control {
+  position: absolute;
+  top: calc(var(--mantine-spacing-xs) / 2);
+  z-index: 2;
+  display: flex;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  background: var(--mantine-color-body);
+}
+
+.c2-view-card-control--start {
+  left: calc(var(--mantine-spacing-xs) / 2);
+}
+
+.c2-view-card-control--end {
+  right: calc(var(--mantine-spacing-xs) / 2);
+}
+
+/* The selected card's clone, expanding to cover the viewport while the grid
+   switches underneath. Portal-rendered above the modal; never interactive. */
+.c2-view-fly {
+  position: fixed;
+  z-index: 1000;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.c2-viewp-thumb.c2-view-fly-thumb {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c2-view-card {
     transition: none;
   }
 }
@@ -2496,18 +2636,41 @@ html.c2-low-end::view-transition-group(*) {
   A1 — the "Back to Today" pill (docs/dashboard-views.md §1.1).
   It is an in-flow child of the single desktop row, immediately left of the
   period chevrons: the view rail is that row's flexible element, so the rail
-  gives first, the period label truncates next, and every control to the right of
-  the pill keeps its exact place — being in flow is also what makes an overlap
-  with the chevrons impossible (the previous centred float could reach them once
-  the row fell below ~700px). The pill keeps its label at every rail width: its
-  ~146px is part of `RAIL_MIN_ROW_PX`'s budget in DashboardView, so a row that
-  renders the rail can always read it. The 36px icon-circle collapse this rule
-  used to carry at 940px of row is **deleted, not parked** — the rail's own floor
-  (`RAIL_MIN_ROW_PX`, ~999px of row) sits above it, so the collapse could never
-  match again, and a rule nobody can reach would leave the docs describing a
-  state the app cannot produce. When the row is too tight for a labelled pill the
-  primary actions give up their labels first (`iconOnlyActions` in DashboardView).
+  gives first, the period label truncates only once the rail has reached its
+  floor, and every control to the right of the pill keeps its exact place —
+  being in flow is also what makes an overlap with the chevrons impossible (the
+  previous centred float could reach them once the row fell below ~700px). The
+  row is a size container so the pill can drop to a 36px icon circle when the row
+  cannot hold a labelled pill *and* a readable period label; measuring the row
+  (not the viewport) means the sidebar-rail state and a missing Quick-links
+  button are accounted for automatically. Threshold arithmetic (sm buttons, 10px
+  gaps): rail floor 168 + gap 10 + divider 9 + gap 10 + label floor 128 + gap 10
+  + pill ≈ 152 + gap 10 + right cluster ≈ 450 (36 + 36 + "New event" 124 +
+  "Quick links" 132 + 36 + 36 + 5 gaps) ≈ 947 — the query sits at 940, so the
+  pill gives up its label a hair before the row would have to choose.
 */
+.c2-nav-row {
+  container-type: inline-size;
+  container-name: c2-nav-row;
+}
+
+@container c2-nav-row (max-width: 940px) {
+  /* Doubled class beats Mantine's `.m_*:where([data-with-left-section])`
+     padding rule regardless of stylesheet order; the section margin goes too so
+     the icon stays optically centred once the label is hidden. */
+  .c2-today-pill.c2-glass-btn {
+    width: calc(2.25rem * var(--mantine-scale));
+    padding-inline: 0;
+  }
+
+  .c2-today-pill .c2-today-pill-label {
+    display: none;
+  }
+
+  .c2-today-pill .c2-today-pill-section {
+    margin-inline-end: 0;
+  }
+}
 
 /*
   The single desktop row under the `rail` chrome (Settings → Feature Flags):
@@ -2518,17 +2681,9 @@ html.c2-low-end::view-transition-group(*) {
   behind its edge fades) first, and the period label and the two primary action
   labels only give up a character once the rail has hit its floor. A plain
   `flex-shrink: 1` on every child would instead spread the deficit by base width
-  and ellipsize "New event" / "Quick links" beside a half-empty rail.
-
-  Two guards keep those floors from being in conflict:
-  - Below `RAIL_MIN_ROW_PX` of row width (measured in DashboardView) the compact
-    navigator renders instead — the row is simply not wide enough for a rail.
-  - Between `RAIL_MIN_ROW_PX` and `RAIL_LABEL_ACTIONS_ROW_PX` the two primary
-    actions render as icon squares (DashboardView's `iconOnlyActions`), which is
-    what buys the rail its room on a ~1280px laptop.
-  The 168px `min-width` below is the last-resort floor for a rail that loses
-  width to a very long Week/Day period label; at the thresholds it is never
-  reached (the rail gets ~370px+).
+  and ellipsize "New event" / "Quick links" beside a half-empty rail. Below
+  `RAIL_MIN_ROW_PX` of row width (measured in DashboardView) the compact
+  navigator renders instead, so these floors are never actually in conflict.
 */
 .c2-view-rail {
   flex: 1 100 auto;
@@ -3965,14 +4120,16 @@ html.c2-low-end::view-transition-group(*) {
   (no internal marker, no notes block) get a purple treatment per view, in
   parallel with the amber "mine" language above: Month / Week (Grid) chips,
   Day / Week (H) blocks and Week (D) banners get a ring; agenda rows get a
-  left bar + light tint + semibold title. purple-6 holds on both light and dark bodies for
-  the ring and bar; the agenda tint switches on color scheme via
-  --c2-ext-row-tint (light uses the near-white purple-0 cream; in dark mode
-  it would glow, so it goes to a deep purple mirroring the mine row's
-  olive-dark pattern).
-*/
+  left bar + light tint + semibold title. Mantine's `violet-6` holds on both
+  light and dark bodies for the ring and bar; the agenda tint switches on color
+  scheme via --c2-ext-row-tint (light uses the near-white violet-0 cream; in
+  dark mode it would glow, so it goes to a deep purple mirroring the mine row's
+  olive-dark pattern). */
 :root {
-  --c2-ext-row-tint: var(--mantine-color-purple-0);
+  /* Mantine has no `purple` palette (its nearest are `violet` / `grape`); the
+     old `purple-*` references resolved to nothing, so the ring and the light
+     agenda tint never painted. `violet` is the external-event language. */
+  --c2-ext-row-tint: var(--mantine-color-violet-0);
 }
 
 [data-mantine-color-scheme="dark"] {
@@ -3989,7 +4146,7 @@ html.c2-low-end::view-transition-group(*) {
 
 .c2-ext-event > *,
 .c2-ext-slot-event > * {
-  outline: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-purple-6);
+  outline: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-violet-6);
   outline-offset: 0;
 }
 
@@ -3997,7 +4154,7 @@ html.c2-low-end::view-transition-group(*) {
    Week (D) matrix banner box (it already has the event's 1px border, so
    the outline sits clean outside it) and the Day view's all-day bar. */
 .c2-ext-ring {
-  outline: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-purple-6);
+  outline: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-violet-6);
   outline-offset: 0;
 }
 
@@ -4005,7 +4162,7 @@ html.c2-low-end::view-transition-group(*) {
    title (the first <p> in the row) goes semibold. */
 .c2-ext-agenda-event {
   background-color: var(--c2-ext-row-tint);
-  box-shadow: inset calc(0.125rem * var(--mantine-scale)) 0 0 var(--mantine-color-purple-6);
+  box-shadow: inset calc(0.125rem * var(--mantine-scale)) 0 0 var(--mantine-color-violet-6);
 }
 
 .c2-ext-agenda-event p:first-of-type {
@@ -4078,37 +4235,26 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 /*
-  Month-grid chip text — one size at every tier. The dense month cell is the
-  only grid whose chips compete with a same-cell label (the 14px day number),
-  and the previous rule tried to keep the two equal at ≥800px; at 14px the
-  chips read louder than the dates they sit under, so the grid stopped scanning
-  as a calendar and started scanning as a list of titles. Month chips now
-  render at the app's dense-grid chip size — 11px, the floor for meaningful
-  text (the wizard step rail above; backlog B3) — on phones and desktops alike,
-  and the day number deliberately stays `--mantine-font-size-sm` (14px) so the
-  date remains the loudest thing in the cell.
-  The `c2-month-grid` theme hook (`src/lib/theme.ts`) marks every month root, so
-  the rule needs no width gate and no per-instance modifier: the
-  `--full-desktop` modifier and its `@media (min-width: 50em)` belt-and-braces
-  floor are deleted, not parked. Keeping the month root in the selector is also
-  what scopes this to Month — `.c2-schedule-event .c2-event-inner` is shared by
-  every grid chip, and Day / Week (H) / Week (D) / Resources stay at the
-  library's 12px. The 3-class specificity (0-3-0) outranks the library's
-  `@container (max-height: 18px)` auto-size tier
-  (`.m_*:where([data-auto-size])` = 0-1-0, `:where()` adds nothing), so the 9px
-  text tier can never fire inside the month grid; the reduced block padding
-  keeps the line centred in the smallest fitted slot.
+  Month-grid chips are never smaller than the day number in their cell — but
+  only in the full desktop layout: the day label uses `--mantine-font-size-sm`
+  (14px), while the library's chip text is 12px (and its
+  `@container (max-height: 18px)` tier drops to 9px). The `c2-month-grid`
+  theme hook always marks the month root; the `--full-desktop` modifier is
+  added per instance only when the dashboard is at ≥800px and not in the
+  compact-desktop tier (`isDesktopWide && !isCompactDesktop`). Mobile and the
+  semi-desktop / compact tiers therefore keep the library's 12px chip text.
+  The `@media (min-width: 50em)` wrapper is a hard belt-and-braces floor: even
+  if the modifier class ever leaked onto a narrower render, the rule cannot
+  fire below 800px. The 3-class selector also beats the library's auto-size
+  container query. The reduced block padding keeps a 14px line inside the
+  smallest 21px fitted slot (chip box = slot − 2px, minus the event root's 1px
+  padding).
 */
-:root {
-  /* Dense grid chip text: tokenised (backlog B3) and scale-aware, like every
-     other literal here. Deliberately not `--c2-chip-height` — that is the 36px
-     *picker* chip surface, a different thing sharing the word "chip". */
-  --c2-grid-chip-fz: calc(0.6875rem * var(--mantine-scale)); /* 11px */
-}
-
-.c2-month-grid .c2-schedule-event .c2-event-inner {
-  font-size: var(--c2-grid-chip-fz);
-  padding-block: calc(0.0625rem * var(--mantine-scale));
+@media (min-width: 50em) {
+  .c2-month-grid--full-desktop .c2-schedule-event .c2-event-inner {
+    font-size: var(--mantine-font-size-sm);
+    padding-block: calc(0.0625rem * var(--mantine-scale));
+  }
 }
 
 /*
@@ -4799,11 +4945,9 @@ html.c2-low-end::view-transition-group(*) {
    Desktop sidebar (docs/desktop-responsive.md §1.2)
 
    Three zones — the grouped primary nav, the quiet utility row (Settings) and
-   one account row. The brand and the search trigger that used to open this
-   column were removed in 1.456: the column is chrome around destinations, and
-   search went back to the header's top right. The collapse toggle belongs to
-   no zone — since 1.459 it hangs as a drawer handle on the divider between
-    the column and the content.
+   one account row carrying the collapse toggle. The brand and the search
+   trigger that used to open this column were removed in 1.456: the column is
+   chrome around destinations, and search went back to the header's top right.
    The column is absolutely positioned inside the fixed `<nav>` so its height
    comes from the nav's own `top` → `bottom` anchor (the rule above) instead of
    Mantine's `100dvh` math, and only the primary nav list scrolls: the utility
@@ -4895,13 +5039,19 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 /* No hairline of its own: the account row is the second half of the utility
-   zone, so one rule above the pair is enough. Since 1.457 it is the zone's
-   only remaining member — the collapse toggle floats at the column's centre —
-   so the row layout is gone and the account control simply fills the block. */
+   zone, so one rule above the pair is enough. */
 .c2-side__footer {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: calc(0.25rem * var(--mantine-scale));
   margin-top: calc(0.25rem * var(--mantine-scale));
   padding-top: calc(0.25rem * var(--mantine-scale));
+}
+
+.c2-side--rail .c2-side__footer {
+  flex-direction: column;
+  gap: calc(0.375rem * var(--mantine-scale));
 }
 
 /* --- Rows ---------------------------------------------------------------- */
@@ -4996,7 +5146,7 @@ html.c2-low-end::view-transition-group(*) {
   display: flex;
   align-items: center;
   gap: calc(0.5rem * var(--mantine-scale));
-  width: 100%;
+  flex: 1 1 auto;
   min-width: 0;
   padding: calc(0.375rem * var(--mantine-scale));
   border-radius: var(--mantine-radius-md);
@@ -5011,10 +5161,9 @@ html.c2-low-end::view-transition-group(*) {
 }
 
 .c2-side-account--rail {
+  flex: 0 0 auto;
   width: calc(2.5rem * var(--mantine-scale));
   height: calc(2.5rem * var(--mantine-scale));
-  /* The rail items' centring idiom — the footer is a plain block now. */
-  margin-inline: auto;
   padding: 0;
   justify-content: center;
 }
@@ -5056,47 +5205,18 @@ html.c2-low-end::view-transition-group(*) {
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
 }
 
-/* --- Collapse toggle -------------------------------------------------------
-   A drawer handle centred on the divider between the column and the content
-   (1.459) — the control opens and closes the column, so it lives on the seam
-   that moves, not inside either side. Absolutely positioned against `.c2-side`
-   (already a containing block) at `right: 0` — the navbar's own border edge —
-   so `translate(50%, -50%)` hangs it half over each side and the handle rides
-   the divider every frame while the width animates 240 → 64 — no JS. Nothing
-   clips it (Mantine's AppShell navbar sets no `overflow`) and the navbar's
-   z-index paints it above the main content. It still wears its own opaque
-   surface, border and shadow because it floats over the content's left edge. */
+/* --- Collapse toggle ----------------------------------------------------- */
+
 .c2-side__toggle {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translate(50%, -50%);
-  z-index: 1;
-  display: none;
+  display: grid;
   place-items: center;
-  width: calc(2.25rem * var(--mantine-scale));
-  height: calc(2.25rem * var(--mantine-scale));
-  border-radius: 50%;
-  border: 1px solid var(--mantine-color-default-border);
-  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
-  box-shadow: 0 1px 4px rgba(13, 38, 65, 0.16);
-  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+  flex: 0 0 auto;
+  width: calc(2rem * var(--mantine-scale));
+  height: calc(2rem * var(--mantine-scale));
+  border-radius: var(--mantine-radius-md);
+  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
   cursor: pointer;
   transition: background-color var(--c2-dur-micro) var(--c2-ease-out);
-}
-
-/* The handle is a desktop control: below `lg` the navbar is parked off-canvas
-   by Mantine's transform, and since the handle hangs 18px past its right edge
-   it would peek at the screen's left edge. It appears with the column.
-   (Immersive mode hides the whole nav, so nothing peeks there.) */
-@media (min-width: 40em) {
-  .c2-side__toggle {
-    display: grid;
-  }
-}
-
-[data-mantine-color-scheme="dark"] .c2-side__toggle {
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
 .c2-side__toggle:hover {

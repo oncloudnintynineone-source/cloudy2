@@ -151,7 +151,6 @@ const OFFLINE_FALLBACK_HTML = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <meta name="theme-color" content="#0D47A1" />
 <title>Offline — Cloudy2</title>
-<script>/* Page zoom (src/lib/ui/pageZoom.ts) — mirrors public/offline.html and the app's head script: remembered magnification, ladder-snapped, width dropped, scaling never restricted. Backslashes are doubled because this is a template literal. */(function(){try{var m=/(?:^|;\\s*)cloudy2\\.ui=([^;]*)/.exec(document.cookie);if(!m||!m[1])return;var b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";var z=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),function(c){return c.charCodeAt(0)}))).pageZoom;if(typeof z!=="number"||!isFinite(z))return;var L=[0.8,0.9,1,1.1,1.25,1.5,1.75,2],best=1,d=Infinity,i;for(i=0;i<L.length;i++){var x=Math.abs(L[i]-z);if(x<d){d=x;best=L[i]}}if(best===1)return;var meta=document.querySelector('meta[name="viewport"]');if(!meta)return;var out=[],parts=(meta.getAttribute("content")||"").split(",");for(i=0;i<parts.length;i++){var e=parts[i].trim();if(!e)continue;var q=e.indexOf("="),k=(q<0?e:e.slice(0,q)).replace(/\\s/g,"").toLowerCase();if(k==="width"||k==="height"||k==="initial-scale")continue;out.push(e)}out.push("initial-scale="+best);meta.setAttribute("content",out.join(", "))}catch(err){}})();</script>
 <style>
 :root{--navy:#0d47a1;--bg:#111111}
 *{box-sizing:border-box;margin:0;padding:0}

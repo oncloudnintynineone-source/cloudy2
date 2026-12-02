@@ -17,8 +17,6 @@ floor.
 - [1.6 Modal minimize, draft bar & focus transfer](#16-modal-minimize-draft-bar--focus-transfer)
 - [1.7 Colour contrast in the dark scheme](#17-colour-contrast-in-the-dark-scheme)
 - [1.8 Page zoom policy](#18-page-zoom-policy)
-  - [1.8.1 The browser's magnification is off](#181-the-browsers-magnification-is-off)
-  - [1.8.2 The app's own page zoom](#182-the-apps-own-page-zoom)
 - [1.9 Touch targets](#19-touch-targets)
   - [1.9.1 Radio choice rows (`RadioCardGroup`)](#191-radio-choice-rows-radiocardgroup)
   - [1.9.2 Chip surfaces (`SelectableBadge`) — the accepted exception](#192-chip-surfaces-selectablebadge--the-accepted-exception)
@@ -263,8 +261,6 @@ text outside the step strip.
 
 ## 1.8 Page zoom policy
 
-### 1.8.1 The browser's magnification is off
-
 The browser's own page magnification — pinch **and** double-tap — is switched off
 for the whole app. The calendar is a touch surface, so a two-finger gesture must
 never scale the document like a magnifying glass, and the same rule has to hold on
@@ -290,108 +286,10 @@ and it is a WCAG 1.4.4 audit failure — noise without behavior. A
 either: it leaks once a touch turns uncancelable mid-scroll, and it would race the
 calendar's own pinch.
 
-### 1.8.2 The app's own page zoom
+**Accepted trade-off (WCAG 1.4.4).** Pinch-zoom is a text-resize path some
+low-vision users rely on, so this is a deliberate exception — taken because the
+app ships its own zoom for the one dense surface that needs it. What remains:
 
-Switching the browser's magnifier off leaves low-vision users with no text-resize
-path on a phone — and none at all in an **installed PWA**, where there is no
-browser menu, no `Ctrl`+`+`, and no address bar to pinch against. So the app owns
-page magnification itself.
-
-**Parked.** The control is **hidden at every screen size** for now:
-`PAGE_ZOOM_ENABLED` in `src/lib/ui/pageZoom.ts` is `false`. Nothing writes
-`initial-scale` while it is off — the profile-menu row and its divider are not
-rendered, the root layout emits no pre-paint script, and the client applier no-ops
-— so every document loads at the browser default. A level an earlier build left in
-`cloudy2.ui` is written back to 100% on the first client render, because the static
-launch shell and offline page apply that cookie before any bundle exists and would
-otherwise keep painting them zoomed with no control left to undo it. The mechanism,
-the ladder, the cookie field and the mirrored scripts stay exactly as they shipped
-(the rest of this section documents them), so flipping the constant restores the
-feature — and until then the app has the same text-resize story as before 1.458:
-browser magnification off (§1.8.1), no in-app path.
-
-**The control.** One row in the profile menu (`src/components/UserMenu.tsx`), under
-the theme rows: the word **Zoom**, the live percentage beside it, and a `[−][+]`
-pair at the right edge — the height of a single menu item (measured 36px against a
-35px item), so the menu does not grow to hold it. It lines up with the menu it sits
-in: a 16px leading glyph plus Mantine's 10px icon gap puts "Zoom" at the same x as
-every other row's text (measured 75px in a 240px dropdown), and the pair carries no
-end padding, so its outer edge lands on the dividers' edge (267px), not on the text
-column's. The row is a `role="group"` labelled "Page zoom", not a `Menu.Item`: an
-item renders a `<button>`, and a button cannot contain the two buttons — the row
-wears an item's padding and typography instead, and clicks inside it never close the
-menu, so the percentage updates under the thumb while stepping. At anything but 100%
-the number **is** the reset: one tap back to 100% instead of a third control, and it
-keeps the same 14px in both states — the underline and the weight say it is tappable,
-not a bigger glyph. The pair are 36px `ActionIcon`s (§1.9's
-chrome size) and they are what sets the row's height. Levels are a fixed ladder —
-80 / 90 / 100 / 110 / 125 / 150 / 175 / 200 % — in `src/lib/ui/pageZoom.ts`, which
-also owns the clamping (an unknown or corrupt stored value snaps to the nearest rung
-rather than being trusted). The row is offered on every surface; a desktop browser
-ignores `initial-scale`, so there the number changes and the magnification lands
-where the browser menu is missing — the phone, the tablet, the installed PWA — while
-`Ctrl`+`+` stays reachable on the desktop (§1.8.1).
-
-**The mechanism is the viewport meta, not CSS `zoom`.** The level is written into
-`<meta name="viewport">` as `initial-scale`, which *is* the browser's page zoom:
-the layout viewport, media queries, `innerWidth`/`innerHeight` and every
-measurement follow it, so the app needs no correction factor anywhere. CSS `zoom`
-on `html` was rejected on the record — it pre-multiplies *used values* only, so
-the layout viewport and media queries stay at the device width (`100dvh`,
-`100vw` and the shell's fixed offsets overshoot) and `getBoundingClientRect`
-starts disagreeing with `offsetWidth`/`getComputedStyle`
-([css-viewport §4](https://drafts.csswg.org/css-viewport/#zoom-property)). This
-app measures its own chrome constantly — the control pill, the header clearance
-vars, the grids — so a mechanism that skews measurement is unusable.
-
-**Rules the rewrite obeys.**
-
-- At 100% the meta is left **byte-identical** to what Next emits: no rewrite, no
-  extra attribute, no reformatting.
-- While zoomed, only `initial-scale` is written, and `width`/`height` are dropped
-  — a specified `width` wins over `initial-scale` and would turn a reflow zoom
-  back into a pan-the-page magnifier.
-- `user-scalable` / `maximum-scale` / `minimum-scale` are **never** emitted. The
-  §1.8.1 ban stands: this feature adds a zoom, it does not take one away.
-- The node is mutated **in place** and never detached — Next renders it through
-  the metadata API, and detaching a React-metadata-owned node is the crash
-  `SystemBarSync` exists to avoid.
-- **Every** `meta[name="viewport"]` is rewritten, and the pre-paint script watches
-  `<head>` for ones added later. Measured in Chrome 158: the app document ends up
-  with **two** — the one Next streams, and a second React's metadata renderer
-  appends during hydration — and the engine merges viewport metas in document
-  order, so the **last** one wins. Rewriting only the first therefore paints the
-  level and then silently reverts to 100% when the pristine copy lands; the
-  observer re-applies in the same microtask, before the next frame. (The three
-  standalone documents have exactly one meta and no React, so their copies carry
-  the loop for symmetry and no observer.)
-
-**Where the level lives.** The device cookie `cloudy2.ui` (`pageZoom`,
-[`ui-state.md`](ui-state.md)) — magnification belongs to the *device and its
-screen*, like `sidebarCollapsed`, so it is not synced per account and
-`clearUiState()` drops it on sign-out. A pre-paint inline script in the root
-layout (`src/lib/ui/pageZoomScript.ts`) applies it **before the first layout**, so
-a cold start never paints one frame at 100% and then jumps; the launch shell, the
-offline page and the service worker's offline copy carry the same copy, so the
-whole launch path arrives already zoomed (§1.8.1's three documents again).
-`usePageZoomMeta()` (`src/lib/ui/pageZoomClient.ts`) re-asserts it after each
-navigation, because Next re-renders head metadata on soft navigation.
-
-**Proved by tests, in the same document.** `pageZoom.test.ts` (the pure ladder
-and meta rules), `pageZoomHead.test.ts` (runs the inline script in a DOM and
-asserts it produces exactly what the pure helper produces — for two metas, and
-for one appended after the first pass) and
-`launchShell.test.ts` (runs the launch shell's and both offline copies the same
-way, the service worker's through its template literal so the escaping is
-exercised too).
-
-**WCAG 1.4.4.** Pinch-zoom is a text-resize path some low-vision users rely on, so
-§1.8.1 is a deliberate exception — and §1.8.2 is what makes it survivable: the app
-replaces the path it closed, on every surface including the installed PWA. What
-remains available:
-
-- the app's own page zoom (§1.8.2), which composes with any browser zoom still
-  reachable;
 - the calendar's own zoom — the `+/−` grid controls and the grids' two-finger
   gesture ([`dashboard-views.md`](dashboard-views.md) §1.7), announced for screen
   readers (§1.2);
@@ -402,12 +300,9 @@ remains available:
 
 **Consequences to remember.**
 
-- Page zoom reflows the document, so cached viewport measurements go stale the way
-  they do on a resize: anything holding them listens for
-  `cloudy2:page-zoom-changed` (`src/lib/ui/pageZoomClient.ts`).
-- A *component* that needs its own magnifier (an image or map viewer) still cannot
-  opt back into `touch-action`, because the restriction is inherited from `html`;
-  it needs its own gesture handling instead. The app-wide control is not that.
+- A future surface that genuinely needs page magnification (an image or map
+  viewer) cannot opt back in with `touch-action`, because the restriction is
+  inherited from `html`; it needs its own gesture handling instead.
 - Double-tap no longer zooms, and a two-finger "press" on a control stops working
   (both are how engines implement `pan-x pan-y`).
 - The dashboard grids still pass `touch-action: pan-x pan-y` into `useGridPan`.
@@ -518,10 +413,7 @@ structure was guessed at.
 | `src/components/PinnedEventsTicker.tsx`           | Pinned-count aria-label; `aria-hidden` chip + rotating titles     |
 | `src/components/FilterButton.tsx`                 | Dynamic filter-count aria-label                                   |
 | `src/app/globals.css`                             | `.c2-sr-only` + `.c2-skip-link` styles, page-zoom `touch-action`  |
-| `src/lib/ui/pageZoom.ts` · `pageZoomScript.ts`    | Zoom ladder + the pre-paint viewport-meta rewrite (§1.8.2)        |
-| `src/lib/ui/pageZoomClient.ts`                    | Menu hook, cookie write, `cloudy2:page-zoom-changed`              |
-| `src/components/UserMenu.tsx`                     | The **Page zoom** row — one row, §1.8.2                            |
-| `public/offline.html` · `public/loading.html`     | Same `touch-action` rule + the page-zoom copy (documents outside the app's CSS) |
+| `public/offline.html` · `public/loading.html`     | Same `touch-action` rule (documents outside the app's CSS)        |
 | `src/app/(protected)/dashboard/DashboardView.tsx` | View/period/filter/zoom announcements                             |
 | `src/app/(protected)/dashboard/EventForm.tsx`     | Wizard step announcements                                         |
 | `src/app/(protected)/dashboard/EventDraftBar.tsx` | Minimized-draft bar + docked FAB-row chip, resume/discard targets |

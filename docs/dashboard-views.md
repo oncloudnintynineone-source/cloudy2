@@ -83,19 +83,20 @@ string maps to the first tab of that kind.
   - the strip's **`+` button at the end of the scrolling tab strip** (the
     strip's last item, shown for accounts that own stored views; tooltip "Add
     view"). Because it scrolls with the strip it can sit off-screen on a long
-    strip. Desktop (`lg`+) only — below `lg` the view popover carries it;
-  - the **Add view row at the bottom of the view-list popover** (see the
+    strip. Desktop (`lg`+) only — below `lg` the view gallery carries it;
+  - the **Add view** button in the **view gallery** header (see the
     view-management bullet), so creation is reachable at every screen size
     without scrolling the strip.
     Creating appends the tab and navigates to it; the new id is unknown to the
     held tab list (the request key `viewId|months` is definition-blind), so the
     switch forces a server re-read and the tab appears without a Force refresh.
-- **View management lives on the view list itself.** The old centered
-  **Manage-views modal** (`EditViewsModal`) is **gone** — deleted rather than
-  parked — and its affordances sit directly on the two view lists: the desktop
-  tab strip and the **view-list popover** (below), which share one engine
-  (`ViewActions.tsx`: the `useReorderRows` instance, the Edit/Share/Delete
-  dialogs, and the `useViewActions` context both lists read).
+- **View management lives on the view lists themselves.** The old centered
+  **Manage-views modal** (`EditViewsModal`) and the view-list popover are
+  **gone** — deleted rather than parked — and their affordances sit on the two
+  surfaces: the desktop tab strip and the **view gallery** (below), which share
+  one engine (`ViewActions.tsx`: the `useReorderRows` instance, the
+  Edit/Share/Delete dialogs, and the `useViewActions` context both surfaces
+  read).
   - **On the desktop strip** each tab is wrapped in a `role="presentation"`
     span (`.c2-view-tab`) carrying the affordances as **siblings of the tab
     button** (the tab is a `<button>`, so nothing interactive may nest in it):
@@ -159,20 +160,62 @@ string maps to the first tab of that kind.
       are **content-sized** — each shrink-wraps its label (so the active underline
       hugs the text), they never stretch to fill the row, and a long set overflows
       into natural horizontal scrolling.
-- **View-list popover** (the chevron at the RIGHT end of the view rail, only
-  when the account has more than one tab; also what the mobile pill's view
-  button and the compact navigator's view trigger open): the manageable twin of the
-  strip for reaching a specific view without scrolling — a `Popover` listing
-  **every** tab in strip order as **44px rows**: drag handle + kind icon + name
-  (dimmed **kind label** underneath **only when the name is custom**), the
-  row's per-view load state + active tick, the quiet **accent left border** on
-  the active row, and the same **⋮ menu** on the right; a divider then the
-  **Add view** row. Tapping a row body switches (`switchTab`) and closes the
-  popover; a ⋮ action closes it first so its dialog is never stacked on a
-  popover that would close on its first outside click. Rows reorder by drag
-  exactly like the strip (same `useReorderRows` instance — the two lists are
-  always in step). Accounts without stored views see the plain switch list —
-  same rows, no affordances.
+- **View gallery** (the chevron at the RIGHT end of the view rail, only when
+  the account has more than one tab; also what the mobile pill's view button
+  and the compact navigator's view trigger open): a centered **Views** panel
+  showing every saved view as a **card** — a remembered **preview of what that
+  view last showed**, its name, the kind label underneath only when the name is
+  custom, the period and `Updated <date>` with its year (or `Not opened yet`;
+  while the device store's first read is still in flight the card says
+  **Loading preview** instead of falsely claiming the view is new). The active
+  card carries the accent ring and the word **Current**. Cards are a responsive
+  auto-fill grid (1 column on phones, 2 around 640px, 3 in the 1040px panel)
+  inside a panel capped at 1040px / 86vh whose body scrolls; the **title row**
+  carries the count and, for accounts that own views, **Add view** (icon-only at
+  ≤360px).
+  - **Remembered previews.** Each settled visit to a view writes a compact
+    device-local marker (event times + mine/external/other tone + per-day counts
+    + the shown period/kind/week start; never titles, notes or event ids) into a
+    dedicated IndexedDB database (`cloudy2-view-previews`). It is deliberately
+    **not** the warm snapshot cache: mutations, filter applies, Force refresh and
+    preferences saves do not clear it. It is replaced only on that view's next
+    visit, invalidated by a `VIEW_PREVIEW_VERSION` bump, dropped when the view is
+    deleted, and cleared on sign-out. The map hydrates at idle; a card whose read
+    has not settled says **Loading preview**, so it can never claim **Not opened
+    yet** for a view that does have a marker. A separate IndexedDB read (rather
+    than the snapshot cache) means the gallery never fetches a tab's data just to
+    paint it. A genuinely never-opened view (or one whose type changed elsewhere
+    without a visit) shows the per-kind wireframe from `viewThumbnails.tsx` and
+    **Not opened yet**; the active view always uses a live preview built from
+    what is on screen, so the current card is never stale. Opening the gallery
+    causes **no network read**.
+  - **Keyboard.** The grid is a labelled list (`role="list"` / `listitem`) with a
+    **roving tabindex**: one card is a Tab stop at a time, and Tab reaches that
+    card's handle, body and ⋮. Arrow keys move by the grid's rendered column
+    count and Home/End jump to the ends (pure `nextCardIndex`,
+    `src/lib/ui/viewGalleryNav.ts`, unit-tested). On open, Mantine's focus trap
+    lands on the active card's body and the modal body scrolls it into view (a
+    delayed alignment is cancelled by the first pointer/wheel/nav interaction);
+    closing an Edit/Share/Delete dialog returns focus to the card's ⋮. The two
+    corner controls are 40px targets (the app's `ROW_ACTION_SIZE`).
+  - **Selecting** a card switches (`switchTab`) and closes the panel; the card's
+    surface expands to fill the viewport (a portal clone, profile-timed) while
+    the grid switches underneath, and that one tab switch skips the usual
+    directional nudge. Reduced motion / the low-end tier skip the fly and play
+    the normal switch. Tapping the current card just closes.
+  - **Managing** is identical to the strip: the card's top-left handle drags to
+    reorder (same `useReorderRows` instance — the strip and the gallery are
+    always in step), the top-right **⋮ menu** opens Share / Edit / Delete, and
+    the Add button opens the Add-view dialog (the gallery folds away first). The
+    Edit/Share/Delete dialogs stack **above** the gallery (zIndex 300) and the
+    gallery stays open behind them; while one is open its own Escape /
+    outside-click close is suspended. Deleting a view also deletes its marker; a
+    create/delete that switches the active view folds the gallery away.
+  - The panel grows from the tapped trigger (`modalZoomTransitionProps`, the
+    app's existing zoom-from-origin idiom) and the calendar dims behind it;
+    neither the live grid nor the sticky chrome is transformed.
+  Accounts without stored views see the plain cards — same previews and names,
+  no handle, menu or Add button.
 - **Mobile view menu (below `lg`).** The whole view rail — tabs, the `+`
   Add-view button and the All-views chevron — is dropped
   below `lg` to save a full row of sticky chrome. In its place the **floating
@@ -181,21 +224,18 @@ string maps to the first tab of that kind.
   four-squares `IconLayoutGrid` deliberately distinct from the FAB cluster's
   step chevrons, the filter funnel and the calendar-date icon (the active
   view's kind icon would clash with the adjacent date-picker calendar).
-  Tapping it opens the same **view-list popover** the desktop chevron uses —
-  every tab as a row (kind icon + name, active row ticked, per-view load
-  state: fresh solid, loading shows a small amber spinner beside the tick,
-  [loading-transitions.md](loading-transitions.md) §1.13.2), the drag handle +
-  **⋮ menu** affordances (always visible on touch — coarse pointer), and the
-  **Add view** row (both only for accounts that own stored views). It is
-  icon-only: the active view's name
-  rides the button's accessible name (`Calendar view: <name>`) and its
-  tooltip, the period label stays the pill's static read-out — the name
-  itself is shown on its own line (see below). The dropdown opens **upward**
-  (`position="top-end"`): the pill floats inset 16px at the bottom below
-  `lg` (see the floating-control-pill bullet below). At `lg` and up this pill button
-  is hidden; there the view menu lives in the sticky chrome box — in the view
-  rail, or in the compact navigator's trigger (see the next bullet), whichever
-  the `desktopChrome` flag picks.
+  Tapping it opens the same **view gallery** the desktop chevron uses — every
+  view as a card with its remembered preview, the active card ringed and marked
+  **Current**, the per-view load state (a small amber spinner while that view's
+  own read is in flight, [loading-transitions.md](loading-transitions.md)
+  §1.13.2), the drag handle + **⋮ menu**, and the **Add view** button (the
+  management affordances only for accounts that own stored views). It is
+  icon-only: the active view's name rides the button's accessible name
+  (`Calendar view: <name>`) and its tooltip, the period label stays the pill's
+  static read-out — the name itself is shown on its own line (see below). At
+  `lg` and up this pill button is hidden; there the view menu lives in the
+  sticky chrome box — in the view rail, or in the compact navigator's trigger
+  (see the next bullet), whichever the `desktopChrome` flag picks.
 - **Desktop chrome — one row, two shapes (`desktopChrome`).** At `lg`+ the sticky
   chrome box is **a single row** at every desktop width: the saved views, the
   period label, the steppers and the two primary actions all share the line that
@@ -206,7 +246,7 @@ string maps to the first tab of that kind.
   - **Single-row rail** (`rail`, the default): `[ view rail │ period label ·
     Today · ‹ › · New event · Quick links · filter · date ]`. The rail is
     `ViewTabStrip` itself — same sortable tabs, same hover-revealed drag handle
-    and ⋮ menu, same `+` Add-view item, same trailing ⌄ popover — so nothing about
+    and ⋮ menu, same `+` Add-view item, same trailing ⌄ gallery trigger — so nothing about
     view management changed, it simply moved into the row. The rail is the row's
     **only flexible element** (`flex: 1 100 auto` in `.c2-view-rail` — the shrink
     weight is the point: a tight row is taken out of the rail, not spread across
@@ -224,27 +264,22 @@ string maps to the first tab of that kind.
     words, and the shared chevron sits mid-band, so the plain ramp the bottom nav
     uses left the hint printed on top of a still-crisp label. The period label
     (`.c2-rail-label`, floor 128px — the widest `November 2026` the Month view can
-    print) truncates only once the rail has reached its own 168px floor, and the
-    two primary action labels never shrink in place — which is what a plain
-    `flex-shrink: 1` on every child would have done. What yields first, before the
-    rail itself does, is those two labels becoming **36px icon squares** (`+` and
-    the link icon, still saturated, `aria-label` + `title` carrying the name):
-    between `RAIL_MIN_ROW_PX` and `RAIL_LABEL_ACTIONS_ROW_PX` the row renders the
-    rail with square actions, and past the second threshold the labels return. The
-    **Back to Today** pill keeps its label at every rail width — its ~146px is part
-    of the row budget, so its old 36px icon collapse is gone with the old
-    threshold.
+    print) truncates only once the rail has reached its own 168px floor — and the
+    two primary action labels never give way at all, which is what a plain
+    `flex-shrink: 1` on every child would have done — and below 940px of row the
+    `.c2-nav-row` container query drops the **Back to Today** pill to a 36px icon
+    circle.
   - **Compact navigator** (`compact`, and the shape the row falls back to
     wherever a rail has no room): the row is laid out as **two groups**, not a
     flat run of pills.
     - **Navigator slab** (`.c2-compact-cluster`, a **squircle** hairline surface —
       40px tall, 12px radius, not a pill): the active view's kind icon + name +
-      chevron at the left (opening the same **view-list popover** — sortable tab
-      rows with the ⋮ menu, then Add view; it carries the active tab's load state,
-      the amber spinner, so §1.13.2 stays
-      visible without the rail; a passive `Text` name instead when the account has
-      one tab and cannot manage views), then a divider, the period label with the
-      **grouped `[‹][›]` pair immediately after it** (never split around the label),
+      chevron at the left (opening the same **view gallery** — cards with their
+      remembered previews, the ⋮ menu and Add view; it carries the active tab's
+      load state, the amber spinner, so §1.13.2 stays visible without the rail;
+      a passive `Text` name instead when the account has one tab and cannot
+      manage views), then a divider, the period label with the **grouped
+      `[‹][›]` pair immediately after it** (never split around the label),
       another divider, and the filter/date controls. Those 36px controls are ghost
       (`.c2-compact-control`) with a nested 10px radius inside the slab, so only the
       slab carries the surface.
@@ -256,21 +291,14 @@ string maps to the first tab of that kind.
   The rail additionally needs **room**, which is measured, not inferred from the
   viewport: the row element's own `offsetWidth` (read in the chrome
   `ResizeObserver`, so the swap happens before paint) must reach
-  `RAIL_MIN_ROW_PX` — **999px**, built in `DashboardView.tsx` from measured
-  parts rather than a guess: the row's non-rail chrome (653px), minus the 180px
-  the two action labels cost over their icon squares, plus the labelled
-  Back-to-Today pill (156px), plus a **370px strip floor**. Above that threshold
-  the rail renders with the two primary actions as 36px icon squares; at
-  `RAIL_LABEL_ACTIONS_ROW_PX` (**1179px**) the row can pay for their labels again
-  and they return, with the strip still whole. In window terms that is ≈1271px
-  and ≈1451px with the 240px sidebar open (≈1095px / ≈1275px with it collapsed to
-  the icon rail) — so a 1280px laptop keeps its rail with square actions, and a
-  1440px one gets the labels back by collapsing the sidebar. Measuring the row
-  rather than the window is what makes the user-collapsible sidebar part of the
-  decision for free, and the row fills its container in both shapes, so swapping a
-  rail for a slab can never change what the measurement says — no feedback loop.
-  Like `isNarrowDesktop`, the choice is **width-driven only**: it can never change
-  as the user pages months. The height trigger this replaces is gone — see the
+  `RAIL_MIN_ROW_PX` (840px — rail floor + divider + label floor + icon Today +
+  the right cluster, budgeted in [globals.css](../src/app/globals.css) beside
+  `.c2-nav-row`). Measuring the row rather than the window is what makes the
+  user-collapsible sidebar (240px or 64px) part of the decision for free, and the
+  row fills its container in both shapes, so swapping a rail for a slab can never
+  change what the measurement says — no feedback loop. Like `isNarrowDesktop`,
+  the choice is **width-driven only**: it can never change as the user pages
+  months. The height trigger this replaces is gone — see the
   [ui-ux backlog](ui-ux-improvements.md) A-series row for why a short viewport is
   no longer a reason to fold the views away.
 
@@ -327,13 +355,11 @@ string maps to the first tab of that kind.
   (the pill used to be absolutely centred in the row's empty
   middle, which reached the chevrons as soon as the row fell below ~700px); it
   rides the sticky chrome, staying pinned and following immersive mode for
-  free. It **keeps its label at every rail width**: the ~146px is inside
-  `RAIL_MIN_ROW_PX`'s budget, so a row that renders a rail is always wide enough
-  to read "Back to Today"; the 36px icon-circle collapse the old 940px container
-  query carried was **deleted, not parked**, because the rail's new floor sits
-  above it and it could never match again. When the row is genuinely tight it is
-  the two primary action labels that yield instead (see the rail bullet above).
-  Measuring the row rather than the
+  free. Below `940px` of row — too tight for a labelled pill _and_ a readable
+  period label once the rail is in the line — the `.c2-nav-row` container query
+  in `globals.css` drops the
+  pill to a 36px icon circle (the label span is what hides, so the
+  `aria-label`/`title` carry the name); measuring the row rather than the
   viewport covers the collapsed-sidebar and no-Quick-links cases for free. The
   compact navigator, whose row is full (the squircle fills it), docks a 40px icon
   circle **stacked under the floating fullscreen button** in that top-right
@@ -985,25 +1011,18 @@ justify-content: center`) so a single-line title no longer hugs the top of the
   `globals.css` with a two-class selector that beats the library's `.m_*` rule.
   All grid chips (Month / Day / Week (H) / Week (Grid) / per-department
   Resources) render through `ScheduleEvent`, so one rule covers them.
-  **Month chips render at the dense-grid chip size — 11px — at every tier.** The
-  month cell is the only grid whose chips compete with a label of their own (the
-  14px day number), and the earlier rule forced the two equal at ≥800px; at 14px
-  the chips outshouted the dates they sit under, so the grid scanned as a list of
-  titles instead of a calendar. The size is now one token, `--c2-grid-chip-fz`
-  (11px — the app's floor for meaningful text, see
-  [`ui-ux-improvements.md`](ui-ux-improvements.md) §1.5.2), applied by
-  `.c2-month-grid .c2-schedule-event .c2-event-inner` in `globals.css` with **no
-  width gate**: the `c2-month-grid` theme hook marks every month root, so the
-  `c2-month-grid--full-desktop` modifier and its `@media (min-width: 50em)`
-  belt-and-braces floor are **deleted, not parked**. The day number deliberately
-  stays `--mantine-font-size-sm` (14px) — the date is the cell's anchor and the
-  chip is secondary text. Keeping the month root in the selector is what scopes
-  the rule: the two-class `.c2-schedule-event .c2-event-inner` is shared by every
-  grid, so Day / Week (H) / Week (D) / Resources chips stay at the library's
-  12px. That 3-class specificity (0-3-0) also outranks the library's
-  `@container (max-height: 18px)` auto-size tier (0-1-0 — `:where()` contributes
-  nothing), so the 9px text tier can never fire inside the month grid at any
-  width.
+  **Month chips match the day number's size in the full desktop layout.**
+  The month root always carries the `c2-month-grid` theme hook; the
+  `c2-month-grid--full-desktop` modifier is applied per instance only when the
+  dashboard is at ≥800px (`isDesktopWide`). Then its in-cell chips render at
+  `--mantine-font-size-sm` (14px, the same var as the day label) instead of
+  the library's 12px / 9px auto-size tiers. The rule is also wrapped in
+  `@media (min-width: 50em)` as a hard floor, so it can never fire below
+  800px even if the modifier class leaks. Which desktop chrome shape is showing
+  says nothing about how much room the grid has — the fit-to-height chip count
+  already floors a slot at 21px — so the modifier is gated on width alone.
+  Mobile keeps the library's 12px text; Day/Week chips are never
+  affected.
   Separately, on the mobile band (`max-width: 39.99em`, below the app's `lg`
   breakpoint) the inner box's padding is tightened from the library's `3px 4px`
   (`4px 6px` at `size="md"`) to `1px 2px`, so more of a small chip's width is
@@ -1482,11 +1501,11 @@ border per row) — the natural 4–6 rows then land exactly inside the box, so
 nothing scrolls. The chip count follows the fitted height: Mantine lays chips as
 `100 / maxEventsPerDay` rows of the day, so the pure `monthFitChipCount` keeps
 each chip slot ≥ 21px — 4 by default, dropping to 3/2/1 on short fitted rows —
-that floor is now comfort rather than clipping: the chip's 11px text
-(`--c2-grid-chip-fz`, §1.4) with its 1px block padding and the event root's 1px
-padding wants ~17px of slot, and the library's `autoSize` 9px tier
-(`@container (max-height: 18px)`) is outranked by the app's own selector, so it
-can no longer fire in this grid. The count is therefore a function of the month's
+that floor is the point where the library's `autoSize` chips would otherwise
+drop their text from 12px to 9px (`@container (max-height: 18px)`, chip box =
+slot − 2px), and it also keeps the full-desktop month-chip text — forced to
+the day number's 14px, see §1.4 — unclipped (the compact/semi-desktop tiers
+keep the library's 12px text). The count is therefore a function of the month's
 **shape** as well as the viewport: a four-row month has the tallest day cells
 (four chips), a six-row month the shortest (one chip on a short laptop) — that
 is the fit working as intended, not a regression, and the *chrome* tier above
@@ -1586,16 +1605,26 @@ t: eventTypeNames, b: sharerName }`. The owner's effective filters are
 | `src/app/(protected)/dashboard/ShareViewDialog.tsx`   | Sharer dialog: generate/copy the `/share/<token>` link                                                                                                                                                            |
 | `src/app/(protected)/dashboard/ShareImportDialog.tsx` | Recipient preview + Add-view dialog                                                                                                                                                                               |
 | `src/lib/userPrefs/queries.ts` + `actions.ts`         | `user_preferences` row: parade filters (incl. `saveParadeFilters`)                                                                                                                                                |
-| `src/app/(protected)/dashboard/DashboardView.tsx`     | Chrome shell: optimistic tab switch + period rules + tab-URL prefetch, filter state, schedule zoom + month zoom state & widths; mounts `ViewActionsProvider` + the pill/compact view triggers |
+| `src/app/(protected)/dashboard/DashboardView.tsx`     | Chrome shell: optimistic tab switch + period rules + tab-URL prefetch, filter state, schedule zoom + month zoom state & widths; mounts `ViewActionsProvider`, the pill/compact view-gallery triggers and the live preview write-through |
 | `src/app/(protected)/dashboard/DashboardScreen.tsx`   | Snapshot/warm-cache/preload owner; resolves the displayed context from `previewView ?? ?view=` so warm tab switches paint without waiting on the RSC                                                              |
-| `src/app/(protected)/dashboard/ViewTabStrip.tsx`      | Desktop view rail: `SortableRow`-wrapped tabs whose hover-revealed drag handle + **⋮ menu** are overlays on the tab's own edges (a tab is only as wide as its icon + name), trailing Add-view button and All-views popover chevron; the row's only flexible element, panning by swipe, wheel (`useWheelPan`) and keyboard behind `RailEdgeControl` edge fades |
-| `src/app/(protected)/dashboard/ViewListPopover.tsx`   | View-list popover (strip chevron / mobile pill / compact trigger): sortable rows, load state + active tick, per-row **⋮ menu**, Add-view row                                                                       |
-| `src/app/(protected)/dashboard/ViewActions.tsx`       | Shared view-management engine: `useViewActions` context, the one `useReorderRows` instance, Edit/Share/Delete state + rules, `ViewRowMenu`                                                                        |
+| `src/app/(protected)/dashboard/ViewTabStrip.tsx`      | Desktop view rail: `SortableRow`-wrapped tabs whose hover-revealed drag handle + **⋮ menu** are overlays on the tab's own edges (a tab is only as wide as its icon + name), trailing Add-view button and All-views gallery chevron; the row's only flexible element, panning by swipe, wheel (`useWheelPan`) and keyboard behind `RailEdgeControl` edge fades |
+| `src/app/(protected)/dashboard/ViewSwitcher.tsx`      | Gallery surface: trigger-origin zoom, title-row count + Add view, trigger `aria-haspopup`, select/fly orchestration; the grid and fly are extracted |
+| `src/app/(protected)/dashboard/ViewGalleryGrid.tsx`   | The card grid: labelled list, roving tabindex + Arrow/Home/End nav, active-card focus/scroll (interaction-guarded), sortable drag list |
+| `src/app/(protected)/dashboard/ViewSwitcherCard.tsx`  | Memoized card: remembered preview, name/kind/period/freshness status (hydration-aware), 40px corner handle + **⋮ menu** (focus returns here), select button |
+| `src/app/(protected)/dashboard/ViewSwitchFly.tsx`     | Selected-card portal clone expanding to the viewport (uniform cover, profile-timed) |
+| `src/app/(protected)/dashboard/ViewPreview.tsx`       | Memoized preview: a live marker drawn on the 120×80 canvas, or the per-kind wireframe fallback |
+| `src/lib/dashboard/viewPreview.ts`                    | Pure preview marker + copy: visible-window clipping, tone, per-day counts, cap, version guard, week-range period labels, freshness/status labels |
+| `src/lib/dashboard/viewPreviewLayout.ts`              | Pure 120×80 thumbnail geometry per kind (shared covered-window helper; month cells/bars, week/day columns, agenda rows)                                                                                            |
+| `src/lib/dashboard/viewPreviewStore.ts`               | Dedicated IndexedDB database (`cloudy2-view-previews`): read/write/delete/prune/clear markers; no TTL, no mutation clearing; sign-out clear watermark                                                                  |
+| `src/lib/dashboard/useViewPreviews.ts`                | Hook: idle hydration (`hydrated` flag), write-through on each settled visit, prune, forget on delete                                                                                                                  |
+| `src/lib/ui/viewGalleryNav.ts`                        | Pure roving-focus movement (`nextCardIndex`, `GALLERY_NAV_KEYS`) at the rendered column count                                                                                                                         |
+| `src/lib/motion/flyFromRect.ts`                       | Pure uniform-cover transform for the selected card's fly-in                                                                                                                                                         |
+| `src/app/(protected)/dashboard/ViewActions.tsx`       | Shared view-management engine: `useViewActions` context, the one `useReorderRows` instance, `dialogOpen`, Edit/Share/Delete state + rules, `ViewRowMenu`                                                             |
 | `src/app/(protected)/dashboard/ViewActionDialogs.tsx` | Re-hosted dialogs: Edit view (name + type + Edit filters… + Share view…), Share link, Delete confirm                                                                                                              |
 | `src/app/(protected)/dashboard/ViewTypePicker.tsx`    | Shared six-kind picker (Month/Week (H)/Week (D)/Week (Grid)/Day/Agenda): a **thumbnail grid** in the Add-view dialog and the Edit-view dialog's type chooser, a compact text list for other uses                  |
 | `src/app/(protected)/dashboard/MonthWeekdayStrip.tsx` | Pinned weekday-initials strip for the Month view                                                                                                                                                                  |
-| `src/app/(protected)/dashboard/viewMeta.tsx`          | Kind → icon/label/thumbnail map shared by the strip, the type picker, the view-list rows                                                                                                                          |
-| `src/app/(protected)/dashboard/viewThumbnails.tsx`    | Hand-drawn SVG wireframe previews (120×80, `currentColor` strokes + amber event chips) for each of the six kinds                                                                                                  |
+| `src/app/(protected)/dashboard/viewMeta.tsx`          | Kind → icon/label/thumbnail map shared by the strip, the type picker, the gallery cards                                                                                                                            |
+| `src/app/(protected)/dashboard/viewThumbnails.tsx`    | Hand-drawn SVG wireframe previews (120×80, `currentColor` strokes + amber event chips) for each of the six kinds; also the never-opened gallery fallback                                                             |
 | `src/components/reorderUpDown.tsx`                    | Shared touch-friendly manage-row recipe: ~40px ↑/↓ chevron pair (`ReorderUpDown`) + row-action sizes                                                                                                              |
 | `src/app/(protected)/dashboard/page.tsx`              | Resolves tabs + active tab (`?view=` → remembered → first), validates per-tab filters                                                                                                                             |
 | `src/app/(protected)/dashboard/WeekMatrixView.tsx`    | Week (D) matrix renderer                                                                                                                                                                                          |

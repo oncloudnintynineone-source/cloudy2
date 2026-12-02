@@ -25,7 +25,6 @@ describe("encodeUiState/decodeUiState", () => {
     const state = {
       lastPage: "/settings/users",
       sidebarCollapsed: true,
-      pageZoom: 1.25 as const,
       dashboard: {
         date: "2026-08-21",
         month: "2026-08",
@@ -177,24 +176,6 @@ describe("cookie versioning", () => {
       dashboard: { month: "2026-08", monthZoom: 2, gridWeekRowZoom: 1.25 },
     });
   });
-
-  it("migrates a v3.7 cookie (no pageZoom) to the current shape", () => {
-    // v3.8 adds the whole-page magnification: a pre-v3.8 cookie simply carries
-    // no key, which normalization leaves absent (= the 100% default).
-    const value = b64url(
-      JSON.stringify({
-        v: [3, 7],
-        lastPage: "/contacts",
-        sidebarCollapsed: true,
-        dashboard: { date: "2026-11-30" },
-      }),
-    );
-    expect(decodeUiState(value)).toEqual({
-      lastPage: "/contacts",
-      sidebarCollapsed: true,
-      dashboard: { date: "2026-11-30" },
-    });
-  });
 });
 
 describe("normalizeUiState (shape safety)", () => {
@@ -236,15 +217,6 @@ describe("normalizeUiState (shape safety)", () => {
     expect(normalizeUiState({ lastPage: "/dashboard" })).toEqual({ lastPage: "/dashboard" });
     expect(normalizeUiState({ sidebarCollapsed: false })).toEqual({ sidebarCollapsed: false });
     expect(normalizeUiState({ sidebarCollapsed: "no" })).toEqual({});
-  });
-
-  it("snaps pageZoom to a known level and drops junk values", () => {
-    expect(normalizeUiState({ pageZoom: 1.5 })).toEqual({ pageZoom: 1.5 });
-    expect(normalizeUiState({ pageZoom: 1.4 })).toEqual({ pageZoom: 1.5 });
-    expect(normalizeUiState({ pageZoom: 99 })).toEqual({ pageZoom: 2 });
-    expect(normalizeUiState({ pageZoom: 0.1 })).toEqual({ pageZoom: 0.8 });
-    expect(normalizeUiState({ pageZoom: "1.5" })).toEqual({});
-    expect(normalizeUiState({ pageZoom: null })).toEqual({});
   });
 
   it("snaps zoom to a known level and drops junk values", () => {
@@ -320,16 +292,6 @@ describe("mergeUiState", () => {
       dashboard: { zoom: 1.5 },
     });
     expect(mergeUiState({}, { sidebarCollapsed: true })).toEqual({ sidebarCollapsed: true });
-    // pageZoom is a top-level scalar with the same patch-wins semantics as
-    // sidebarCollapsed: absent (or undefined) in the patch keeps the current
-    // level — clearing happens by writing 1 (or via clearUiState on sign-out).
-    expect(mergeUiState({ pageZoom: 1.25 }, { lastPage: "/a" })).toEqual({
-      pageZoom: 1.25,
-      lastPage: "/a",
-    });
-    expect(mergeUiState({ pageZoom: 1.25 }, { pageZoom: 1 })).toEqual({ pageZoom: 1 });
-    expect(mergeUiState({ pageZoom: 1.25 }, { pageZoom: undefined })).toEqual({ pageZoom: 1.25 });
-    expect(mergeUiState({}, { pageZoom: 1.75 })).toEqual({ pageZoom: 1.75 });
   });
 });
 

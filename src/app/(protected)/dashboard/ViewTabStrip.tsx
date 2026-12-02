@@ -10,9 +10,10 @@ import { useScrollEdges } from "@/lib/ui/scrollEdges";
 import { useWheelPan } from "@/lib/ui/wheelPan";
 import { useDashboardTabStatus } from "./DashboardDataContext";
 import { useViewActions, ViewRowMenu } from "./ViewActions";
-import { ViewListPopover } from "./ViewListPopover";
+import { ViewSwitcher } from "./ViewSwitcher";
 import { VIEW_TAB_META } from "./viewMeta";
 import type { DashboardViewTab } from "@/lib/dashboardViews/views";
+import type { StoredViewPreview } from "@/lib/dashboard/viewPreview";
 
 /**
  * The desktop view rail — and, since the Manage-views modal merged into it, the
@@ -23,8 +24,8 @@ import type { DashboardViewTab } from "@/lib/dashboardViews/views";
  * fit — by swipe, by keyboard, and by a plain vertical mouse wheel
  * (`useWheelPan`), with the shared edge affordance (`RailEdgeControl` +
  * `useScrollEdges`, the bottom-nav / Settings-strip idiom) signalling the
- * clipped side. The trailing chevron opens the same manageable popover the
- * mobile pill and the compact navigator trigger open, and it sits **outside**
+ * clipped side. The trailing chevron opens the view gallery the mobile pill and
+ * the compact navigator trigger open, and it sits **outside**
  * the scroller — so an overflowed rail is manageable without panning it, and ⌄
  * stays reachable.
  * Each tab is a sortable row: a drag handle leads and the ⋮ menu (Share / Edit /
@@ -56,11 +57,25 @@ export interface ViewTabStripProps {
   onSwitch: (tab: DashboardViewTab) => void;
   /** Warm a tab's renderer chunk + prefetch its target URL on hover/focus/press. */
   onIntent: (tab: DashboardViewTab) => void;
+  /** Remembered view previews, passed to the gallery the chevron opens. */
+  previews: ReadonlyMap<string, StoredViewPreview>;
+  /** The active view's live preview (always current, even before the marker write). */
+  activePreview: StoredViewPreview | null;
+  /** The device preview store's first read has settled. */
+  previewsHydrated: boolean;
   /** Layout hooks from the chrome row (its flex basis / min-width live here). */
   className?: string;
 }
 
-export function ViewTabStrip({ activeId, onSwitch, onIntent, className }: ViewTabStripProps) {
+export function ViewTabStrip({
+  activeId,
+  onSwitch,
+  onIntent,
+  previews,
+  activePreview,
+  previewsHydrated,
+  className,
+}: ViewTabStripProps) {
   const { displayTabs, dragEnabled, canManageViews, moveTo, openAddView } = useViewActions();
 
   // The rail pans when the row leaves it less than its content. After a tab
@@ -188,14 +203,17 @@ export function ViewTabStrip({ activeId, onSwitch, onIntent, className }: ViewTa
         <RailEdgeControl side="left" hidden={edges.atStart} fade={railEdgeFade("left")} />
         <RailEdgeControl side="right" hidden={edges.atEnd} hint fade={railEdgeFade("right")} />
       </Box>
-      {/* The All-views chevron opens the manageable popover (the same list the
-          mobile pill and the compact trigger open): with the modal gone it is
-          the overflow path for a long rail — every tab reachable, reorderable,
-          and ⋮-able in one place. Outside the scroller, so it never pans away. */}
+      {/* The All-views chevron opens the view gallery (the same surface the
+          mobile pill and the compact trigger open): it is the overflow path
+          for a long rail — every view reachable, previewed, reorderable, and
+          ⋮-able in one place. Outside the scroller, so it never
+          pans away. */}
       {canManageViews && displayTabs.length > 1 && (
-        <ViewListPopover
-          position="bottom-end"
+        <ViewSwitcher
           activeId={activeId}
+          previews={previews}
+          activePreview={activePreview}
+          previewsHydrated={previewsHydrated}
           target={
             <ActionIcon
               variant="subtle"

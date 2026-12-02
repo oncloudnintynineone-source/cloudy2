@@ -253,17 +253,24 @@ doc content here.
   transition-aware: it survives while `DashboardView` reports a pending router
   transition and reverts when that transition ends without the URL catching up. A **+** at the end of the
   tab strip opens the quick Add-view dialog; view management lives **on the view
-  lists** (the Manage-views modal is gone — deleted, not parked): each desktop
-  strip tab carries a hover/focus-revealed **drag handle** + **⋮ menu**
-  (Share/Edit/Delete) as **overlays on the tab's own edges** — a tab is only as
-  wide as its icon + name, and on touch, which cannot hover, they return to the
-  flow and keep their reserved width — and the trailing chevron opens the
-  **view-list popover** — sortable
-  rows (drag handle left, name middle, ⋮ right), a per-row
-  **Edit** dialog
-  (name + type + an **Edit filters…** button that switches to the view and opens its filter
-  dialog), a quiet accent left bar on the active row, and an Add-view row — both
-  lists sharing one `useReorderRows` engine (`ViewActions.tsx`) + optimistic FLIP. Below
+  lists** (the Manage-views modal and the old view-list popover are gone —
+  deleted, not parked): each desktop strip tab carries a hover/focus-revealed
+  **drag handle** + **⋮ menu** (Share/Edit/Delete) as **overlays on the tab's own
+  edges** — a tab is only as wide as its icon + name, and on touch, which cannot
+  hover, they return to the flow and keep their reserved width — and the trailing
+  chevron opens the **view gallery**: a centered **Views** panel of cards, each
+  with a **remembered preview of what that view last showed** (a compact
+  device-local marker built from the events already on screen, refreshed only on
+  that view's next visit, wireframe + `Not opened yet` when never opened, and
+  `Loading preview` until the device store hydrates), its name/period, a 40px
+  corner drag handle + **⋮ menu**, and an **Add view** button in the title row.
+  The grid is a labelled list with a **roving tabindex** (Arrow/Home/End move
+  between cards; Tab reaches only the focused card's controls), opens focused on
+  the active card and scrolls it into view, and returns focus to a card's ⋮ when
+  its Edit/Share/Delete dialog closes. Selecting a card switches and flies that
+  card out into the grid (the tab-switch nudge stands down); the dialogs stack
+  above it. Both surfaces share one `useReorderRows` engine (`ViewActions.tsx`)
+  + optimistic FLIP. Below
   `lg` the chrome **splits**: a thin view-name strip stays pinned at the top,
   and the date controls move to **floating bottom rows** — a frosted
   control pill (period label as a static left-hand read-out + circular
@@ -288,31 +295,27 @@ doc content here.
     (default) puts the view rail in the same row as the date controls —
     rail · divider · period label · Today · `‹ ›` · New event · Quick links ·
     filter · date — the rail being the row's only flexible element (it pans behind
-    `RailEdgeControl` edge fades, the ⌄ view list sits outside the scroller);
+    `RailEdgeControl` edge fades, the ⌄ gallery trigger sits outside the scroller);
     **`compact`** folds the views into a **navigator squircle**
     (`.c2-compact-cluster`, 40px tall, 12px radius — not a pill) on the left —
     view trigger · period label + grouped `[‹][›]` pair · filter/date, divided into
     sections — with the primary New-event / Quick-links actions outside it at the
     same 40px/12px squircle, **fully saturated** (`c2-glass-fab--brand-solid` /
     `--accent-solid`, no frosted tint). Compact is also the fallback wherever a
-    rail has no room: whenever the row element's
-    own measured `offsetWidth` is under `RAIL_MIN_ROW_PX` (999 — ≈1271px window with the sidebar
-    open), which includes every width below 800px — measured, never
+    rail has no room: below 800px always, and otherwise whenever the row element's
+    own measured `offsetWidth` is under `RAIL_MIN_ROW_PX` — measured, never
     viewport-derived, so the user-collapsible sidebar counts and swapping shapes
     cannot change the measurement. Width-driven only, like `isNarrowDesktop`, so
     it cannot flip as months are paged; the old short-viewport trigger
     (`compactDesktopForHeight` / `src/lib/ui/dashboardChrome.ts` + its tests) is
-    **deleted, not parked**. New-event / Quick links go icon-only in two places: the
-    narrow 640–799px compact band (40px squares) and the rail between
-    `RAIL_MIN_ROW_PX` and `RAIL_LABEL_ACTIONS_ROW_PX` (1179 — ≈1451px window), where
-    36px squares keep the strip ~370px wide instead of folding the views away; their
-    labels return above that. While today is off-screen the
+    **deleted, not parked**. New-event / Quick links go icon-only only in the
+    narrow 640–799px band. While today is off-screen the
 **Back to Today** jump appears, **always anchored immediately left of the period chevrons** so
 it can never cover them: a 56px circle in the mobile
 FAB row left of the `[<|>]` step pill (right-anchored row), and at `lg`+ an **in-flow** pill in
 the chrome row just before `‹ ›` — the view rail is that row's flexible child and the
-period label truncates next, so every control to the right keeps its place; the pill keeps
-its label at every rail width (its ~146px is inside `RAIL_MIN_ROW_PX`'s budget) — compact
+period label truncates next, so every control to the right keeps its place, and below
+940px of row the `.c2-nav-row` container query drops the pill to a 36px icon circle — compact
 navigator: an icon circle stacked under
 the floating fullscreen button — never over the canvas
 (`src/lib/ui/todayAffordance.ts`, `dashboard-views.md` §1.1). The mobile floating rows
@@ -336,9 +339,8 @@ the floating fullscreen button — never over the canvas
     Month
     grids zoom from fit-to-width (`src/lib/ui/monthZoom.ts`,
     `dashboard.monthZoom`) and fit the whole screen at `lg` (bounded column +
-    the pure `monthFillEvents` row fill + `monthFitChipCount` comfort floor (21px
-    chip slot — roomy for the 11px chip line, which the `c2-month-grid` rule in
-    `globals.css` sets at every tier — count shrinks from 4 as
+    the pure `monthFillEvents` row fill + `monthFitChipCount` legibility floor (21px
+    chip slot — above the library's 9px auto-size text tier — count shrinks from 4 as
     fitted rows get shorter) — §1.8.1); Week (D) is a custom matrix (`buildWeekLanes`). Entry highlights:
     amber = mine, purple = external (`c2-my-*` / `c2-ext-*` in `globals.css`).
     Design: [docs/dashboard-views.md](docs/dashboard-views.md).
@@ -471,7 +473,7 @@ the floating fullscreen button — never over the canvas
 - **User preferences are split by scope.** Cross-account prefs live in Postgres
   (`user_preferences` + `user_dashboard_views`, via `src/lib/userPrefs` +
   `src/lib/dashboardViews`); the device-local cookie `cloudy2.ui` keeps only
-  `lastPage` / `sidebarCollapsed` / `pageZoom` / dashboard `date`/`month` + `zoom`/`monthZoom`. The
+  `lastPage` / `sidebarCollapsed` / dashboard `date`/`month` + `zoom`/`monthZoom`. The
   server applies the cookie as fallback only where the URL param is absent (URL always
   wins); `clearUiState()` runs on sign-out. Design: [docs/ui-state.md](docs/ui-state.md).
 - **PWA offline & instant open** (Serwist, `src/app/sw.ts`): the start URL `/` answers with
@@ -498,14 +500,8 @@ the floating fullscreen button — never over the canvas
   app-wide through `touch-action: pan-x pan-y` on `html` (`globals.css`, mirrored in
   `public/offline.html` / `public/loading.html` / the SW's offline copy) — never add
   `user-scalable=no`/`maximum-scale` (ignored by iOS Safari + modern Chrome, and a WCAG 1.4.4
-  audit failure). The app therefore **owns page magnification**: the profile menu's **Page
-  zoom** row writes `initial-scale` on the viewport meta from `cloudy2.ui`'s `pageZoom`
-  (`src/lib/ui/pageZoom.ts`; pre-paint copy in `layout.tsx` + the three standalone documents,
-  never CSS `zoom` — it skews every measurement). That control is **parked** as of 1.462:
-  `PAGE_ZOOM_ENABLED` is `false`, so no row renders at any width, the layout emits no
-  pre-paint script and nothing rewrites a viewport meta — flip it to `true` to bring the
-  feature back. A component needing its own gesture still
-  cannot re-enable `touch-action` below `html`. Design:
+  audit failure), and a future surface that needs page zoom must own the gesture, since
+  `touch-action` can't be re-enabled below `html`. Design:
   [docs/accessibility.md](docs/accessibility.md) §1.7 (contrast) / §1.8 (page zoom) /
   §1.9 (touch targets — 44px floor for choice rows (`RadioCardGroup`); chip surfaces ride
   `--c2-chip-height`).

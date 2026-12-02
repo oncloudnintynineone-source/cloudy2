@@ -4,13 +4,10 @@
  * The desktop sidebar (`AppShell.Navbar`), in its two width modes.
  *
  * Three zones top to bottom — the primary nav (labelled groups), the quiet
- * utility row (Settings, admins only) and one account row. The collapse toggle
- * belongs to none of them: it hangs as a drawer handle on the divider between
- * the column and the content (1.459), centred on the seam it moves — never over
- * a nav row. The brand
- * and the search trigger that used to sit above the nav were removed in 1.456:
- * the column is chrome around destinations, and search belongs in the header's
- * top right where it is visible on every page.
+ * utility row (Settings, admins only) and one account row that carries the
+ * collapse toggle. The brand and the search trigger that used to sit above the
+ * nav were removed in 1.456: the column is chrome around destinations, and
+ * search belongs in the header's top right where it is visible on every page.
  * Only the groups scroll, so a short window can never clip Settings or the
  * account row.
  *
@@ -89,26 +86,6 @@ export function SidebarNav({
         ))}
       </div>
 
-      {/* The collapse toggle hangs on the divider between the column and the
-          content (1.459), vertically centred — a drawer handle on the seam it
-          moves, never over a nav row. Absolutely positioned, so it never joins
-          the tab order out of place — it sits here, right after the nav, so
-          keyboard order is nav → toggle → Settings → account. */}
-      <Tooltip label={`${toggleWord} sidebar · ${mod}B`} position="right" withArrow>
-        <UnstyledButton
-          className="c2-side__toggle"
-          onClick={onToggleCollapsed}
-          aria-label={`${toggleWord} sidebar (${mod}+B)`}
-          aria-expanded={!collapsed}
-        >
-          {collapsed ? (
-            <IconLayoutSidebarLeftExpand size={20} />
-          ) : (
-            <IconLayoutSidebarLeftCollapse size={20} />
-          )}
-        </UnstyledButton>
-      </Tooltip>
-
       {/* No hairline or padding for an empty zone — a non-admin has no row here
           at all, so the nav sits straight on the account row. */}
       {utility.length > 0 && (
@@ -129,7 +106,23 @@ export function SidebarNav({
         </div>
       )}
 
-      <div className="c2-side__footer">{account}</div>
+      <div className="c2-side__footer">
+        {account}
+        <Tooltip label={`${toggleWord} sidebar · ${mod}B`} position="top" withArrow>
+          <UnstyledButton
+            className="c2-side__toggle"
+            onClick={onToggleCollapsed}
+            aria-label={`${toggleWord} sidebar (${mod}+B)`}
+            aria-expanded={!collapsed}
+          >
+            {collapsed ? (
+              <IconLayoutSidebarLeftExpand size={20} />
+            ) : (
+              <IconLayoutSidebarLeftCollapse size={20} />
+            )}
+          </UnstyledButton>
+        </Tooltip>
+      </div>
     </div>
   );
 }

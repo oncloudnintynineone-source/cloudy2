@@ -17,8 +17,8 @@ import { ViewTypePicker } from "./ViewTypePicker";
  * (name + type + the per-view Filters entry + Share), the Share dialog, and the
  * delete confirm. They were the Manage-views modal's nested dialogs; the modal
  * shell is gone (the list itself carries drag + ⋮ now) and these survive,
- * hosted once by `ViewActionsProvider` so the desktop strip tab and the popover
- * row open the same dialogs.
+ * hosted once by `ViewActionsProvider` so the desktop strip tab and a gallery
+ * card open the same dialogs.
  */
 
 export interface ViewActionDialogsProps {
@@ -70,6 +70,8 @@ export function ViewActionDialogs({
         title="Edit view"
         centered
         size={isNarrow ? "xs" : isDesktop ? "md" : "sm"}
+        // Stack above the view gallery (200) that hosts the ⋮ menu.
+        zIndex={300}
       >
         <Stack>
           <TextInput
@@ -157,6 +159,7 @@ export function ViewActionDialogs({
         message={<>Delete &ldquo;{deleting?.name}&rdquo;?</>}
         loading={deletingBusy}
         onConfirm={onConfirmDelete}
+        zIndex={300}
       >
         <Text size="sm" c="dimmed">
           This only removes the view — your events and their filters are untouched.
