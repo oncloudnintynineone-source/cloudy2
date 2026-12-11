@@ -1,0 +1,36 @@
+{
+  "console": [],
+  "scope": {
+    "monthChipFz": "11px",
+    "monthChipPadBlock": "1px",
+    "sameClassesOutsideMonthFz": "16px",
+    "sameClassesOutsideMonthPadBlock": "0px",
+    "moreText": "+1 more",
+    "moreFz": "13px",
+    "moreSingleLine": true,
+    "sheets": 8
+  },
+  "cssRules": {
+    "rules": [
+      {
+        "sel": ".c2-schedule-event .c2-event-inner",
+        "fz": null,
+        "media": null,
+        "sheet": "_02vew4-._.css"
+      },
+      {
+        "sel": ".c2-schedule-event .c2-event-inner",
+        "fz": null,
+        "media": "(max-width: 39.99em)",
+        "sheet": "_02vew4-._.css"
+      },
+      {
+        "sel": ".c2-month-grid .c2-schedule-event .c2-event-inner",
+        "fz": "var(--c2-grid-chip-fz)",
+        "media": null,
+        "sheet": "_02vew4-._.css"
+      }
+    ],
+    "blockedSheets": 0
+  }
+}

@@ -95,7 +95,7 @@ sequenceDiagram
 
 | Surface | Items | Drag path |
 | ------- | ----- | --------- |
-| Dashboard views (`ViewTabStrip` rail + `ViewSwitcher` gallery) | dashboard tabs | `moveToIndex` → `reorderDashboardViews(orderedIds)` |
+| Dashboard view lists (`ViewTabStrip` rail + `ViewListPopover`) | dashboard tabs | `moveToIndex` → `reorderDashboardViews(orderedIds)` |
 | Event type groups (`EventTypeGroupsModal`) | groups | `moveToIndex` → `reorderEventTypeGroups` |
 | Quick links (`QuickLinkTable`) | links | `moveToIndex` → `reorderQuickLinks` |
 | Title recipe (`TitleRecipeBuilder`) | recipe segments | `moveToIndex`, **local only** (order saved in the recipe JSON on Save) |
@@ -155,7 +155,7 @@ Related docs:
 
 - [`feature-flags.md`](feature-flags.md) — the locked-in variants, including
   drag-only reordering.
-- [`dashboard-views.md`](dashboard-views.md) — the view rail and the view gallery.
+- [`dashboard-views.md`](dashboard-views.md) — the Manage-views tab strip.
 - [`quick-links.md`](quick-links.md) — the quick-links table.
 - [`roster-sharing.md`](roster-sharing.md) — the department hierarchy + `sortOrder`.
 - [`event-lifecycle.md`](event-lifecycle.md) §1.8 — title-recipe segments.

@@ -63,15 +63,7 @@ export function ShareViewDialog({ tab, onClose }: ShareViewDialogProps) {
   }, [tab]);
 
   return (
-    <MotionModal
-      opened={tab !== null}
-      onClose={onClose}
-      title="Share view"
-      centered
-      size="sm"
-      // Stack above the view gallery (200) that hosts the ⋮ menu.
-      zIndex={300}
-    >
+    <MotionModal opened={tab !== null} onClose={onClose} title="Share view" centered size="sm">
       <CrossfadeSwap
         loading={loading}
         minHoldMs={MIN_SKELETON_HOLD_MS}

@@ -7,6 +7,8 @@ import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import { SerwistProvider } from "@serwist/turbopack/react";
 
 import AppProviders from "@/components/AppProviders";
+import { PAGE_ZOOM_ENABLED } from "@/lib/ui/pageZoom";
+import { PAGE_ZOOM_HEAD_SCRIPT } from "@/lib/ui/pageZoomScript";
 
 export const metadata: Metadata = {
   title: "Cloudy2",
@@ -57,6 +59,23 @@ export default function RootLayout({
       <head>
         <ColorSchemeScript defaultColorScheme="auto" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        {/* Page zoom (src/lib/ui/pageZoom.ts): the profile menu's magnification
+            lives in the device cookie, and the viewport meta has to carry it
+            before the first layout or every PWA cold start flashes one frame at
+            100%. Decoding the cookie server-side would make this layout dynamic
+            and break the precached shell, so it is decoded here in a few lines
+            of plain JS — kept honest against the pure helper by
+            pageZoomHead.test.ts, and mirrored in the launch/offline documents.
+            It rewrites every viewport meta and watches <head> for more, because
+            React appends a second one during hydration and the engine lets the
+            last one win (docs/accessibility.md §1.8.2).
+            Parked: with `PAGE_ZOOM_ENABLED` false nothing is emitted, so the
+            document loads at the browser default with no rewrite to undo.
+            The React 19.2 "script tag while rendering" warning this shape can
+            draw is the one AppProviders already filters for ColorSchemeScript. */}
+        {PAGE_ZOOM_ENABLED && (
+          <script dangerouslySetInnerHTML={{ __html: PAGE_ZOOM_HEAD_SCRIPT }} />
+        )}
       </head>
       <body>
         <AppProviders>

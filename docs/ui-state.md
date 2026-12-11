@@ -165,6 +165,7 @@ flowchart LR
 {
   "lastPage": "/settings/users", // bottom-nav path, incl. /settings sub-tab
   "sidebarCollapsed": false, // desktop sidebar minimized to the icon rail
+  "pageZoom": 1.25, // whole-page magnification (pageZoom.ts), applied to the viewport meta
   "dashboard": { // per-device "where you are"
  "date": "2026-08-21", // day-anchored views
  "month": "2026-08", // Month view
@@ -207,7 +208,12 @@ old majors wholesale on first read (see §1.5.2).
   re-seeds, and keeps any explicitly remembered non-default level. v3.6 added
   the Week (D) `weekMatrixZoom` — another pass-through (missing key = the fit
   default), and v3.7 dropped `dualSplit` — also a pass-through
-  (`normalizeUiState` discards the key).
+  (`normalizeUiState` discards the key). v3.8 added `pageZoom` — again a
+   pass-through (a missing key means 100%). It is the only key the **pre-paint**
+   scripts read (the root layout's inline script plus the launch and offline
+   documents), which is why it is clamped to the ladder on the way in
+   (`clampPageZoom`): a corrupt value must degrade to a rung of the ladder, never
+   to an arbitrary `initial-scale`.
 - The cookie is tiny (scalars + short id lists nowhere near the ~4 KiB browser
   cap), so the old overflow-trimming machinery is gone.
 
@@ -242,6 +248,7 @@ default.**
 | `useRememberedPage(pathname)` | `AppShellShell` — every authenticated page | `{ lastPage: pathname }` (incl. `/settings` sub-tabs) |
 | sidebar toggle effect | `AppShellShell` | `{ sidebarCollapsed }` on mount + every toggle |
 | `usePersistDashboardNav({ date?, month, zoom, gridWeekColZoom, gridWeekRowZoom, weekMatrixZoom, monthZoom })` | `DashboardView` | the dashboard    section; `date` is stored only when the URL pins one (day views), `month`/`zoom`/`gridWeekColZoom`/`gridWeekRowZoom`/`weekMatrixZoom`/`monthZoom` always |
+| `setPageZoom(level)` (`src/lib/ui/pageZoomClient.ts`) | profile menu's **Page zoom** row | `{ pageZoom }`, plus the live viewport-meta rewrite and a `cloudy2:page-zoom-changed` event |
 
 Server-side writes happen through server actions (the client never writes
 Postgres directly): tab CRUD + per-tab filters via `src/lib/dashboardViews`,
@@ -265,7 +272,9 @@ from pure defaults. The in-memory event-history cache
 (`src/lib/events/historyCache.ts`) is cleared alongside it
 (`clearEventHistoryCache()`) so the next account never paints the previous
 user's history. (Server-side prefs are per-account and follow the user, so
-they are not cleared on sign-out.)
+they are not cleared on sign-out.) `pageZoom` goes with the rest of the cookie —
+deliberate, and consistent with `sidebarCollapsed`: this is *device* state, and
+the next person on the device starts at their own 100%.
 
 ## 1.10 Pure helpers & testing
 
@@ -275,6 +284,7 @@ they are not cleared on sign-out.)
 | `src/lib/ui/uiState.ts` | cookie codec (`encodeUiState`/`decodeUiState`), `normalizeUiState`, `mergeUiState`, `resolveLaunchTarget` + route whitelists — unit-tested |
 | `src/lib/ui/slotZoom.ts` | `clampZoom`/`clampGridWeekColZoom` snapping (imported by the cookie normalizer; the latter also floors the Week (D) `weekMatrixZoom`) |
 | `src/lib/ui/monthZoom.ts` | `clampMonthZoom` snapping (imported by the cookie normalizer) |
+| `src/lib/ui/pageZoom.ts` | the page-zoom ladder, `clampPageZoom`/`stepPageZoom` (imported by the cookie normalizer) and `viewportMetaContent` — unit-tested, and re-checked against the pre-paint script by `pageZoomHead.test.ts` |
 
 I/O-bound (not unit-tested): the `db` calls in `src/lib/userPrefs` /
 `src/lib/dashboardViews` (incl. the transactional seed), the `cookies()` reads
@@ -298,7 +308,8 @@ in the pages/layout, and the writer hooks.
 | `src/components/AppShellShell.tsx` | `useRememberedPage`, sidebar toggle persist |
 | `src/components/UserMenu.tsx` | Sign-out → `clearUiState` |
 | `src/lib/ui/uiState.ts` / `uiStateClient.ts` | Cookie model/codec + client writers |
-| `src/app/(protected)/dashboard/DashboardView.tsx` | View chrome (strip + Add-view button + view gallery), `usePersistDashboardNav`, `switchTab`, remembered-preview write-through |
+| `src/lib/ui/pageZoom.ts` / `pageZoomScript.ts` / `pageZoomClient.ts` | Page-zoom ladder (pure), the pre-paint `<head>` copy, and the client hook/writer |
+| `src/app/(protected)/dashboard/DashboardView.tsx` | View chrome (strip + Add-view button + view-list popover), `usePersistDashboardNav`, `switchTab` |
 
 Related docs:
 
@@ -306,6 +317,8 @@ Related docs:
   management UI, per-tab filter semantics, period-preservation rules.
 - [`loading-transitions.md`](loading-transitions.md) — plain-box route/cold-start
   loading and the in-page skeletons.
+- [`accessibility.md`](accessibility.md#182-the-apps-own-page-zoom) — why
+  `pageZoom` is a viewport-meta rewrite and what the profile menu does with it.
 - [`developer-guide.md`](developer-guide.md#112-related-docs) — documentation index.
 - `progress-archive.md` — phase write-ups: 1.69 (remembered UI state), 1.71 (user filter
   row narrowing), 1.72 (pinned tabs — replaced by on-demand views), 1.81 (collapsible

@@ -1,0 +1,31 @@
+{
+  "consoleByPage": {
+    "myEvents": [
+      "my-events | error | %o\n\n%s Error: Failed query: select \"id\", \"created_at\", \"details\" from \"audit_logs\" where (\"audit_logs\".\"action\" = $1 and \"audit_logs\".\"actor_id\" = $2) order by \"audit_logs\".\"created_at\" desc, \"audit_logs\".\"id\" desc\nparams: event.create,admin\n    at PostgresJsPreparedQuery.queryWithCache (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5Cchunks%5C061j_d",
+      "my-events | error | [cloudy2] route error Error: Failed query: select \"id\", \"created_at\", \"details\" from \"audit_logs\" where (\"audit_logs\".\"action\" = $1 and \"audit_logs\".\"actor_id\" = $2) order by \"audit_logs\".\"created_at\" desc, \"audit_logs\".\"id\" desc\nparams: event.create,admin\n    at PostgresJsPreparedQuery.queryWithCache (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5C",
+      "my-events | error | [cloudy2] route error Error: Failed query: select \"id\", \"created_at\", \"details\" from \"audit_logs\" where (\"audit_logs\".\"action\" = $1 and \"audit_logs\".\"actor_id\" = $2) order by \"audit_logs\".\"created_at\" desc, \"audit_logs\".\"id\" desc\nparams: event.create,admin\n    at PostgresJsPreparedQuery.queryWithCache (about://React/Server/C:%5CUsers%5Clowzh%5CDesktop%5Cprojects%5Ccloudy2%5C.next%5Cdev%5Cserver%5C"
+    ]
+  },
+  "runs": [
+    {
+      "name": "800-light-nov",
+      "chipCount": 48,
+      "chipFonts": [
+        "11px"
+      ],
+      "chipBoxPx": 19.5,
+      "dayFont": "14px",
+      "cellRows": 0,
+      "ellipsised": 17,
+      "scheme": "light",
+      "file": "C:\\Users\\lowzh\\Desktop\\projects\\cloudy2\\.scratch\\month-chip-11px\\800-light-nov.png"
+    },
+    {
+      "name": "1440-light-feb",
+      "error": "Error: timeout: 1440-light-feb"
+    }
+  ],
+  "cssRules": [],
+  "tabs": [],
+  "error": "Error: timeout: rail dashboard\n    at waitFor (file:///C:/Users/lowzh/Desktop/projects/cloudy2/.scratch/month-chip-11px/shoot2.mjs:74:9)\n    at async file:///C:/Users/lowzh/Desktop/projects/cloudy2/.scratch/month-chip-11px/shoot2.mjs:198:3"
+}

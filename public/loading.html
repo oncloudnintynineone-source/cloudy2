@@ -19,6 +19,80 @@
         } catch (err) {}
       })();
     </script>
+    <script>
+      // Page zoom (src/lib/ui/pageZoom.ts): launch at the remembered
+      // magnification, so a zoomed device never flashes one zoom between the
+      // splash and the app document. This is a copy of PAGE_ZOOM_HEAD_SCRIPT
+      // (src/lib/ui/pageZoomScript.ts) — this page is served straight from the
+      // precache and cannot import it; launchShell.test.ts runs both copies
+      // against the same cookie fixtures and the pure viewportMetaContent
+      // helper, which is what keeps them honest.
+      (function () {
+        try {
+          var match = /(?:^|;\s*)cloudy2\.ui=([^;]*)/.exec(document.cookie);
+          if (!match || !match[1]) return;
+          var b64 = decodeURIComponent(match[1]).replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4 !== 0) b64 += "=";
+          var zoom = JSON.parse(
+            new TextDecoder().decode(
+              Uint8Array.from(atob(b64), function (ch) {
+                return ch.charCodeAt(0);
+              }),
+            ),
+          ).pageZoom;
+          if (typeof zoom !== "number" || !isFinite(zoom)) return;
+          // The ladder from pageZoom.ts: snap to the nearest rung, and leave
+          // the document untouched at 100% (its meta is already correct).
+          var levels = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+          var best = 1;
+          var distance = Infinity;
+          var i;
+          for (i = 0; i < levels.length; i++) {
+            var d = Math.abs(levels[i] - zoom);
+            if (d < distance) {
+              distance = d;
+              best = levels[i];
+            }
+          }
+          if (best === 1) return;
+          // Every viewport meta, not just the first: the app's copy
+          // (src/lib/ui/pageZoomScript.ts) has to rewrite the second meta React's
+          // metadata renderer appends during hydration, and Blink lets the last
+          // one win. This document has exactly one, so the loop is symmetry, not
+          // necessity — and there is no MutationObserver here because nothing
+          // appends a meta to a static page.
+          var metas = document.querySelectorAll('meta[name="viewport"]');
+          if (!metas.length) return;
+          for (var m2 = 0; m2 < metas.length; m2++) {
+            var meta = metas[m2];
+            var base = meta.getAttribute("data-c2-base") || meta.getAttribute("content") || "";
+            var out = [];
+            var seen = false;
+            var parts = base.split(",");
+            for (i = 0; i < parts.length; i++) {
+              var entry = parts[i].trim();
+              if (!entry) continue;
+              var eq = entry.indexOf("=");
+              var key = (eq === -1 ? entry : entry.slice(0, eq)).replace(/\s/g, "").toLowerCase();
+              // A specified width wins over initial-scale, which would turn the
+              // reflow zoom back into a pan-the-page magnifier.
+              if (key === "width" || key === "height") continue;
+              if (key === "initial-scale") {
+                out.push("initial-scale=" + best);
+                seen = true;
+                continue;
+              }
+              out.push(entry);
+            }
+            if (!seen) out.push("initial-scale=" + best);
+            var content = out.join(", ");
+            if (meta.getAttribute("content") === content) continue;
+            meta.setAttribute("data-c2-base", base);
+            meta.setAttribute("content", content);
+          }
+        } catch (err) {}
+      })();
+    </script>
     <style>
       /*
        * Launch shell — the PWA cold start's first paint. The app's dashboard

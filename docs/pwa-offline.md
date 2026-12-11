@@ -24,7 +24,6 @@ The PWA opens with calendar events visible instantly — even cold or offline �
 - [1.16 Limitations & follow-ups](#116-limitations--follow-ups)
 - [1.17 Auto-refresh on return from background](#117-auto-refresh-on-return-from-background)
 - [1.18 Device-local dashboard snapshot](#118-device-local-dashboard-snapshot)
-  - [1.18.1 Remembered view previews](#1181-remembered-view-previews)
 - [1.19 Android edge-to-edge (system navigation bar)](#119-android-edge-to-edge-system-navigation-bar)
 
 ## 1.1 Problem
@@ -322,7 +321,7 @@ When a navigation has neither a cache hit for its exact URL nor a working networ
 
 Only when there are **no saved views at all** (first-ever install, right after a deploy wipe or sign-out) does the fallback serve `offline.html`, a branded, self-contained explainer (navy header, no external assets, included in `__SW_MANIFEST` as `/offline.html` — the `pnpm build` log prints the precache entry count): "You're offline — reconnect to keep using the app" with a Try again (`/`) button. There is no saved-views list on it — when it appears, the document cache is empty, so a list would be dead UI.
 
-**Why `matchPrecache`, not `caches.match`:** Serwist stores revisioned precache entries under a `?__WB_REVISION__=<hash>` cache key, so the plain `caches.match("/offline.html")` misses every time. `handlerDidError` therefore resolves the precache key via `serwist.matchPrecache("/offline.html")`. If that (or the precache itself) is ever unavailable, the SW serves a self-contained inline copy of the branded page (`OFFLINE_FALLBACK_HTML` in `src/app/sw.ts`, kept in sync with `public/offline.html`) — never a bare error string. All three standalone documents (`offline.html`, `loading.html` and that inline copy) also carry the app's `html { touch-action: pan-x pan-y }` page-zoom rule, so a pinch never magnifies an offline or launching page either ([`accessibility.md`](accessibility.md#18-page-zoom-policy) §1.8).
+**Why `matchPrecache`, not `caches.match`:** Serwist stores revisioned precache entries under a `?__WB_REVISION__=<hash>` cache key, so the plain `caches.match("/offline.html")` misses every time. `handlerDidError` therefore resolves the precache key via `serwist.matchPrecache("/offline.html")`. If that (or the precache itself) is ever unavailable, the SW serves a self-contained inline copy of the branded page (`OFFLINE_FALLBACK_HTML` in `src/app/sw.ts`, kept in sync with `public/offline.html`) — never a bare error string. All three standalone documents (`offline.html`, `loading.html` and that inline copy) also carry the app's `html { touch-action: pan-x pan-y }` page-zoom rule, so a pinch never magnifies an offline or launching page either ([`accessibility.md`](accessibility.md#18-page-zoom-policy) §1.8). They carry the **page zoom** copy too (§1.8.2): each decodes `pageZoom` out of `cloudy2.ui` and rewrites its own viewport meta before first paint, so a zoomed device launches — and fails over — at the magnification it is used to, exactly as the app's root layout does.
 
 - Offline with a previously visited view → served from the document/RSC SWR caches, no fallback needed.
 - Offline **launch** (start URL `/`) → the §1.5.1 shell is precached, so it still paints; it then redirects to the remembered page, which resolves from the document cache when it was visited before, or falls through to this same fallback when it wasn't.
@@ -423,7 +422,7 @@ Client-side helpers live in `src/lib/pwa/client.ts`: `invalidatePathCaches` /
 `documentCachedAtIso()` — the single reader of the SW's document stamp.
 
 Tests: `src/lib/pwa/swRules.test.ts` (61 cases) and
-`src/lib/pwa/launchShell.test.ts` (12 cases — parses `public/loading.html` and
+`src/lib/pwa/launchShell.test.ts` (20 cases — parses `public/loading.html` and
 holds its inline copy of the route whitelist to the server's definitions, plus
 its default target, its paint-before-redirect structure, its view-variant
 skeletons, and its color-scheme override; it also **executes the shell's redirect
@@ -431,7 +430,10 @@ script under a DOM shim** (`node:vm`) and asserts the launch always navigates �
 the guard that caught `VIEW_VALUES` leaking out of scope and stranding the launch
 on the skeleton — and **parses `src/app/sw.ts`** to hold the launch route to its
 two invariants: it answers from the precache, and it contains no redirect and no
-cookie peek). The rest of the SW bundle (`src/app/sw.ts`) is wiring only.
+cookie peek; and it **runs every standalone document's page-zoom copy** — the
+shell's, `offline.html`'s and the SW's inline one, the last through its template
+literal so the escaping is exercised — against the pure `viewportMetaContent`
+helper). The rest of the SW bundle (`src/app/sw.ts`) is wiring only.
 Integration is validated by `pnpm build` (precache count + inspecting the emitted
 SW bundle) + manual PWA checks: second open instant, cold launch (the
 skeleton must paint before any content), F5, profile-menu force-refresh bypass,
@@ -440,7 +442,7 @@ sign-out isolation, and the deploy-takeover pill (§1.8).
 
 ## 1.14 Sign-out
 
-`UserMenu` (`src/components/UserMenu.tsx`) now calls `clearAllSavedPages()` (deletes every build version of both page caches, matched by prefix) and `clearAllViewPreviews()` beside `clearUiState()` before `signOut({callbackUrl: "/login"})`, so the next account on the same device cannot see the previous user's cached calendar or their remembered view previews.
+`UserMenu` (`src/components/UserMenu.tsx`) now calls `clearAllSavedPages()` (deletes every build version of both page caches, matched by prefix) beside `clearUiState()` before `signOut({callbackUrl: "/login"})`, so the next account on the same device cannot see the previous user's cached calendar.
 
 ## 1.15 File index & related docs
 
@@ -758,70 +760,8 @@ Files: `src/app/(protected)/dashboard/page.tsx` (thin shell),
 `DashboardScreen.tsx` (provider), `DashboardDataContext.tsx`, `loading.tsx` /
 `DashboardShellSkeleton.tsx`, `DashboardView.tsx` (consumes `revalidate` /
 `isNavigating`), `src/lib/dashboard/{data,actions,snapshot,navigation,localStore}.ts`,
-`src/lib/dashboard/{viewPreview,viewPreviewLayout,viewPreviewStore,useViewPreviews}.ts`,
 `src/lib/pwa/client.ts` (reconcile skip), `src/components/UserMenu.tsx`
 (sign-out purge).
-
-## 1.18.1 Remembered view previews
-
-The Calendar page's view gallery (`docs/dashboard-views.md` §1.1) shows a
-miniature of each saved view. That miniature is **not** a second data read: it is
-built from the events the dashboard was already rendering when the view was last
-opened, and remembered on the device.
-
-```mermaid
-flowchart LR
-  A["View is opened / stepped"] -->|"grid settles (not loading)"| B["buildViewPreview:<br/>clip to window, tone, day counts"]
-  B -->|"write-through"| C["in-memory map<br/>(gallery reads this)"]
-  C -->|"coalesced idle write"| D["IndexedDB<br/>cloudy2-view-previews"]
-  D -->|"idle hydrate on next dashboard mount"| C
-  B -.->|"never"| E["/api/dashboard/*"]
-  F["mutation / filter apply / Force refresh"] -.->|"does not clear"| D
-  G["view deleted"] -->|"deleteViewPreview"| D
-  H["sign-out"] -->|"clearAllViewPreviews"| D
-```
-
-- **A separate database.** `src/lib/dashboard/viewPreviewStore.ts` owns
-  `cloudy2-view-previews` (store `previews`, key `${userId}::${tabId}`) — not the
-  warm `cloudy2/dashboardSnapshots` store. The warm cache is an LRU of
-  **contexts** cleared by `clearDashboardSnapshots()` on every mutation, filter
-  apply and Force refresh; a preview is "what this view looked like last time",
-  so those clears must not touch it. Keeping the stores apart also keeps the
-  gallery's small marker map off the dashboard's full-snapshot hydration (and
-  avoids bumping the snapshot DB version / recreating its store).
-- **Shape.** `buildViewPreview` (`src/lib/dashboard/viewPreview.ts`, pure)
-  clips the tab's already-filtered events to the view's visible window (the
-  natural month grid, the week, the day), resolves each to
-  `mine` / `external` / `other`, records exact per-day counts, and caps the bar
-  list at `MAX_PREVIEW_EVENTS`. It stores **no titles, notes, event ids or
-  calendar ids** — only naive start/end times, an all-day flag and a tone — so a
-  shared device leaks nothing beyond timescales. The marker also carries the
-  kind, the shown period, the account's week start and `savedAt`; a
-  `VIEW_PREVIEW_VERSION` bump invalidates all of it.
-- **Write-on-visit only.** `DashboardView` builds a live preview with `useMemo`
-  and, when the grid is settled and the optimistic active tab matches the
-  rendered one, calls `useViewPreviews().remember()` from an effect (the
-  timestamp is stamped there, keeping render pure). `useViewPreviews` updates
-  memory immediately — so the gallery opens instantly and the active card is
-  always exact — and coalesces the IndexedDB write into one idle pass. The hook
-  also exposes `hydrated`, false until the first read settles (or fails);
-  `ViewSwitcherCard` turns that into **Loading preview** rather than the false
-  **Not opened yet**. The map hydrates at idle, merges newer in-memory markers
-  over the read, and prunes markers for tabs the account no longer has. A marker
-  is never refreshed by a background mutation or another device; it changes on
-  the next visit, by design.
-- **Fallback.** A tab with no marker (never opened on this device, created
-  elsewhere) or whose stored kind no longer matches the tab renders the
-  per-kind wireframe from `viewThumbnails.tsx`, labelled **Not opened yet**. All
-  store calls are guarded/no-op on the server and swallow open/quota failures,
-  so an unavailable store degrades to wireframes rather than an error.
-- **Lifecycle.** No TTL and no LRU: at most one marker per tab (the
-  `MAX_VIEWS_PER_USER` cap bounds it), replaced on visit, dropped on view
-  deletion, and wiped by `clearAllViewPreviews()` on sign-out. A clear watermark
-  drops any pending/deferred write whose marker predates it, so the outgoing
-  dashboard's idle/unmount flush cannot undo a sign-out purge. Preferences and
-  feature-flag saves do **not** clear it (the marker carries its own week
-  start); the active card's view is always rebuilt from live data.
 
 ## 1.19 Android edge-to-edge (system navigation bar)
 

@@ -1,0 +1,39 @@
+{
+  "steps": [
+    {
+      "label": "app-login-150-cold",
+      "url": "http://localhost:3000/login",
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuNX0",
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "waitMs": 2500,
+      "evaluate": {
+        "url": "return location.pathname",
+        "metaCount": "return document.querySelectorAll('meta[name=\"viewport\"]').length",
+        "metas": "return [...document.querySelectorAll('meta[name=\"viewport\"]')].map(m => m.getAttribute('content') + ' | base=' + m.getAttribute('data-c2-base')).join(' ;; ')",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "vvScale": "return window.visualViewport.scale",
+        "scriptIndex": "return [...document.head.children].map(e => e.tagName + (e.getAttribute('name') ? ':' + e.getAttribute('name') : '')).join(' > ')"
+      }
+    },
+    {
+      "label": "app-login-150-reassert",
+      "url": "http://localhost:3000/login",
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuNX0",
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "waitMs": 2500,
+      "before": [
+        "var m=document.querySelector('meta[name=\"viewport\"]');var c=m.getAttribute('content');m.removeAttribute('content');m.setAttribute('content',c)"
+      ],
+      "afterScriptMs": 1200,
+      "evaluate": {
+        "meta": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('content')",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "vvScale": "return window.visualViewport.scale"
+      }
+    }
+  ]
+}

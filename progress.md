@@ -18,14 +18,17 @@ Holder (KAH) constraints, with Google Calendar as the event/visibility layer.
 
 ## 1.1 Status
 
-- All work through changelog **1.458 (the view gallery's accessibility, hydration-state and
-  simplification pass)** is shipped, plus **1.457** (the gallery itself), **1.456** (a
-  three-zone sidebar, search back in the header and a `desktopChrome` flag that actually
-  flips), including **1.455** (rail tabs sized to their names + wheel panning) and **1.454**
-  (the sidebar's grouped navigation), including the **1.453** one-row desktop calendar
-  chrome, the **1.452** unified Toast Notification, the **1.451** centred event-history
-  dialog, the **1.450** view-list management, the **1.448/1.449** demo-dataset theme +
-  relabel pass,
+- All work through changelog **1.461 (the rail starts at a 1280px window, with squared-off
+  primary actions)** is shipped, plus
+  **1.460** (11px month chips), **1.459** (the collapse handle on the sidebar divider), **1.458** (page
+  zoom as the app's own control), plus
+  **1.457** (the collapse toggle floats at the sidebar's centre), plus
+  **1.456** (a three-zone sidebar, search back in the header and a
+  `desktopChrome` flag that actually flips), plus **1.455** (rail tabs sized to
+  their names + wheel panning) and **1.454** (the sidebar's grouped navigation), including
+  the **1.453** one-row desktop calendar chrome, the **1.452** unified
+  Toast Notification, the **1.451** centred event-history dialog, the **1.450** view-list
+  management, the **1.448/1.449** demo-dataset theme + relabel pass,
   the **1.446** filter-dialog Event-name row + whole-group All/Clear,
   the **1.445** contacts rail section indicator,
   the **1.444** filter-dialog field notes,
@@ -3134,7 +3137,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   candidate-trimming resolver. Fixed: comma-joined URLs became one bogus href
   (`https://a.com,https://b.com` → `https://a.com,https//b.com`), the rendered href
   dropped `#fragments` (wrong section), and prose glued to a URL's tail was
-  percent-encoded into it (`…/a的东西`, `…/a’s`) — the tail is now returned to the text
+  percent-encoded into it (`…/a的东西`, `…/a's`) — the tail is now returned to the text
   while IDN hosts survive. Scheme-less hosts (`example.com/x`, `www.x.com`, `foo.sg/a`)
   linkify via a curated TLD list with an email/path/scheme-payload guard, so `e.g.`,
   `report.pdf` and `name@example.com` stay text. Fragments are kept for rendering and
@@ -3917,118 +3920,115 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   [`dashboard-views.md`](docs/dashboard-views.md), [`ui-ux-improvements.md`](docs/ui-ux-improvements.md)
   (D2 removed, C13 follow-up), [`AGENTS.md`](AGENTS.md). No schema change.
 
-- 1.457 **The view switcher is a zoom-out gallery with remembered live previews** — the plain
-  view-list popover is **deleted, not parked**. Every view trigger (the mobile pill's view
-  button, the compact navigator trigger and the rail's ⌄) now opens one centered **Views**
-  panel: a responsive card grid (1 / 2 / 3 columns) where each card carries a **remembered
-  miniature of what that view last showed**, its name, kind (only when the name is custom),
-  period and `Updated <date>` / `Not opened yet`, a corner **drag handle** + **⋮ menu**, and
-  the active card's accent ring + **Current** word. Selecting a card switches and **expands
-  that card to fill the viewport** (a portal clone, profile-timed) while the grid switches
-  underneath; that one tab switch skips the directional nudge. The panel grows from the
-  tapped trigger (`modalZoomTransitionProps`) and the calendar dims behind it.
-  **(1) Previews are device-local and snapshot-on-visit.** `buildViewPreview`
-  (`src/lib/dashboard/viewPreview.ts`, pure) clips the tab's already-filtered events to the
-  view's visible window (natural month grid / week / day), resolves each to
-  mine/external/other, records exact per-day counts, and stores **no titles, notes, event ids
-  or calendar ids** — only times, an all-day flag and a tone. The marker lives in a
-  **dedicated IndexedDB database** (`cloudy2-view-previews`, `viewPreviewStore.ts`) so the
-  warm snapshot cache's mutation / filter-apply / Force-refresh clears never touch it; it is
-  replaced only on that view's next visit, bumped by `VIEW_PREVIEW_VERSION`, deleted with the
-  view, and wiped on sign-out. `useViewPreviews` hydrates at idle, writes through on each
-  settled visit, prunes unknown tabs, and hands the gallery its map; the active card always
-  uses a live in-memory preview, so it is never stale. A never-opened view (or one whose type
-  changed elsewhere) shows the per-kind wireframe + **Not opened yet**. Opening the gallery
-  makes **zero network requests**.
-  **(2) The pure thumbnail geometry** is `viewPreviewLayout.ts` (120×80, the same canvas as
-  the wireframes): month cells + ≤3 bars/day, week/day columns with an all-day lane,
-  agenda rows. `flyFromRect` owns the uniform-cover fly math.
-  **(3) Management is unchanged machinery.** The card's handle drops through the same
-  `useReorderRows` / `reorderDashboardViews` path as the rail (both stay in step; `SortableList`
-  gained drag-start/end callbacks and `SortableRow` a motion-token transition); the ⋮ menu is
-  `ViewRowMenu` at zIndex 400; Edit/Share/Delete stack above the gallery at zIndex 300 with
-  the gallery's own Escape/outside close suspended (`dialogOpen`), and deleting a view drops
-  its marker. Add view closes the gallery first, then opens the existing dialog.
-  **(4) A pre-existing palette bug was fixed on the way:** the external-event highlight used
-  `--mantine-color-purple-*`, but Mantine's palette has `violet`/`grape`, not `purple` — those
-  declarations were invalid, so the ring and the light agenda tint never painted. The preview
-  uses `violet-5`, and `globals.css` now uses `violet-0/6` for the same language.
-  Docs: [`dashboard-views.md`](docs/dashboard-views.md) §1.1/§1.11,
-  [`pwa-offline.md`](docs/pwa-offline.md) §1.18.1, [`reorder.md`](docs/reorder.md) §1.4,
-  [`loading-transitions.md`](docs/loading-transitions.md) §1.15, [`ui-state.md`](docs/ui-state.md),
-  [`desktop-responsive.md`](docs/desktop-responsive.md), [`user-guide.md`](docs/user-guide.md) §1.3,
-  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (A12), [`AGENTS.md`](AGENTS.md).
-  New pure tests: 26 (preview model/layout/fly). No schema change.
+- 1.457 **The collapse toggle left the account row and floats at the column's centre** — the
+  admin asked for the sidebar's expand/collapse control to move from the bottom to the middle
+  of the bar, centrally aligned. It is now a **36px disc absolutely positioned at
+  `top: 50%; left: 50%` of `.c2-side`** — dead centre in both the 240px column and the 64px
+  rail, and `left: 50%` re-centres it every frame while the width animates (no JS). It is a
+  direct child of the column between the nav and the utility row, so tab order is
+  nav → toggle → Settings → account, and the `Tooltip` moved from `top` to `right` (the rail
+  items' idiom). Because the control is about the column, not a destination, it belongs to no
+  zone — and because on a short window the nav list reaches the middle, the disc wears its
+  **own opaque surface, border and shadow** (white / dark-7 + `default-border` + a scheme-
+  tuned shadow) instead of the old transparent hover square: it floats *above* rows that
+  scroll beneath it, an accepted trade-off the admin chose. The footer is now the account row
+  alone (the rail's column-stack rule deleted; the account control sizes itself — `width:
+  100%` expanded, 40px + `margin-inline: auto` in the rail). `aria-label`/`aria-expanded`/
+  `mod+B`/cookie persistence unchanged. Docs: [`desktop-responsive.md`](desktop-responsive.md)
+  §1.2, [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (C13 follow-up). No schema change.
 
-**Verification.** `pnpm lint` (0 errors; the one pre-existing warning in
-`src/lib/metrics/running.test.ts`), `pnpm typecheck`, `pnpm test` (180 files / 2366 tests,
-including the new `viewPreview.test.ts` 14 + `viewPreviewLayout.test.ts` 7 +
-`flyFromRect.test.ts` 5), `pnpm build` green (Next 16.3.1, 28 routes). Rendered and inspected
-in **headless Microsoft Edge over raw CDP** (Chrome DevTools MCP is not configured in this
-session, and this checkout has **no `.env.local`/DB**, so the authenticated dashboard could
-not be exercised): the new gallery was mounted in a temporary isolated harness route (since
-deleted) at 1440×900 light/dark, 1024×768, 768×1024, 390×844 light/dark and 360×800. Measured
-grid columns 3/3/2/1/1/1; 7 cards with 5 live previews + 2 wireframe fallbacks; panel
-1040×774 at 1440, 922×660 at 1024, 691×881 at 768, 351×726 at 390, 324×688 at 360; the
-selected card's fly layer present immediately and gone after ~520ms; reduced motion produced
-no fly; a mid-drag frame showed 8 card nodes (7 + dnd-kit's clone) with the modal still open;
-0 console errors. The drop reverted in the harness only because its unauthenticated
-`reorderDashboardViews` write fails — the same engine is covered by the existing reorder tests.
-The dashboard wiring (three triggers, visit write-through, sign-out/delete cleanup, switch
-nudge suppression) is verified by the type/build/unit gates and code review, not live data.
+- 1.458 **Page zoom became the app's own control in the profile menu** — the browser's
+  magnification has been off app-wide since the pinch-zoom policy (accessibility §1.8), and
+  an **installed PWA** has no browser menu to reach `Ctrl`+`+` from either, so a low-vision
+  user on a phone had no text-resize path at all. The profile menu grows a **Page zoom**
+  row under the theme rows — the word **Zoom**, the live percentage beside it and a zoom-out /
+  zoom-in pair, all in the height of one menu item (36px against a 35px item). The number is the
+  read-out and, once zoomed, the reset; clicks inside never close the menu, so it updates under the thumb. The level rides the **viewport meta's `initial-scale`**, never
+  CSS `zoom`: the browser's own zoom reflows the layout viewport and media queries, so
+  `100dvh`, the measured control pill and every grid keep agreeing, where CSS `zoom`
+  pre-multiplies used values only and leaves `getBoundingClientRect` disagreeing with
+  `offsetWidth`/`getComputedStyle`. Fixed ladder 80–200% (`src/lib/ui/pageZoom.ts`, clamped
+  to the nearest rung on read), stored as `pageZoom` in the device cookie (v3.8 — dropped on
+  sign-out, like `sidebarCollapsed`), and applied **before the first layout** by an inline
+  script in the root layout plus the same copy in the launch shell, `offline.html` and the
+  SW's inline offline document, so a cold start never paints one frame at 100%. Measured in Chrome 158: the app
+   document carries **two** viewport metas — Next's stream plus one React's metadata
+   renderer appends during hydration — and the engine merges them in document order, so the
+   **last** wins; rewriting only the first painted the level and then silently reverted, which
+   is why every copy rewrites all of them and the head script watches `<head>` for late
+   arrivals.
+  `user-scalable`/`maximum-scale` stay banned. Docs:
+  [`accessibility.md`](docs/accessibility.md) §1.8.1/§1.8.2,
+  [`ui-state.md`](docs/ui-state.md) §1.5.2, [`pwa-offline.md`](docs/pwa-offline.md) §1.9. No
+  schema change.
 
-- 1.458 **View gallery: keyboard, focus, hydration honesty and a simplification pass** — the
-  follow-up review through the frontend UI-engineering and code-simplification lenses.
-  **(1) Keyboard/AT.** The grid is a labelled list (`role="list"` / `listitem`) with a
-  **roving tabindex**: only the focused card's handle, body and ⋮ are Tab stops, and
-  Arrow/Home/End move between cards by the rendered column count via pure `nextCardIndex`
-  (`src/lib/ui/viewGalleryNav.ts`, 7 tests). Opening the gallery lands focus on the active
-  card (`data-autofocus`) and aligns it in the modal body; a late alignment pass is cancelled
-  by the first pointer/wheel/nav interaction — which also removed a React
-  `useInsertionEffect` dev warning that the late pass triggered inside dnd-kit. Closing an
-  Edit/Share/Delete dialog now returns focus to the card's ⋮ (`beforeAction`), where it
-  previously fell to `body` because the menu item that opened the dialog had unmounted. The
-  trigger carries `aria-haspopup="dialog"`, and the corner controls are 40px
-  (`ROW_ACTION_SIZE`).
-  **(2) State honesty.** `useViewPreviews` exposes `hydrated`; until the device store's first
-  read settles a card says **Loading preview**, never the false **Not opened yet**. The hook
-  also no longer latches "already loaded" in a way that StrictMode's mount → cleanup → mount
-  could leave it permanently unhydrated in dev. The sign-out clear watermark is documented.
-  **(3) Simplification/perf.** `ViewSwitcher` (330 lines) split into the shell
-  (`ViewSwitcher.tsx`), the grid (`ViewGalleryGrid.tsx`) and the fly (`ViewSwitchFly.tsx`);
-  cards and previews are memoized; the per-tab status subscription moved into
-  `ViewCardStatus` so a background load tick repaints one line, not every card; `navigate`
-  is read through a latest-ref so memoized cards survive unrelated dashboard renders. The
-  month/week layout's duplicated start/last/clamp block became one `coveredWindowDays`, and
-  `PREVIEW_CANVAS` is the single viewBox source.
-  **(4) Copy/visual.** The Add action moved from a body toolbar into the modal title row;
-  `Updated` always prints the year; week cards print the week range (`9–15 Feb 2026`) via
-  `previewPeriodLabel(kind, month, date, weekStartsOn)`; card radii/gap/padding use Mantine
-  tokens; the decorative active-card drop shadow, the chips' `backdrop-filter` and the
-  double preview border are gone. The card status is a pure `viewCardStatusLabel` (4 states,
-  tested).
-  Docs: [`dashboard-views.md`](docs/dashboard-views.md) §1.1/§1.11,
-  [`pwa-offline.md`](docs/pwa-offline.md) §1.18.1, [`user-guide.md`](docs/user-guide.md) §1.3,
-  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (A12 follow-up), [`AGENTS.md`](AGENTS.md).
-  13 new pure tests (`viewGalleryNav` 7 + preview label/status 6). No schema change.
+- 1.459 **The collapse handle moved from the column's centre onto the divider** — the admin
+  saw the 1.457 disc in place and rejected the one thing it cost: on a short window it sat
+  over a nav row. It is now a **drawer handle centred on the seam itself** — `right: 0;
+  transform: translate(50%, -50%)` against `.c2-side`, so the 36px disc straddles the
+  navbar's own border, half over the column and half over the content, at mid-height, and
+  **rides the divider every frame** while the width animates 240 → 64 (no JS). Nothing had
+  to be unhidden — Mantine's AppShell navbar sets no `overflow`, and its z-index already
+  paints the handle above the main content — but one thing had to be **hidden**: below `lg`
+  the parked navbar would otherwise show the handle as a sliver at the screen's left edge
+  (it hangs 18px past that edge), so the control now appears only with the column
+  (`display: none` → `grid` at `40em`; the mobile shot is byte-identical to before). The opaque surface, border and shadow stay —
+  the handle now floats over the content's left edge instead of over the list — and
+  centred on the seam it never covers a nav row again. DOM, tab order, `aria-label`/
+  `aria-expanded`, `mod+B` and cookie persistence are exactly as 1.457 left them. Docs:
+  [`desktop-responsive.md`](desktop-responsive.md) §1.2,
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (C13 follow-up). No schema change.
 
-**Verification.** `pnpm lint` (0 errors; the one pre-existing warning in
-`src/lib/metrics/running.test.ts`), `pnpm typecheck`, `pnpm test` (181 files / 2379 tests),
-`pnpm build` green (Next 16.3.1, 28 routes). Rendered and driven in **headless Microsoft Edge
-over raw CDP** against the existing dev server (Chrome DevTools MCP is not configured; this
-checkout still has no `.env.local`/DB, so the authenticated dashboard itself was not
-exercised). The gallery was mounted in a temporary isolated harness (since deleted) with 16
-views, the active view last, and re-opened per viewport: 1440×900 light/dark, 1024×768,
-768×1024, 390×844, 360×800, 320×568 and 844×390 landscape. Measured columns **3/3/3/2/1/1/1/2**;
-the active card fully in view at every size except the shorter-than-card landscape body,
-where its top is aligned at 8px; header Add **113px** wide (icon-only **38px** at ≤360);
-`aria-haspopup="dialog"` on the trigger; initial focus on the active card body (tabindex 0,
-every other body −1); Home→card 0, ArrowRight→1, End→15; focus returns to
-`Options for Ops Month` after Edit→Cancel; hydration state shows **15 Loading preview / 0 Not
-opened yet**; fly present immediately then gone; reduced motion produces no fly; mid-drag
-shows **17 nodes (16 + clone)** with the modal still open; **0 console errors**. The earlier
-`useInsertionEffect` dev warning disappeared once the late alignment stopped firing during a
-drag. Dashboard wiring remains covered by the type/build/unit gates and code review.
+- 1.460 **Month chips drop to 11px — one size at every tier** — the month grid's in-cell chips had
+  been forced to the day number's 14px at ≥800px, and the cost showed: the chips outshouted the
+  dates they sit under, so the grid scanned as a list of titles instead of a calendar. They now
+  render at the app's dense-grid chip size — **11px**, the floor for meaningful text (backlog B3)
+  — on phones and desktops alike, through a new `--c2-grid-chip-fz` token in `globals.css`, and the
+  day number deliberately stays 14px so the date remains the cell's anchor. The
+  `c2-month-grid--full-desktop` modifier and its `@media (min-width: 50em)` belt-and-braces floor
+  are **deleted, not parked**: the theme's `c2-month-grid` hook marks every month root, so one
+  3-class selector covers every width, and its specificity (0-3-0 against the library's 0-1-0
+  `:where()` rule) means the `autoSize` 9px text tier can no longer fire in the month grid at all.
+  Day / Week (H) / Week (D) / Resources chips are untouched at the library's 12px, and
+  `monthFitChipCount`'s 21px slot floor stays as a comfort floor — comment rewritten, tests
+  unchanged. Docs: [`dashboard-views.md`](docs/dashboard-views.md) §1.4/§1.8.1,
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (B3 partial). No schema change.
+- 1.461 **The rail now starts at a 1280px window instead of a 1024px one — by squaring the two
+  primary actions first**: the rail's cutover was a **840px row**, but the chrome beside it
+  measures **653px** without the Back-to-Today pill and **809px** with it, so at the moment the
+  rail appeared it was handed just **131–187px** — about one sliver of a tab, which is what "the
+  transition ignores the width" looked like. The budget is now measured and split in
+  `DashboardView.tsx`: `RAIL_MIN_ROW_PX` = **999px** (row chrome 653 − the 180px the two action
+  labels cost over their squares + the 156px pill + a 370px strip floor), and the two primary
+  actions render as **36×36 saturated icon squares** (`+`, link — `aria-label`/`title` carry the
+  name, the labelled button's own 8px corner) from there up to `RAIL_LABEL_ACTIONS_ROW_PX` =
+  **1179px**, where their labels return and the strip recomputes to ~371px. In window terms:
+  ≈1271px for the rail and ≈1451px for the labels with the 240px sidebar open (≈1095 / ≈1275 with
+  it collapsed) — so a 1280 laptop keeps its views in a rail, a 1440 one gets the labels back by
+  collapsing the sidebar, and 1024 folds to the navigator as before. Measured: compact at 1264
+  (row 992), rail at 1272 (row 1000) with **527px** of strip and 36px squares, 1440 with 695px of
+  strip, 1452 with labels and 527px, 1920 with 994px; off-today at 1272 the labelled pill
+  (145.7px) leaves **371px**, and at 1452 **372px**; collapsed sidebar at 1280 (row 1184) gives a
+  rail with labels and 376px. The **Today pill's 36px icon collapse at 940px of row is deleted,
+  not parked** — with the rail's floor now above it, `.c2-nav-row` and its `@container` could never
+  match again. Docs: [`dashboard-views.md`](docs/dashboard-views.md) §1.1,
+  [`desktop-responsive.md`](docs/desktop-responsive.md) §1.4, [`feature-flags.md`](docs/feature-flags.md),
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) A11 (revised 1.456 → here), [`AGENTS.md`](AGENTS.md).
+  No schema change.
+
+- 1.462 **Page zoom is parked — hidden at every screen size** — the 1.458 feature stays in the
+  codebase but nothing reaches it: `PAGE_ZOOM_ENABLED` in `src/lib/ui/pageZoom.ts` is `false`, so the
+  profile menu renders neither the **Zoom** row nor its divider (theme rows → Settings, at every
+  width), `layout.tsx` emits no pre-paint script, and the client side never writes a viewport meta
+  (`applyPageZoom` returns early; `readPageZoom` reports 100%) — every document loads at the browser
+  default. One thing needed more than a hidden row: the launch shell and `offline.html` are static
+  documents that apply the cookie **before any bundle exists**, so on the first client render
+  `usePageZoomMeta` writes a remembered level back to 100% — otherwise a device that had zoomed would
+  keep launching that zoomed with no control left to undo it. The ladder, the `pageZoom` cookie field,
+  the mirrored scripts and their tests (pageZoom 21 cases, head script, launch shell 20) are
+  untouched, so the feature returns by flipping the constant. Docs:
+  [`accessibility.md`](docs/accessibility.md) §1.8.2 (new **Parked** paragraph),
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) B2, [`AGENTS.md`](AGENTS.md). No schema change.
 
 ## 1.4 Open items & next steps
 

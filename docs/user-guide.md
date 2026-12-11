@@ -76,35 +76,30 @@ them with the tabs above the grid:
 - **Pan**: wide grids pan horizontally — drag with the mouse, or use the round
   arrow buttons at the grid's edges (they appear when a grid is wider than the
   screen, e.g. a zoomed-in Month view).
-- **Add a view**: tap the **+** at the end of the view rail, or **Add view** in
-  the view gallery (the chevron at the right end of the rail, or the
-  four-squares button on a phone). Pick the view type from the
+- **Add a view**: tap the **+** at the end of the view rail, or the **Add view**
+  row at the bottom of the view list (the chevron at the right end of the rail).
+  Pick the view type from the
   **thumbnail grid** (each option shows a small preview of its layout), then name it.
+  On a phone the tab strip is a single **four-squares view button** in the top
+  row — tap it, then choose **Add view**.
 - **One row of calendar controls**: on a desktop the saved views, the period
   label, the **‹ ›** steppers, **Today**, **New event**, **Quick links**, the
   filter and the date picker all share the single row pinned above the grid.
   When there are more views than fit, the view rail **slides sideways** (swipe,
   wheel, or tab through with the keyboard) and the chevron at its end still opens
-  the full view gallery. On a narrower window — or when an admin has chosen the
+  the full view list. On a narrower window — or when an admin has chosen the
   compact chrome in Settings → Feature Flags — the views fold into one
-  **view button** at the left of the row that opens that same gallery.
+  **view button** at the left of the row that opens that same list.
 - **Manage views**: the controls sit right on the tabs. Hover a tab and it
   reveals a **drag handle** on its left and a **⋮ menu** on its right — drag to
   reorder, or open the menu for **Share**, **Edit** (name, type — the type
   chooser shows the same preview grid — and an **Edit filters…** button that
   switches to the view and opens its filter dialog) and **Delete**. On a touch
   screen the handles are always visible. The same controls appear in the
-  **view gallery** — the chevron at the right end of the rail, or the
-  four-squares button on a phone. The gallery shows every view as a card with a
-  **preview of what it last showed** (remembered on this device and refreshed
-  when you next open that view), its period and when it was last opened; drag a
-  card to reorder, use its ⋮ for the actions, and tap a card to switch — the
-  card expands into the view. The current card is ringed and marked **Current**;
-  a view you have not opened on this device yet shows a type outline instead.
-  The gallery opens focused on the current card; with the keyboard, **Tab**
-  reaches that card's drag handle and ⋮ menu, and the **arrow keys** move
-  between cards (**Home** / **End** jump to the ends).
-- **Share a view**: choose **Share** from a tab's or a gallery card's ⋮ menu (or
+  **view list** — the chevron at the right end of the rail, or the
+  four-squares button on a phone: one row per view, drag to reorder, ⋮ for the
+  actions, the active row marked with an amber bar.
+- **Share a view**: choose **Share** from a tab's or a view-list row's ⋮ menu (or
   **Share view…** in the Edit-view dialog) and copy the link. Anyone signed in
   can open it,
   review the view name/type/filters, and **Add view** — they get an independent

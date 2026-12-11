@@ -10,6 +10,7 @@ import { SystemBarSync } from "@/components/SystemBarSync";
 import { ToastNotificationProvider } from "@/components/ToastNotification";
 import { SWUpdateNotice } from "@/components/SWUpdateNotice";
 import { useStaleDocumentReconcile } from "@/lib/pwa/client";
+import { usePageZoomMeta } from "@/lib/ui/pageZoomClient";
 import { isLowEndDevice } from "@/lib/motion/lowEndDevice";
 import { DESKTOP_MEDIA_QUERY, theme } from "@/lib/theme";
 
@@ -89,6 +90,10 @@ export default function AppProviders({ children }: { children: ReactNode }) {
   useSessionExpiryRedirect();
   // Drop compositor-bound motion on genuinely weak devices (see the hook).
   useLowEndMotionTier();
+  // Next re-renders the head metadata on soft navigation, which can hand back a
+  // pristine viewport meta and silently undo the remembered page zoom
+  // (src/lib/ui/pageZoom.ts) — re-assert it after every navigation.
+  usePageZoomMeta();
   // Mantine's toasts (errors, validation failures, pre-flight advisories — every
   // confirmation is a Toast Notification instead) default to the bottom-right
   // corner, which is exactly where the FloatingToolbar FABs sit on mobile (both

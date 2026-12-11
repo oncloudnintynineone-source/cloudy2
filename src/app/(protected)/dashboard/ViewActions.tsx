@@ -24,17 +24,17 @@ import { moveToIndex, swapAdjacent, useReorderRows } from "@/lib/ui/reorderRows"
 import { ViewActionDialogs } from "./ViewActionDialogs";
 
 /**
- * The view gallery IS the management surface (docs/dashboard-views.md §1.1):
- * the old Manage-views modal and view-list popover are gone, and the two
- * affordances — drag-to-reorder and the per-card ⋮ menu (Share / Edit / Delete)
- * — live on the desktop tab strip and in the view gallery that every view
- * trigger opens.
+ * The view list IS the management surface (docs/dashboard-views.md §1.1): the
+ * old Manage-views modal is gone, and its two affordances — drag-to-reorder and
+ * the per-row ⋮ menu (Share / Edit / Delete) — live directly on the desktop tab
+ * strip and on the view-list popover (the mobile pill button, the compact
+ * desktop trigger, and the desktop All-views chevron all open it).
  *
  * This provider owns the single source of truth both lists read: the optimistic
  * reorder engine (one `useReorderRows` over the account's tabs, so a drag in
  * either list repaints both) and the three nested dialogs. It is mounted once
- * by `DashboardViewImpl`; the strip tabs, the gallery cards and the gallery
- * shell consume it through `useViewActions()`.
+ * by `DashboardViewImpl`; the strip tabs and the popover rows consume it
+ * through `useViewActions()`.
  */
 
 export interface ViewActionsValue {
@@ -48,8 +48,6 @@ export interface ViewActionsValue {
   move: (id: string, delta: 1 | -1) => Promise<boolean>;
   /** True while a reorder write is in flight. */
   reorderBusy: boolean;
-  /** One of the Edit/Share/Delete dialogs is open above the gallery. */
-  dialogOpen: boolean;
   /** Drag handles render (locked `reorderDrag` mode). */
   dragEnabled: boolean;
   /** Chevron pairs render (locked off; kept for the shared recipe). */
@@ -60,13 +58,8 @@ export interface ViewActionsValue {
   openShare: (tab: DashboardViewTab) => void;
   openDelete: (tab: DashboardViewTab) => void;
   openAddView: () => void;
-  /** Switch to a tab (gallery card tap); `force` re-reads after a CRUD change,
-   *  `fromOverview` suppresses the tab-switch nudge because the card fly-in owns
-   *  the motion. */
-  navigate: (
-    tab: Pick<DashboardViewTab, "id" | "kind">,
-    options?: { force?: boolean; fromOverview?: boolean },
-  ) => void;
+  /** Switch to a tab (popover row tap); `force` re-reads after a CRUD change. */
+  navigate: (tab: Pick<DashboardViewTab, "id" | "kind">, options?: { force?: boolean }) => void;
   /** Warm a tab's renderer chunk + prefetch its URL on row intent. */
   onTabIntent: (tab: Pick<DashboardViewTab, "id" | "kind">) => void;
 }
@@ -91,16 +84,14 @@ export interface ViewActionsProviderProps {
   reorderDrag: ReorderDrag;
   /** A list mutation landed (rename/reorder/non-active delete) — refresh. */
   onMutated: () => void;
-  /** A view (and its remembered preview) was deleted. */
-  onViewDeleted?: (tabId: string) => void;
   /** Patch one tab's definition (name/type) in the held snapshot so the strip
-   *  and the gallery repaint instantly, before the follow-up re-read lands. */
+   *  and the popover repaint instantly, before the follow-up re-read lands. */
   onApplyViewTab: (tab: DashboardViewTab) => void;
   /** Navigate to a tab (or the active tab's new kind after an edit). `force`
    *  forces a server re-read for a CRUD navigation whose tab list changed. */
   onNavigateToView: (
     tab: Pick<DashboardViewTab, "id" | "kind">,
-    options?: { force?: boolean; fromOverview?: boolean },
+    options?: { force?: boolean },
   ) => void;
   /** Switch to a tab and open its filter dialog (the Edit dialog's Filters). */
   onEditFilters: (tab: DashboardViewTab) => void;
@@ -117,7 +108,6 @@ export function ViewActionsProvider({
   canManageViews,
   reorderDrag,
   onMutated,
-  onViewDeleted,
   onApplyViewTab,
   onNavigateToView,
   onEditFilters,
@@ -221,7 +211,7 @@ export function ViewActionsProvider({
       }
       showToastNotification({ title: "View updated" });
       setEditing(null);
-      // Paint the new name/kind into the strip and the gallery immediately; the
+      // Paint the new name/kind into the strip and the popover immediately; the
       // revalidate below reconciles against the server.
       if (updatedTab) {
         onApplyViewTab(updatedTab);
@@ -256,7 +246,6 @@ export function ViewActionsProvider({
       }
       showToastNotification({ title: "View deleted" });
       const target = deleting;
-      onViewDeleted?.(target.id);
       setDeleting(null);
       const remaining = tabs.filter((tab) => tab.id !== target.id);
       if (target.id === activeView.id && remaining.length > 0) {
@@ -281,7 +270,6 @@ export function ViewActionsProvider({
       dragEnabled,
       arrowsEnabled,
       canManageViews,
-      dialogOpen: editing !== null || sharing !== null || deleting !== null,
       openEdit,
       openShare,
       openDelete,
@@ -298,9 +286,6 @@ export function ViewActionsProvider({
       dragEnabled,
       arrowsEnabled,
       canManageViews,
-      editing,
-      sharing,
-      deleting,
       openEdit,
       openShare,
       openDelete,
@@ -343,9 +328,8 @@ export function ViewActionsProvider({
 
 /**
  * The per-row ⋮ menu (Share / Edit / Delete) — one source for the desktop strip
- * tab and the gallery card. `beforeAction` lets a host focus its own trigger (or
- * fold itself away) before the action's dialog opens; the gallery uses it to keep
- * focus on the card's ⋮ for the dialog's returnFocus.
+ * tab and the popover row. `beforeAction` lets a host (the popover) fold itself
+ * away before the action's dialog opens.
  */
 export function ViewRowMenu({
   tab,
@@ -353,7 +337,6 @@ export function ViewRowMenu({
   beforeAction,
   size = ROW_ACTION_SIZE,
   iconSize = ROW_ACTION_ICON_SIZE,
-  tabIndex,
 }: {
   tab: DashboardViewTab;
   /** Total tabs — the last one cannot be deleted. */
@@ -361,8 +344,6 @@ export function ViewRowMenu({
   beforeAction?: () => void;
   size?: number;
   iconSize?: number;
-  /** Roving-tabindex value for the gallery cards (`-1` when not the focused card). */
-  tabIndex?: number;
 }) {
   const motion = useMotion();
   const { openShare, openEdit, openDelete } = useViewActions();
@@ -376,8 +357,6 @@ export function ViewRowMenu({
       width={200}
       position="bottom-end"
       withinPortal
-      // Above the gallery modal (zIndex 200) and its action dialogs (300).
-      zIndex={400}
       transitionProps={{
         transition: "pop-top-right",
         duration: motion.duration.popover,
@@ -389,7 +368,6 @@ export function ViewRowMenu({
           variant="subtle"
           color="gray"
           size={size}
-          tabIndex={tabIndex}
           aria-label={`Options for ${tab.name}`}
           style={{ flexShrink: 0 }}
           onClick={(event) => event.stopPropagation()}

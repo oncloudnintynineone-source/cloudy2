@@ -29,34 +29,19 @@ interface SortableListProps {
   keys: readonly string[];
   /** Completed drop → move the row to `toIndex`. */
   onMove: (id: string, toIndex: number) => void;
-  /** Fires when a drag starts (hosts use it to suspend outside-click close). */
-  onDragStart?: () => void;
-  /** Fires after a drag ends, before the resolved move is applied. */
-  onDragEnd?: () => void;
   children: ReactNode;
 }
 
 /** One `DragDropProvider` per rendered list (each mobile/desktop twin has its
  *  own). Cheap and inert until a `DragHandle` is dragged. */
-export function SortableList({
-  keys,
-  onMove,
-  onDragStart,
-  onDragEnd,
-  children,
-}: SortableListProps) {
+export function SortableList({ keys, onMove, children }: SortableListProps) {
   const handleDragEnd = (event: DragEndEvent) => {
-    onDragEnd?.();
     const move = resolveDragMove(keys, event);
     if (move) {
       onMove(move.id, move.toIndex);
     }
   };
-  return (
-    <DragDropProvider onDragStart={onDragStart} onDragEnd={handleDragEnd}>
-      {children}
-    </DragDropProvider>
-  );
+  return <DragDropProvider onDragEnd={handleDragEnd}>{children}</DragDropProvider>;
 }
 
 export interface SortableRowRender {
@@ -65,17 +50,6 @@ export interface SortableRowRender {
   /** The drag handle, or null when drag is disabled. */
   handle: ReactNode;
   isDragging: boolean;
-}
-
-/**
- * Structural copy of dnd-kit's sortable transition input. `@dnd-kit/react` does
- * not re-export the type and `@dnd-kit/dom` is not a direct dependency, so the
- * shape is mirrored here — it is passed straight through to `useSortable`.
- */
-export interface SortableRowTransition {
-  duration?: number;
-  easing?: string;
-  idle?: boolean;
 }
 
 interface SortableRowProps {
@@ -88,10 +62,6 @@ interface SortableRowProps {
   handleSize?: number;
   /** Optional handle icon size (defaults to `ROW_ACTION_ICON_SIZE`). */
   handleIconSize?: number;
-  /** Motion-token reorder transition (grid cards pass the profile's cadence). */
-  transition?: SortableRowTransition | null;
-  /** Optional roving-tabindex value for the handle (grid composites pass -1). */
-  handleTabIndex?: number;
   children: (parts: SortableRowRender) => ReactNode;
 }
 
@@ -102,24 +72,15 @@ export function SortableRow({
   enabled,
   handleSize,
   handleIconSize,
-  transition,
-  handleTabIndex,
   children,
 }: SortableRowProps) {
   const { ref, handleRef, isDragging } = useSortable({
     id,
     index,
     disabled: !enabled,
-    transition,
   });
   const handle = enabled ? (
-    <DragHandle
-      handleRef={handleRef}
-      name={name}
-      size={handleSize}
-      iconSize={handleIconSize}
-      tabIndex={handleTabIndex}
-    />
+    <DragHandle handleRef={handleRef} name={name} size={handleSize} iconSize={handleIconSize} />
   ) : null;
   return <>{children({ ref, handle, isDragging })}</>;
 }
@@ -131,14 +92,12 @@ interface DragHandleProps {
   size?: number;
   /** Icon size; defaults to the shared `ROW_ACTION_ICON_SIZE`. */
   iconSize?: number;
-  /** Roving-tabindex value; undefined keeps the native button tab stop. */
-  tabIndex?: number;
 }
 
 /** The grip. `touch-action: none` lets the pointer sensor start a drag on
  *  touch instead of scrolling; click propagation is stopped so a handle tap
  *  never triggers the row's own open/edit handler. */
-export function DragHandle({ handleRef, name, size, iconSize, tabIndex }: DragHandleProps) {
+export function DragHandle({ handleRef, name, size, iconSize }: DragHandleProps) {
   return (
     <Tooltip label="Drag to reorder" position="top">
       <ActionIcon
@@ -146,7 +105,6 @@ export function DragHandle({ handleRef, name, size, iconSize, tabIndex }: DragHa
         variant="subtle"
         color="gray"
         size={size ?? ROW_ACTION_SIZE}
-        tabIndex={tabIndex}
         aria-label={`Drag ${name} to reorder`}
         onClick={(event) => event.stopPropagation()}
         style={{ cursor: "grab", touchAction: "none" }}

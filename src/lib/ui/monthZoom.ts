@@ -89,15 +89,18 @@ export function monthFillEvents(availableHeightPx: number, rows: number): number
  * trigger, which rides the day's fixed bottom inset and never collides with
  * the chips. `null` for an unmeasured box so the caller falls back to `cap`.
  *
- * `minSlotPx` (21) is not arbitrary: the library renders month chips with
- * `autoSize`, whose CSS carries an `@container (max-height: 18px)` rule that
- * drops the chip text from 12px to 9px. A chip box is `slot − 2px` tall, so
- * any slot ≤ 20px would render that 9px text. Because the count is
- * `floor(content / minSlotPx)` clamped to 1–4, `content / count` is always
- * ≥ `minSlotPx` — so the 9px tier can never fire. In the full desktop layout
- * the app also forces the month chip to the day-number size (14px,
- * `.c2-month-grid--full-desktop` in globals.css), so the floor additionally
- * keeps that line unclipped inside the slot.
+ * `minSlotPx` (21) is a **comfort** floor, not a clipping floor. The library
+ * renders month chips with `autoSize`, whose CSS carries an
+ * `@container (max-height: 18px)` rule dropping chip text from 12px to 9px, but
+ * globals.css overrides the month chip with a 3-class selector (0-3-0 against
+ * that tier's 0-1-0), so the 9px text can never fire here whatever the slot
+ * height. What the floor protects is room to breathe: the chip's 11px line
+ * (`--c2-grid-chip-fz`) plus its 1px block padding and the event root's 1px
+ * padding wants ~17px of slot, and below that the title crowds the chip edge.
+ * Because the count is `floor(content / minSlotPx)` clamped to 1–4,
+ * `content / count` is always ≥ `minSlotPx`. The floor stays at 21 even though
+ * the text shrank — fewer legible chips per cell beat more unreadable ones
+ * (ui-ux backlog B3).
  */
 export function monthFitChipCount(
   availableHeightPx: number,

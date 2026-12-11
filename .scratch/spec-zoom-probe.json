@@ -1,0 +1,76 @@
+{
+  "steps": [
+    {
+      "label": "offline-150-then-loading-order",
+      "url": "http://localhost:3000/offline.html",
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuNX0",
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "waitMs": 700,
+      "before": [
+        "document.querySelector('meta[name=\"viewport\"]').setAttribute('content','initial-scale=1.5, viewport-fit=cover')"
+      ],
+      "afterScriptMs": 900,
+      "evaluate": {
+        "meta": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('content')",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "vvScale": "return window.visualViewport.scale"
+      }
+    },
+    {
+      "label": "loading-150-then-reassert-same",
+      "url": "http://localhost:3000/loading.html",
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuNX0",
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "waitMs": 700,
+      "before": [
+        "var m=document.querySelector('meta[name=\"viewport\"]');var c=m.getAttribute('content');m.removeAttribute('content');m.setAttribute('content',c)"
+      ],
+      "afterScriptMs": 900,
+      "evaluate": {
+        "meta": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('content')",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "vvScale": "return window.visualViewport.scale"
+      }
+    },
+    {
+      "label": "loading-150-then-offline-order",
+      "url": "http://localhost:3000/loading.html",
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuNX0",
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "waitMs": 700,
+      "before": [
+        "document.querySelector('meta[name=\"viewport\"]').setAttribute('content','viewport-fit=cover, initial-scale=1.5')"
+      ],
+      "afterScriptMs": 900,
+      "evaluate": {
+        "meta": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('content')",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "vvScale": "return window.visualViewport.scale"
+      }
+    },
+    {
+      "label": "loading-150-keep-width",
+      "url": "http://localhost:3000/loading.html",
+      "cookie": "eyJ2IjpbMyw4XSwicGFnZVpvb20iOjEuNX0",
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "waitMs": 700,
+      "before": [
+        "document.querySelector('meta[name=\"viewport\"]').setAttribute('content','width=device-width, initial-scale=1.5, viewport-fit=cover')"
+      ],
+      "afterScriptMs": 900,
+      "evaluate": {
+        "meta": "return document.querySelector('meta[name=\"viewport\"]').getAttribute('content')",
+        "clientWidth": "return document.documentElement.clientWidth",
+        "vvScale": "return window.visualViewport.scale"
+      }
+    }
+  ]
+}

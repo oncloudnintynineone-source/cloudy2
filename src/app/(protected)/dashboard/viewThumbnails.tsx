@@ -4,23 +4,18 @@ import type { DashboardViewKind } from "@/lib/dashboardViews/views";
 
 /**
  * Hand-drawn SVG wireframes for the dashboard view types, used as picker
- * thumbnails in the "Add view" / "Edit view" dialogs and as the fallback card
- * preview for a view this device has never opened (the view gallery:
- * `ViewPreview.tsx`).
+ * thumbnails in the "Add view" dialog and the Manage views modal.
  *
  * Every thumbnail shares one 120×80 canvas that scales to its container.
  * Wireframe strokes ride `currentColor` (so the surrounding card controls the
  * tint — dimmed at rest, accent when selected) while event chips stay amber
  * (`--mantine-color-accent-4`) so the "events" read the same in every card.
- *
- * `Thumb` / `Shell` are exported so a data-driven preview can reuse the same
- * frame and canvas as the static wireframes.
  */
 
 const ACCENT = "var(--mantine-color-accent-4)";
 const NEUTRAL = "currentColor";
 
-export function Thumb({ children }: { children: ReactNode }) {
+function Thumb({ children }: { children: ReactNode }) {
   return (
     <svg
       viewBox="0 0 120 80"
@@ -35,7 +30,7 @@ export function Thumb({ children }: { children: ReactNode }) {
 }
 
 /** The outer card + header band shared by every thumbnail. */
-export function Shell({ headerHeight = 10 }: { headerHeight?: number }) {
+function Shell({ headerHeight = 10 }: { headerHeight?: number }) {
   const headerBottom = 6 + headerHeight;
   return (
     <>
