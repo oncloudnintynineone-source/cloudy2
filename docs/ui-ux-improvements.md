@@ -439,6 +439,13 @@ it with a token, `--c2-grid-chip-fz` (11px), at every width, and the 3-class sel
 grid at all. The other literals this finding names — the 10px wizard step number, the 9px chrome
 labels — are untouched, so **the finding stays open**.
 
+**Revisited (1.463, 2026-12-12).** The 21px chip-slot floor this finding quotes was **deliberately
+lowered to 18px** (`MONTH_CHIP_MIN_SLOT_PX`) at the user's request — fit more events per day — and
+the fitted ceiling rose 4 → 6 (`MONTH_CHIP_CAP`), with the month chip's block padding dropped to
+`0` at `lg` so the tightest 14px inner box still holds its 11px/13.75px line box. The text floor
+itself (11px) is unchanged, so this finding's remaining literals are still open; the comment now
+derives 18px from the chip geometry instead of asserting a comfort margin.
+
 ### 1.5.3 B4 — no legend for the amber "mine" / purple "external" encodings
 
 **Evidence.** Parade State names its colour semantics with a legend

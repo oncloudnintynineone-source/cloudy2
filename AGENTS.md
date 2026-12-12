@@ -336,10 +336,11 @@ the floating fullscreen button — never over the canvas
     Month
     grids zoom from fit-to-width (`src/lib/ui/monthZoom.ts`,
     `dashboard.monthZoom`) and fit the whole screen at `lg` (bounded column +
-    the pure `monthFillEvents` row fill + `monthFitChipCount` comfort floor (21px
-    chip slot — roomy for the 11px chip line, which the `c2-month-grid` rule in
-    `globals.css` sets at every tier — count shrinks from 4 as
-    fitted rows get shorter) — §1.8.1); Week (D) is a custom matrix (`buildWeekLanes`). Entry highlights:
+    the pure `monthFillEvents` row fill + `monthFitChipCount` at the chip's 18px
+    physical slot minimum — the 11px chip line is 13.75px and its inner block
+    padding is dropped at `lg`, so 14px of inner box is the floor — growing the
+    per-day count up to a 6-chip ceiling as fitted rows get taller; below `lg`
+    the natural count is 4 at every width) — §1.8.1); Week (D) is a custom matrix (`buildWeekLanes`). Entry highlights:
     amber = mine, purple = external (`c2-my-*` / `c2-ext-*` in `globals.css`).
     Design: [docs/dashboard-views.md](docs/dashboard-views.md).
 - **Shared calendar views are self-contained links.** The view lists' ⋮ menu → Share calls

@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_MONTH_ZOOM,
   MIN_MONTH_ZOOM,
+  MONTH_CHIP_CAP,
+  MONTH_CHIP_MIN_SLOT_PX,
+  MONTH_NATURAL_CHIP_COUNT,
   MONTH_ZOOM_LEVELS,
   clampMonthZoom,
   monthFillEvents,
@@ -86,28 +89,39 @@ describe("monthFillEvents", () => {
 });
 
 describe("monthFitChipCount", () => {
-  it("keeps the cap while the fitted row can hold 21px slots", () => {
-    // 136px rows -> 84px chip area -> exactly four 21px slots.
-    expect(monthFitChipCount((52 + 84) * 5 + 5, 5)).toBe(4);
-    expect(monthFitChipCount(1205, 5)).toBe(4); // tall rows still cap at 4
+  it("keeps the fitted-row cap of six on tall rows", () => {
+    // 240px rows -> 188px of chip area -> ten 18px slots, clamped to the cap.
+    expect(monthFitChipCount(1205, 5)).toBe(MONTH_CHIP_CAP);
+    expect(MONTH_CHIP_CAP).toBe(6);
   });
 
-  it("shrinks the count when the fitted row can't hold the cap", () => {
-    // 135px rows -> 83px area -> three slots.
-    expect(monthFitChipCount(680, 5)).toBe(3);
+  it("shows more than the natural four once the row has the room", () => {
+    // The regression this count exists for: a tall fitted row used to stop at 4.
+    expect(monthFitChipCount(1205, 5)).toBeGreaterThan(MONTH_NATURAL_CHIP_COUNT);
+  });
+
+  it("solves the count from the row's room at the 18px slot minimum", () => {
+    // 135px rows -> 83px area -> four 18px slots (three under the old 21px floor).
+    expect(monthFitChipCount(680, 5)).toBe(4);
+    // 136px rows -> 84px area -> four slots.
+    expect(monthFitChipCount((52 + 84) * 5 + 5, 5)).toBe(4);
     // 94px rows -> 42px area -> two slots.
     expect(monthFitChipCount(475, 5)).toBe(2);
-    // 93px rows -> 41px area -> one slot.
-    expect(monthFitChipCount(470, 5)).toBe(1);
+    // 93px rows -> 41px area -> two slots (one under the old 21px floor).
+    expect(monthFitChipCount(470, 5)).toBe(2);
   });
 
-  it("never lets a fitted row fall into the 9px auto-size text tier", () => {
-    // The library's chip is `slot - 2px` tall and its `@container (max-height:
-    // 18px)` rule drops the text to 9px, so every slot must stay above 20px.
+  it("always leaves the chip's inner box room for its 11px line box", () => {
+    // Slot -> chip height is `slot - 2` and the chip root insets another 1px a
+    // side, so the inner box is `slot - 4`. The month chip's line is 11px at the
+    // library's nowrap 1.25 line-height = 13.75px (the app drops its block
+    // padding at lg, see the month-chip rule in globals.css).
+    const lineBoxPx = 11 * 1.25;
+    expect(MONTH_CHIP_MIN_SLOT_PX - 4).toBeGreaterThanOrEqual(lineBoxPx);
     for (const n of [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6]) {
       const count = monthFitChipCount((52 + 24 * n) * 5 + 5, 5);
       expect(count).not.toBeNull();
-      expect((24 * n) / (count as number) - 2).toBeGreaterThan(18);
+      expect((24 * n) / (count as number) - 4).toBeGreaterThanOrEqual(lineBoxPx);
     }
   });
 

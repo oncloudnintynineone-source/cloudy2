@@ -151,6 +151,7 @@ import {
   clampMonthZoom,
   monthFillEvents,
   monthFitChipCount,
+  MONTH_NATURAL_CHIP_COUNT,
   MAX_MONTH_ZOOM,
   MIN_MONTH_ZOOM,
   stepMonthZoom,
@@ -1982,7 +1983,8 @@ function DashboardViewImpl({
   // height), and the shared pure `monthFillEvents` math turns the natural
   // 4–6 week rows into a fractional `--month-view-max-events` so the rows land
   // exactly inside the box: no vertical scroll on any desktop viewport (chips
-  // scale with the row; the cap stays 4). Only the box height is measured —
+  // scale with the row; the per-day count follows, up to a 6-chip ceiling). Only
+  // the box height is measured —
   // the vertical budget itself rides the shell CSS vars plus the measured
   // chrome, so fullscreen/immersive and resizes re-fill with no extra math.
   // Below `lg` the month stays the document-scrolling grid, so nothing applies.
@@ -2053,10 +2055,9 @@ function DashboardViewImpl({
     return { "--month-view-max-events": String(events) } as CSSProperties;
   }, [monthFitActive, monthFitHeight, monthFitRows]);
   // Adaptive chip count: the fitted row shrinks the chip slot, so the per-day
-  // count drops from 4 when a slot would fall below the 21px legibility floor
-  // (the library's `autoSize` text tier kicks in below it; see `monthFitChipCount`)
-  // — overflow goes to the "+N more" popover, and `sortMineFirst` keeps the
-  // user's events at the head of the visible set.
+  // count follows the row's room at the chip's 18px physical minimum, ceiling 6
+  // (see `monthFitChipCount`) — overflow goes to the "+N more" popover, and
+  // `sortMineFirst` keeps the user's events at the head of the visible set.
   const monthFitChips = useMemo(() => {
     if (!monthFitActive || monthFitHeight <= 0) {
       return undefined;
@@ -4872,13 +4873,17 @@ function DashboardViewImpl({
                     // `c2-month-grid` hook marks every month root, and globals.css
                     // sizes its chips to the dense-grid token at every tier.
                     scrollAreaProps={monthScrollAreaProps}
-                    // Fit-height chip count (`lg`): 4 while the fitted row can hold
-                    // 21px slots, fewer when it can't — a comfort floor for the 11px
-                    // chip line, not a clipping guard (the month chip's size is set by
-                    // the `c2-month-grid` rule in globals.css, which the library's 9px
-                    // auto-size tier cannot outrank); below `lg` the natural mobile
-                    // count stays 3.
-                    maxEventsPerDay={monthFitActive ? (monthFitChips ?? 4) : isDesktop ? 4 : 3}
+                    // Per-day chip count. Fitted (`lg`): solved from the box height at
+                    // the chip's 18px physical minimum, ceiling 6, floor 1 — the 11px
+                    // line box is what the floor protects (see `monthFitChipCount`; the
+                    // library's 9px auto-size tier cannot outrank the `c2-month-grid`
+                    // rule in globals.css). Everywhere else the natural count is 4:
+                    // below `lg` that sizes the day cell to `52px + 4 × 24px` = 148px.
+                    maxEventsPerDay={
+                      monthFitActive
+                        ? (monthFitChips ?? MONTH_NATURAL_CHIP_COUNT)
+                        : MONTH_NATURAL_CHIP_COUNT
+                    }
                     moreEventsProps={{
                       // On the fit-to-width zoom the 7 columns drop to ~45-51px on
                       // narrow phones; the library's "+ more" button has no nowrap /

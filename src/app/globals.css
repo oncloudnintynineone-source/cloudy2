@@ -4096,8 +4096,17 @@ html.c2-low-end::view-transition-group(*) {
   library's 12px. The 3-class specificity (0-3-0) outranks the library's
   `@container (max-height: 18px)` auto-size tier
   (`.m_*:where([data-auto-size])` = 0-1-0, `:where()` adds nothing), so the 9px
-  text tier can never fire inside the month grid; the reduced block padding
-  keeps the line centred in the smallest fitted slot.
+  text tier can never fire inside the month grid.
+
+  Block padding at `lg`: the fitted grid's chip count is solved at an **18px**
+  slot minimum (`MONTH_CHIP_MIN_SLOT_PX`, `src/lib/ui/monthZoom.ts`), and a slot
+  of 18 leaves only 14px of inner box once the chip root's 1px inset is
+  subtracted. The 11px line on the library's `nowrap` 1.25 line-height is
+  13.75px, so the 1px block padding has to go or the tightest slot would clip
+  the text — the flex centring above keeps the line vertically centred without
+  it. Scoped to the desktop band: phone chips sit on the natural 24px slot and
+  keep their block padding. Nothing else about the chip changes (11px text,
+  amber/purple rings, one line + ellipsis).
 */
 :root {
   /* Dense grid chip text: tokenised (backlog B3) and scale-aware, like every
@@ -4109,6 +4118,12 @@ html.c2-low-end::view-transition-group(*) {
 .c2-month-grid .c2-schedule-event .c2-event-inner {
   font-size: var(--c2-grid-chip-fz);
   padding-block: calc(0.0625rem * var(--mantine-scale));
+}
+
+@media (min-width: 40em) {
+  .c2-month-grid .c2-schedule-event .c2-event-inner {
+    padding-block: 0;
+  }
 }
 
 /*

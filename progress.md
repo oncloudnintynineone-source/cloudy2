@@ -4030,6 +4030,30 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   [`accessibility.md`](docs/accessibility.md) §1.8.2 (new **Parked** paragraph),
   [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) B2, [`AGENTS.md`](AGENTS.md). No schema change.
 
+- 1.463 **Month grid fits more events per day — 18px chip minimum, 6-chip ceiling, 4 on phones** — the
+  fitted `lg` grid stopped at four chips per day because `monthFitChipCount` kept a 21px chip-slot
+  floor and a fixed 4-chip cap, so a 135px fitted row (83px of chip area) showed 3. The floor is now
+  the chip's **physical** minimum, `MONTH_CHIP_MIN_SLOT_PX` = **18px** (the chip root is inset 1px a
+  side, leaving `slot − 4` of inner box, and the 11px/1.25 line box is 13.75px — so the inner's block
+  padding is dropped at `lg` on the same 3-class month-chip selector, while phone chips keep their
+  1px), and the cap is `MONTH_CHIP_CAP` = **6** for rows tall enough to hold six 18px slots. The
+  natural (non-fitted) count is one value at every width now, `MONTH_NATURAL_CHIP_COUNT` = **4**, so
+  below `lg` the day cell is `52px + 4 × 24px` = **148px** (was 124px with 3 chips) and the month
+  keeps document-scrolling; `MonthGridSkeleton` derives its cell height and block count from the same
+  constant. Measured (headless Chrome over raw CDP, break-glass, `?month=2026-12`): 1280×800 rows
+  **127px → 4/day (was 3)**, 1440×900 rows **147px → 5/day (was 4)** with Dec 7 showing 5 chips +
+  "+2 more", 1920×1080 rows **183px → 6/day (was 4)** with Dec 7 showing 6 + "+1 more" (the cap is
+  provable from the 19.9px chip: 131px area / 21.8px slot), 390×844 **148px cells / 4 per day** (the
+  360×800 and 320×700 compact tiers are 148px / 4 too); **0 clipped chips** (inner 14.8–15px holds
+  the 13.75px line box), 0 "+N more" collisions, and the
+  `lg` page still scrolls zero (900/900, 800/800, 1080/1080). Day number stays 14px, chips 11px,
+  amber/purple rings and `sortMineFirst` untouched; "+2 more" still lists all 7 of Dec 7's events, and
+  zoom 1.25 keeps rows 147px / chips 17px with the pan arrows. Docs:
+  [`dashboard-views.md`](docs/dashboard-views.md) §1.4/§1.8.1,
+  [`desktop-responsive.md`](docs/desktop-responsive.md) §1.4,
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) B3 (revisited), [`AGENTS.md`](AGENTS.md). No
+  schema change.
+
 ## 1.4 Open items & next steps
 
 1. **`ADMIN_INITIAL_PASSWORD` + `ADMIN_PIN`** must be set on Vercel Preview, in the

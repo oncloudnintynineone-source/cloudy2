@@ -4,6 +4,7 @@ import { Box, Group, Paper, Skeleton, useMantineTheme } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 
 import { monthGridRows } from "@/lib/events/datetime";
+import { MONTH_NATURAL_CHIP_COUNT } from "@/lib/ui/monthZoom";
 
 export { monthGridRows };
 
@@ -77,15 +78,19 @@ export function MonthGridSkeleton({
         }}
       >
         {Array.from({ length: rows * 7 }).map((_, i) => {
-          const chips = (Math.floor(i / 7) * 3 + (i % 7) * 5 + 2) % 4;
+          const chips =
+            (Math.floor(i / 7) * 3 + (i % 7) * 5 + 2) % (MONTH_NATURAL_CHIP_COUNT + 1);
           return (
             <Box
               key={i}
               style={{
                 // Mirrors the library's month day cell
                 // (`calc(52px + --month-view-max-events * 24px)`); in the
-                // fit-to-height column the shared grid rows own the height.
-                height: fill ? undefined : "calc(52px + var(--month-view-max-events, 3) * 24px)",
+                // fit-to-height column the shared grid rows own the height, and
+                // without the prop the natural count is 4 (148px) at every width.
+                height: fill
+                  ? undefined
+                  : `calc(52px + var(--month-view-max-events, ${MONTH_NATURAL_CHIP_COUNT}) * 24px)`,
                 minHeight: fill ? 0 : undefined,
                 padding: "calc(0.25rem * var(--mantine-scale))",
                 display: "flex",

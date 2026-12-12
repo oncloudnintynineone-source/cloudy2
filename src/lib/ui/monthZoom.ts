@@ -81,32 +81,55 @@ export function monthFillEvents(availableHeightPx: number, rows: number): number
 }
 
 /**
+ * The tightest month chip slot that still renders an unclipped title. The chip
+ * root is inset 1px, so a slot of `S` leaves `S − 4` of inner box; the month
+ * chip's text is `--c2-grid-chip-fz` (11px) on the library's `nowrap` 1.25
+ * line-height = 13.75px, and globals.css drops the inner's block padding for
+ * this grid at `lg` (see the month-chip rule), so the line box is all that has
+ * to fit: `18 − 4 = 14px ≥ 13.75px`. A smaller slot clips ascenders/descenders.
+ */
+export const MONTH_CHIP_MIN_SLOT_PX = 18;
+
+/**
+ * Fitted per-day chip ceiling. Without it a tall fitted row would print the
+ * library's 10-chip maximum and the cell would scan as a list of titles
+ * instead of a calendar; 6 is the densest the grid goes, and only on rows tall
+ * enough to hold six 18px slots.
+ */
+export const MONTH_CHIP_CAP = 6;
+
+/**
+ * The natural (non-fitted) per-day count, now one value at every width: below
+ * `lg` the month grid document-scrolls and Mantine sizes each day cell from it
+ * (`52px + 4 × 24px` = 148px). The fitted `lg` grid ignores this in favour of
+ * `monthFitChipCount`.
+ */
+export const MONTH_NATURAL_CHIP_COUNT = 4;
+
+/**
  * Fit-height chip count. Mantine lays month chips as `100 / maxEventsPerDay`
  * rows of the day's event layer, so the chip slot shrinks with the fitted row
  * (slot = `(rowHeight − 52px) / count`). This returns the count that keeps
- * every slot at least `minSlotPx` tall, shrinking from `cap` toward 1 as the
- * fitted rows get shorter; the overflow lands on the existing "+N more"
- * trigger, which rides the day's fixed bottom inset and never collides with
- * the chips. `null` for an unmeasured box so the caller falls back to `cap`.
+ * every slot at least `minSlotPx` tall, growing toward `cap` as the fitted rows
+ * get taller and shrinking toward 1 as they get shorter; the overflow lands on
+ * the existing "+N more" trigger, which rides the day's fixed bottom inset and
+ * never collides with the chips. `null` for an unmeasured box so the caller
+ * falls back to `MONTH_NATURAL_CHIP_COUNT`.
  *
- * `minSlotPx` (21) is a **comfort** floor, not a clipping floor. The library
- * renders month chips with `autoSize`, whose CSS carries an
- * `@container (max-height: 18px)` rule dropping chip text from 12px to 9px, but
- * globals.css overrides the month chip with a 3-class selector (0-3-0 against
- * that tier's 0-1-0), so the 9px text can never fire here whatever the slot
- * height. What the floor protects is room to breathe: the chip's 11px line
- * (`--c2-grid-chip-fz`) plus its 1px block padding and the event root's 1px
- * padding wants ~17px of slot, and below that the title crowds the chip edge.
- * Because the count is `floor(content / minSlotPx)` clamped to 1–4,
- * `content / count` is always ≥ `minSlotPx`. The floor stays at 21 even though
- * the text shrank — fewer legible chips per cell beat more unreadable ones
- * (ui-ux backlog B3).
+ * `minSlotPx` is the chip's **physical** floor (`MONTH_CHIP_MIN_SLOT_PX`, 18px
+ * — the derivation lives on the constant), not a comfort margin: at 18px the
+ * 11px line box (13.75px) still fits the 14px inner box, and the library's
+ * `@container (max-height: 18px)` auto-size tier cannot drop the text to 9px
+ * because globals.css overrides the month chip with a 3-class selector
+ * (0-3-0 against that tier's 0-1-0). The count is
+ * `floor(content / minSlotPx)` clamped to `1…cap`, so `content / count` is
+ * always ≥ `minSlotPx`.
  */
 export function monthFitChipCount(
   availableHeightPx: number,
   rows: number,
-  cap: number = 4,
-  minSlotPx: number = 21,
+  cap: number = MONTH_CHIP_CAP,
+  minSlotPx: number = MONTH_CHIP_MIN_SLOT_PX,
 ): number | null {
   const rowHeight = fitRowHeight(availableHeightPx, rows);
   if (rowHeight === null) {

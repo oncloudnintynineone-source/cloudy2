@@ -1,0 +1,168 @@
+{
+  "runs": [
+    {
+      "name": "360x800-light-dec",
+      "w": 360,
+      "h": 800,
+      "scheme": "light",
+      "dayCellCount": 35,
+      "rowHeights": [
+        148
+      ],
+      "perDayCounts": [
+        3,
+        3,
+        2,
+        3,
+        2,
+        1,
+        1,
+        4,
+        2,
+        4,
+        2,
+        4,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        1
+      ],
+      "maxPerDay": 4,
+      "minPerDay": 1,
+      "daysWithChips": 23,
+      "days": [
+        {
+          "d": "November 30, 2026",
+          "n": 3
+        },
+        {
+          "d": "December 1, 2026",
+          "n": 3
+        },
+        {
+          "d": "December 2, 2026",
+          "n": 2
+        },
+        {
+          "d": "December 4, 2026",
+          "n": 3
+        },
+        {
+          "d": "December 3, 2026",
+          "n": 2
+        },
+        {
+          "d": "December 5, 2026",
+          "n": 1
+        },
+        {
+          "d": "December 6, 2026",
+          "n": 1
+        },
+        {
+          "d": "December 8, 2026",
+          "n": 4
+        },
+        {
+          "d": "December 7, 2026",
+          "n": 2
+        },
+        {
+          "d": "December 11, 2026",
+          "n": 4
+        },
+        {
+          "d": "December 9, 2026",
+          "n": 2
+        },
+        {
+          "d": "December 15, 2026",
+          "n": 4
+        },
+        {
+          "d": "December 14, 2026",
+          "n": 1
+        },
+        {
+          "d": "December 16, 2026",
+          "n": 1
+        },
+        {
+          "d": "December 17, 2026",
+          "n": 1
+        },
+        {
+          "d": "December 18, 2026",
+          "n": 1
+        },
+        {
+          "d": "December 20, 2026",
+          "n": 1
+        },
+        {
+          "d": "December 21, 2026",
+          "n": 1
+        },
+        {
+          "d": "December 23, 2026",
+          "n": 2
+        },
+        {
+          "d": "December 24, 2026",
+          "n": 2
+        },
+        {
+          "d": "December 25, 2026",
+          "n": 2
+        },
+        {
+          "d": "December 30, 2026",
+          "n": 2
+        },
+        {
+          "d": "January 1, 2027",
+          "n": 1
+        }
+      ],
+      "chipHeights": [
+        22
+      ],
+      "chipInnerHeights": [
+        20
+      ],
+      "chipFz": [
+        "11px"
+      ],
+      "chipLh": [
+        "13.75px"
+      ],
+      "chipPaddingBlock": [
+        "1px"
+      ],
+      "clippedText": 0,
+      "ellipsised": 40,
+      "moreTriggers": [
+        "+1 more",
+        "+3 more",
+        "+1 more"
+      ],
+      "moreCollisions": 0,
+      "scrollHeight": 1077,
+      "innerHeight": 800,
+      "pageScrolls": true,
+      "vw": 360,
+      "file": "C:\\Users\\lowzh\\Desktop\\projects\\cloudy2\\.scratch\\month-chip-density\\360x800-light-dec.png"
+    }
+  ],
+  "console": [
+    "360x800-light-dec | error | A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` wh"
+  ],
+  "errors": []
+}
