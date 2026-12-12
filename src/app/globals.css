@@ -4098,21 +4098,33 @@ html.c2-low-end::view-transition-group(*) {
   (`.m_*:where([data-auto-size])` = 0-1-0, `:where()` adds nothing), so the 9px
   text tier can never fire inside the month grid.
 
-  Block padding at `lg`: the fitted grid's chip count is solved at an **18px**
-  slot minimum (`MONTH_CHIP_MIN_SLOT_PX`, `src/lib/ui/monthZoom.ts`), and a slot
-  of 18 leaves only 14px of inner box once the chip root's 1px inset is
-  subtracted. The 11px line on the library's `nowrap` 1.25 line-height is
-  13.75px, so the 1px block padding has to go or the tightest slot would clip
-  the text — the flex centring above keeps the line vertically centred without
-  it. Scoped to the desktop band: phone chips sit on the natural 24px slot and
-  keep their block padding. Nothing else about the chip changes (11px text,
-  amber/purple rings, one line + ellipsis).
+  Block padding & chip inset: the fitted grid's chip count is solved at a
+  **15px** slot minimum (`MONTH_CHIP_MIN_SLOT_PX`, `src/lib/ui/monthZoom.ts`),
+  and a slot of 15 has to hold the 11px line — so at `lg` the month chip's line
+  box tightens to 1.1 (12.1px) and its block padding drops to 0, leaving the
+  whole `slot − 2` inner box to the text (the flex centring above keeps the line
+  vertically centred). The chip root's own 1px `padding` (the library's
+  `.m_1ac94670`) is zeroed for this grid at **every** width below: that inset is
+  where the visible gap between two chips lived (4px = the library's 2px inline
+  inset + 1px of root padding each side), so zeroing it halves the gap to 2px
+  and makes each bar 2px taller in the same slot. Both rules are scoped to
+  `.c2-month-grid`, so Day / Week (H) / Week (D) / Resources chips keep their
+  own spacing. Phone chips also drop the inset (their natural 24px slot has room
+  either way) but keep the library's 1.25 line-height and their 1px block
+  padding. Nothing else about the chip changes (11px text, amber/purple rings,
+  one line + ellipsis).
 */
 :root {
   /* Dense grid chip text: tokenised (backlog B3) and scale-aware, like every
      other literal here. Deliberately not `--c2-chip-height` — that is the 36px
      *picker* chip surface, a different thing sharing the word "chip". */
   --c2-grid-chip-fz: calc(0.6875rem * var(--mantine-scale)); /* 11px */
+}
+
+.c2-month-grid .c2-schedule-event {
+  /* No root inset: the bar fills its slot, so adjacent chips sit 2px apart
+     (the library's own `slot − 2px` inline height is all that is left). */
+  padding: 0;
 }
 
 .c2-month-grid .c2-schedule-event .c2-event-inner {
@@ -4123,6 +4135,8 @@ html.c2-low-end::view-transition-group(*) {
 @media (min-width: 40em) {
   .c2-month-grid .c2-schedule-event .c2-event-inner {
     padding-block: 0;
+    /* A 15px slot leaves a 13px inner box; the line box must stay under it. */
+    line-height: 1.1;
   }
 }
 

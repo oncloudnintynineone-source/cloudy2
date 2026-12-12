@@ -1,0 +1,152 @@
+{
+  "runs": [
+    {
+      "name": "gap-1280x800-light",
+      "w": 1280,
+      "h": 800,
+      "scheme": "light",
+      "dayCellCount": 35,
+      "rowHeights": [
+        127
+      ],
+      "rowHeightExact": 127.19,
+      "impliedCount": 5,
+      "perDayCounts": [
+        3,
+        3,
+        2,
+        3,
+        4,
+        1,
+        3,
+        4,
+        4,
+        2,
+        2,
+        4,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        1
+      ],
+      "maxPerDay": 4,
+      "minPerDay": 1,
+      "daysWithChips": 22,
+      "gaps": [
+        2,
+        2.02,
+        17.03
+      ],
+      "chipHeights": [
+        13.03
+      ],
+      "chipInnerHeights": [
+        13.03
+      ],
+      "chipFz": [
+        "11px"
+      ],
+      "chipLh": [
+        "12.1px"
+      ],
+      "innerPaddingBlock": [
+        "0px"
+      ],
+      "rootPadding": [
+        "0px"
+      ],
+      "clippedText": 0,
+      "moreTriggers": [
+        "+2 more"
+      ],
+      "moreCollisions": 0,
+      "scrollHeight": 800,
+      "innerHeight": 800,
+      "pageScrolls": false,
+      "vw": 1280,
+      "file": "C:\\Users\\lowzh\\Desktop\\projects\\cloudy2\\.scratch\\month-chip-density\\gap-1280x800-light.png"
+    },
+    {
+      "name": "gap-1920x1080-light",
+      "w": 1920,
+      "h": 1080,
+      "scheme": "light",
+      "dayCellCount": 35,
+      "rowHeights": [
+        183
+      ],
+      "rowHeightExact": 183.19,
+      "impliedCount": 8,
+      "perDayCounts": [
+        3,
+        3,
+        2,
+        4,
+        2,
+        1,
+        1,
+        4,
+        5,
+        4,
+        2,
+        5,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        1
+      ],
+      "maxPerDay": 5,
+      "minPerDay": 1,
+      "daysWithChips": 23,
+      "gaps": [
+        2,
+        2.02,
+        18.41
+      ],
+      "chipHeights": [
+        14.39
+      ],
+      "chipInnerHeights": [
+        14.39
+      ],
+      "chipFz": [
+        "11px"
+      ],
+      "chipLh": [
+        "12.1px"
+      ],
+      "innerPaddingBlock": [
+        "0px"
+      ],
+      "rootPadding": [
+        "0px"
+      ],
+      "clippedText": 0,
+      "moreTriggers": [],
+      "moreCollisions": 0,
+      "scrollHeight": 1080,
+      "innerHeight": 1080,
+      "pageScrolls": false,
+      "vw": 1920,
+      "file": "C:\\Users\\lowzh\\Desktop\\projects\\cloudy2\\.scratch\\month-chip-density\\gap-1920x1080-light.png"
+    }
+  ],
+  "console": [
+    "gap-1280x800-light | error | A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` wh",
+    "gap-1920x1080-light | error | A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` wh"
+  ],
+  "errors": []
+}

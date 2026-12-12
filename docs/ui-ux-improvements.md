@@ -446,6 +446,11 @@ the fitted ceiling rose 4 → 6 (`MONTH_CHIP_CAP`), with the month chip's block 
 itself (11px) is unchanged, so this finding's remaining literals are still open; the comment now
 derives 18px from the chip geometry instead of asserting a comfort margin.
 
+**Tightened again (1.464, 2026-12-12).** The visible gap between month chips is now **2px** (the
+chip root's 1px padding is zeroed for this grid — the gap used to be 4px), and the freed height plus
+a 1.1 line-height at `lg` (11px → 12.1px line box in a 13px inner box) let the slot minimum drop to
+**15px** with the ceiling at **8**. The 11px text itself is untouched; only its leading is tighter.
+
 ### 1.5.3 B4 — no legend for the amber "mine" / purple "external" encodings
 
 **Evidence.** Parade State names its colour semantics with a legend

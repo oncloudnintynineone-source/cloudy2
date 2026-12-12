@@ -4054,6 +4054,31 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) B3 (revisited), [`AGENTS.md`](AGENTS.md). No
   schema change.
 
+- 1.464 **Month chips now sit 2px apart — and fit up to 8 a day** — the 4px visible gap between
+  month chips was two things: the library's `slot − 2px` inline height (2px) plus the chip root's own
+  1px `padding` each side. That inset is now zeroed for this grid at every width
+  (`.c2-month-grid .c2-schedule-event`, 0-2-0 over the library's 0-1-0), so **the gap is 2px** and
+  each bar is 2px taller inside the same slot. The freed height, plus a **1.1** line-height at `lg`
+  (11px text → 12.1px line box in the `slot − 2` inner box; block padding already 0 there), lets the
+  per-chip minimum drop `MONTH_CHIP_MIN_SLOT_PX` **18 → 15** with `MONTH_CHIP_CAP` **6 → 8** — the
+  fitted row's count is now `min(8, floor((row − 52) / 15))` with no other layout change (the 30px
+  day-number band and the 22px "+N more" band are untouched, so no library class is overridden).
+  Measured (headless Chrome over raw CDP, break-glass, `?month=2026-12`; the applied count is read
+  off the DOM as `(row − 52) / (chip + 2)`, which multi-day spanning bars cannot skew):
+  1280×800 row **127.19px → 5/day (was 4)**, 1440×900 row **147.19px → 6/day (was 5)** with Dec 7
+  showing 6 chips + "+1 more", 1920×1080 row **183.19px → 8/day (was 6)** with all 7 of Dec 7's
+  events visible, and a six-row month on the same 1440×900 box (Nov 2026, row 122.5px) **4/day (was
+  3)**. The **gap measures 2px / 2.02px** (was 4px) at every width; bars are 13.03–14.39px carrying
+  the 11px text, inner 13.75px line box on phones; **0 clipped chips**, 0 "+N more" collisions, day
+  numbers still 14px, `lg` pages still scroll zero (900/900, 800/800, 1080/1080); below `lg` the
+  cells stay 148px with 4 per day (390×844 and 360×800) and the grid document-scrolls. Regressions
+  re-checked: the "+1 more" popup still lists all 7 of Dec 7's events, and zoom 1.25 leaves the row
+  at 147.19px with the same 6-chip count. Docs:
+  [`dashboard-views.md`](docs/dashboard-views.md) §1.4/§1.8.1,
+  [`desktop-responsive.md`](docs/desktop-responsive.md) §1.4,
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) B3 (tightened again), [`AGENTS.md`](AGENTS.md).
+  No schema change.
+
 ## 1.4 Open items & next steps
 
 1. **`ADMIN_INITIAL_PASSWORD` + `ADMIN_PIN`** must be set on Vercel Preview, in the

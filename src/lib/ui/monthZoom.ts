@@ -81,22 +81,25 @@ export function monthFillEvents(availableHeightPx: number, rows: number): number
 }
 
 /**
- * The tightest month chip slot that still renders an unclipped title. The chip
- * root is inset 1px, so a slot of `S` leaves `S − 4` of inner box; the month
- * chip's text is `--c2-grid-chip-fz` (11px) on the library's `nowrap` 1.25
- * line-height = 13.75px, and globals.css drops the inner's block padding for
- * this grid at `lg` (see the month-chip rule), so the line box is all that has
- * to fit: `18 − 4 = 14px ≥ 13.75px`. A smaller slot clips ascenders/descenders.
+ * The tightest month chip slot that still renders an unclipped title. The month
+ * chip root carries **no** inset of its own (globals.css zeroes the library's
+ * 1px `padding` so the bar fills its slot and the visible gap between chips is
+ * the 2px inline inset only), so a slot of `S` leaves `S − 2` of inner box; the
+ * month chip's text is `--c2-grid-chip-fz` (11px) on a 1.1 line-height at `lg`
+ * (globals.css, same rule) = 12.1px, and its block padding is dropped there too,
+ * so the line box is all that has to fit: `15 − 2 = 13px ≥ 12.1px`. A smaller
+ * slot clips ascenders/descenders.
  */
-export const MONTH_CHIP_MIN_SLOT_PX = 18;
+export const MONTH_CHIP_MIN_SLOT_PX = 15;
 
 /**
  * Fitted per-day chip ceiling. Without it a tall fitted row would print the
- * library's 10-chip maximum and the cell would scan as a list of titles
- * instead of a calendar; 6 is the densest the grid goes, and only on rows tall
- * enough to hold six 18px slots.
+ * library's 10-chip maximum and the cell would scan as a list of titles instead
+ * of a calendar; 8 is the densest the grid goes, and only on rows tall enough to
+ * hold eight 15px slots (a 1080p 5-row month). Anything beyond stays on the
+ * "+N more" trigger.
  */
-export const MONTH_CHIP_CAP = 6;
+export const MONTH_CHIP_CAP = 8;
 
 /**
  * The natural (non-fitted) per-day count, now one value at every width: below
@@ -116,14 +119,14 @@ export const MONTH_NATURAL_CHIP_COUNT = 4;
  * never collides with the chips. `null` for an unmeasured box so the caller
  * falls back to `MONTH_NATURAL_CHIP_COUNT`.
  *
- * `minSlotPx` is the chip's **physical** floor (`MONTH_CHIP_MIN_SLOT_PX`, 18px
- * — the derivation lives on the constant), not a comfort margin: at 18px the
- * 11px line box (13.75px) still fits the 14px inner box, and the library's
- * `@container (max-height: 18px)` auto-size tier cannot drop the text to 9px
- * because globals.css overrides the month chip with a 3-class selector
- * (0-3-0 against that tier's 0-1-0). The count is
- * `floor(content / minSlotPx)` clamped to `1…cap`, so `content / count` is
- * always ≥ `minSlotPx`.
+ * `minSlotPx` is the chip's **physical** floor (`MONTH_CHIP_MIN_SLOT_PX`, 15px
+ * — the derivation lives on the constant), not a comfort margin: at 15px the
+ * 11px line box (12.1px at the 1.1 line-height globals.css sets for this grid)
+ * still fits the 13px inner box, and the library's `@container (max-height:
+ * 18px)` auto-size tier cannot drop the text to 9px because globals.css
+ * overrides the month chip with a 3-class selector (0-3-0 against that tier's
+ * 0-1-0). The count is `floor(content / minSlotPx)` clamped to `1…cap`, so
+ * `content / count` is always ≥ `minSlotPx`.
  */
 export function monthFitChipCount(
   availableHeightPx: number,

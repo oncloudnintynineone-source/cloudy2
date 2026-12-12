@@ -1008,11 +1008,15 @@ justify-content: center`) so a single-line title no longer hugs the top of the
   breakpoint) the inner box's padding is tightened from the library's `3px 4px`
   (`4px 6px` at `size="md"`) to `1px 2px`, so more of a small chip's width is
   text; that padding rule stays mobile-only. At `lg` the month chip's **block**
-  padding is dropped to `0` on the same 3-class selector: the fitted chip count
-  (`monthFitChipCount`, §1.8.1) is solved at an 18px slot minimum, which leaves
-  only 14px of inner box, and the 11px line box (13.75px at the library's
-  `nowrap` 1.25 line-height) needs all of it. Phone chips keep the 1px block
-  padding — their natural 24px slot has room.
+  padding is dropped to `0` and its line-height tightens to **1.1** on the same
+  3-class selector: the fitted chip count (`monthFitChipCount`, §1.8.1) is
+  solved at a 15px slot minimum, which leaves a 13px inner box, and the 11px line
+  box at 1.1 (12.1px) needs it all. Phone chips keep the library's 1.25
+  line-height and their 1px block padding — their natural 24px slot has room.
+  The chip **root's** own 1px padding (the library's `.m_1ac94670`) is zeroed for
+  this grid at every width (`.c2-month-grid .c2-schedule-event`): that inset was
+  half of the old 4px visible gap between two chips, so the gap is now **2px**
+  and each bar is 2px taller inside the same slot.
 
 ## 1.5 My-entry highlight
 
@@ -1486,18 +1490,19 @@ gets a **fractional** `N` solved from the measured box height (minus one row
 border per row) — the natural 4–6 rows then land exactly inside the box, so
 nothing scrolls. The chip count follows the fitted height: Mantine lays chips as
 `100 / maxEventsPerDay` rows of the day, so the pure `monthFitChipCount` solves
-the count from the row's room at an **18px chip-slot minimum**
-(`MONTH_CHIP_MIN_SLOT_PX`) up to a **6-chip ceiling** (`MONTH_CHIP_CAP`), floor 1
-— so the count grows with the fitted row instead of stopping at four. 18px is
-the chip's *physical* floor, not a comfort margin: the chip root is inset 1px a
-side, leaving `slot − 4` of inner box, and the 11px text
-(`--c2-grid-chip-fz`, §1.4) on the library's `nowrap` 1.25 line-height is
-13.75px — which is why the inner's block padding is dropped for this grid at
-`lg` (§1.4). The library's `autoSize` 9px tier (`@container (max-height:
-18px)`) stays outranked by the app's own selector, so it can never fire in this
-grid. The count is therefore a function of the month's
+the count from the row's room at a **15px chip-slot minimum**
+(`MONTH_CHIP_MIN_SLOT_PX`) up to an **8-chip ceiling** (`MONTH_CHIP_CAP`), floor 1
+— so the count grows with the fitted row instead of stopping at four. 15px is
+the chip's *physical* floor, not a comfort margin: the chip root carries no inset
+of its own (its 1px padding is zeroed for this grid, which is what halves the
+visible gap between chips to **2px** — §1.4), so the inner box is `slot − 2`, and
+the 11px text (`--c2-grid-chip-fz`) on the 1.1 line-height set for this grid at
+`lg` is 12.1px — `15 − 2 = 13px` clears it, and the inner's block padding is
+dropped there too (§1.4). The library's `autoSize` 9px tier (`@container
+(max-height: 18px)`) stays outranked by the app's own selector, so it can never
+fire in this grid. The count is therefore a function of the month's
 **shape** as well as the viewport: a four-row month has the tallest day cells
-(up to six chips), a six-row month the shortest (one chip on a short laptop) —
+(up to eight chips), a six-row month the shortest (one chip on a short laptop) —
 that is the fit working as intended, not a regression, and the *chrome* tier
 above never changes with it. Overflow goes to the
 existing `+N more` trigger (which rides the day's fixed bottom inset, so it

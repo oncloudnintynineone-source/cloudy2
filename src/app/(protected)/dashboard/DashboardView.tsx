@@ -1983,7 +1983,7 @@ function DashboardViewImpl({
   // height), and the shared pure `monthFillEvents` math turns the natural
   // 4–6 week rows into a fractional `--month-view-max-events` so the rows land
   // exactly inside the box: no vertical scroll on any desktop viewport (chips
-  // scale with the row; the per-day count follows, up to a 6-chip ceiling). Only
+  // scale with the row; the per-day count follows, up to an 8-chip ceiling). Only
   // the box height is measured —
   // the vertical budget itself rides the shell CSS vars plus the measured
   // chrome, so fullscreen/immersive and resizes re-fill with no extra math.
@@ -2055,7 +2055,7 @@ function DashboardViewImpl({
     return { "--month-view-max-events": String(events) } as CSSProperties;
   }, [monthFitActive, monthFitHeight, monthFitRows]);
   // Adaptive chip count: the fitted row shrinks the chip slot, so the per-day
-  // count follows the row's room at the chip's 18px physical minimum, ceiling 6
+  // count follows the row's room at the chip's 15px physical minimum, ceiling 8
   // (see `monthFitChipCount`) — overflow goes to the "+N more" popover, and
   // `sortMineFirst` keeps the user's events at the head of the visible set.
   const monthFitChips = useMemo(() => {
@@ -4874,7 +4874,7 @@ function DashboardViewImpl({
                     // sizes its chips to the dense-grid token at every tier.
                     scrollAreaProps={monthScrollAreaProps}
                     // Per-day chip count. Fitted (`lg`): solved from the box height at
-                    // the chip's 18px physical minimum, ceiling 6, floor 1 — the 11px
+                    // the chip's 15px physical minimum, ceiling 8, floor 1 — the 11px
                     // line box is what the floor protects (see `monthFitChipCount`; the
                     // library's 9px auto-size tier cannot outrank the `c2-month-grid`
                     // rule in globals.css). Everywhere else the natural count is 4:
