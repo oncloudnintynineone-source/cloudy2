@@ -341,7 +341,10 @@ the floating fullscreen button — never over the canvas
     this grid sets at `lg`, its inner block padding is dropped and the chip root
     has no inset, so the chips sit 2px apart and 13px of inner box is the floor —
     growing the per-day count up to an 8-chip ceiling as fitted rows get taller;
-    below `lg` the natural count is 4 at every width) — §1.8.1); Week (D) is a custom matrix (`buildWeekLanes`). Entry highlights:
+    below `lg` the count is solved from the data instead — `naturalMonthChipCount`
+    (busiest day in the rendered grid, 1–4, so a quiet month's cells shrink to
+    `52px + n × 24px`) and the page opens centred on today via `centreOffset`
+    + a `data-c2-today` cell tag) — §1.8.1/§1.8.2); Week (D) is a custom matrix (`buildWeekLanes`). Entry highlights:
     amber = mine, purple = external (`c2-my-*` / `c2-ext-*` in `globals.css`).
     Design: [docs/dashboard-views.md](docs/dashboard-views.md).
 - **Shared calendar views are self-contained links.** The view lists' ⋮ menu → Share calls

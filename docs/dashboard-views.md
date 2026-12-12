@@ -25,6 +25,7 @@ grid's fit-to-width zoom.
 - [1.7.1 Week (Grid) all-day overflow](#171-week-grid-all-day-overflow)
 - [1.8 Month-grid zoom (fit-to-width)](#18-month-grid-zoom-fit-to-width)
 - [1.8.1 Fit-to-height (lg, no scrolling)](#181-fit-to-height-lg-no-scrolling)
+- [1.8.2 Below `lg`: density from the data, opening on today](#182-below-lg-density-from-the-data-opening-on-today)
 - [1.9 Month & Agenda (retired)](#19-month--agenda-retired)
 - [1.10 Sharing views](#110-sharing-views)
 - [1.11 File index & related docs](#111-file-index--related-docs)
@@ -1515,9 +1516,45 @@ renders (the optimistic month during an adjacent-month read).
 `MonthGridSkeleton` fills the same bounded column during loads (`fill`). Horizontal
 zoom/pan is untouched: fit-width is still the zoom-1 base at every width.
 
-Below `lg` there is no fitted math: the natural per-day count is
-`MONTH_NATURAL_CHIP_COUNT` (4, one value at every width), so each day cell is
-`52px + 4 × 24px` = 148px and the grid document-scrolls as before.
+Below `lg` there is no fitted math: the grid document-scrolls and solves its
+per-day count from the data it renders (§1.8.2), ceiling
+`MONTH_NATURAL_CHIP_COUNT` (4) — so a busy month still gets 148px cells and a
+quiet one shrinks.
+
+### 1.8.2 Below `lg`: density from the data, opening on today
+
+Below `lg` the month grid document-scrolls and Mantine sizes every day cell from
+one `maxEventsPerDay` (`52px + n × 24px`). That count is now solved from the
+events the grid actually renders — `naturalMonthChipCount`
+(`src/lib/events/monthDensity.ts`, pure + unit-tested) counts, for every day the
+grid spans (`monthGridRange`, `src/lib/events/datetime.ts`), the events whose
+start → end **dates** cover it, and returns the busiest day's count clamped to
+`1…MONTH_NATURAL_CHIP_COUNT` (4). The walk mirrors the library's own
+`addEventToDayGroups` — inclusive of the end date, multi-day bars counting on
+every day they cover, adjacent-month days included because they render and are
+range-read too — so the solved count can never leave a day overflowing into
+`+N more` that previously fit. A busy month therefore looks exactly as it did at
+four slots (148px cells); a quiet one shrinks: one event a day gives 76px cells,
+two 100px. The count is the *ceiling*, not a fixed height, which is the only
+shape the library allows — a single `maxEventsPerDay` drives both the cell height
+and every chip slot, so per-day (mosaic) heights would require a different grid
+and stay out of scope. The loading skeleton keeps the four-slot height (the data
+isn't known while it shows), so a quiet month's grid shrinks once on reveal. The
+fitted `lg` grid (§1.8.1) and every other renderer are untouched.
+
+Opening today's month also **centres today**: `getDayProps` tags today's cell
+(`data-c2-today`) and one effect, once per visit to today's month, scrolls the
+document so the cell's centre sits at the viewport centre (`centreOffset`,
+`src/lib/ui/scrollCentre.ts`, pure + unit-tested). The document position comes
+from the `offsetTop` chain rather than the bounding rect, so a running period
+slide (an ancestor transform) cannot skew it; the offset is clamped to the
+scrollable range, so a today in the first or last rendered week lands as close
+to centre as the page allows, and a grid that already fits does not scroll at
+all. The latch is keyed by the tab + month and cleared whenever the shown month
+leaves today's month, so returning ("Back to Today", or paging back) re-centres
+while a revalidation, a filter apply or a manual scroll on the same month never
+yanks the user. It is mobile-only (`lg`+ never scrolls vertically) and leaves
+every other renderer alone.
 
 ## 1.9 Month & Agenda (retired)
 
@@ -1620,9 +1657,11 @@ t: eventTypeNames, b: sharerName }`. The owner's effective filters are
 | `src/lib/events/weekMatrix.ts`                        | Pure Week (D) lane binning (`coveredDays`, `buildWeekLanes`)                                                                                                                                                      |
 | `src/lib/events/gridWeek.ts`                          | Pure Week (Grid) all-day lane binning (`gridWeekAllDayLayout`) for the `+N more` overflow (§1.7.1)                                                                                                                |
 | `src/lib/events/mineFirst.ts`                         | Pure "mine first" sort for the month view's greedy row assignment                                                                                                                                                 |
+| `src/lib/events/monthDensity.ts`                      | Pure below-`lg` month density solve: `naturalMonthChipCount` (busiest day in the rendered grid, 1–4) — §1.8.2                                                                                                    |
 | `src/lib/events/schedule.ts`                          | Resource rows (`buildScheduleResources`, `userFilter`)                                                                                                                                                            |
 | `src/lib/ui/slotZoom.ts`                              | Pure zoom levels + slot-width math (`clampZoom`, `stepZoom`, `weekSlotWidth`, `daySlotWidth`)                                                                                                                     |
 | `src/lib/ui/monthZoom.ts`                             | Pure Month fit-width zoom levels + stepping (`clampMonthZoom`, `stepMonthZoom`) + the fit-height fill + chip-count math (`monthFillEvents`, `monthFitChipCount`, §1.8.1)                                          |
+| `src/lib/ui/scrollCentre.ts`                          | Pure clamped "centre this point in the viewport" scroll offset (`centreOffset`) for the mobile month open (§1.8.2)                                                                                                |
 | `src/components/GridNavControls.tsx`                  | Day/Week (H) + Month right-edge cluster: zoom +/− + right pan, plus left-edge pan                                                                                                                                 |
 | `src/components/FilterButton.tsx`                     | Dedicated filter button (icon + active-group badge) replacing the kebab's filter menu                                                                                                                             |
 | `src/components/FilterModal.tsx`                      | Filters dialog chrome (two-level sheet, lazy body, origin-rect zoom, level-aware Escape, level direction for the step-back motion)                |

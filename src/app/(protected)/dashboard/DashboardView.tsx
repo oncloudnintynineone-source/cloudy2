@@ -112,6 +112,7 @@ import { QuickLinksMenu } from "@/components/QuickLinksMenu";
 import type { DashboardSnapshot } from "@/lib/dashboard/snapshot";
 import { eventsOnDay } from "@/lib/events/agenda";
 import { firstDayOfWeek, weekDays } from "@/lib/events/datetime";
+import { naturalMonthChipCount } from "@/lib/events/monthDensity";
 import { sortMineFirst } from "@/lib/events/mineFirst";
 import { buildEventDeepLink } from "@/lib/events/deepLink";
 import { findEventByOccurrence } from "@/lib/events/occurrence";
@@ -158,6 +159,7 @@ import {
   type MonthZoom,
 } from "@/lib/ui/monthZoom";
 import { usePinchZoom } from "@/lib/ui/pinchZoom";
+import { centreOffset } from "@/lib/ui/scrollCentre";
 import { animateZoom, scrollAnchorTracker } from "@/lib/ui/zoomAnim";
 import {
   clampGridWeekColZoom,
@@ -2597,6 +2599,118 @@ function DashboardViewImpl({
     [view, viewEvents, myEventIds],
   );
 
+  // Below `lg` the month grid sizes its day cells from the events it renders
+  // instead of reserving four slots on every day: the busiest day's chip count,
+  // capped at the natural ceiling (docs/dashboard-views.md §1.8.2). The basis is
+  // the month the grid actually renders — the optimistic month during an
+  // adjacent-month read — so the count and the cells always describe one grid;
+  // the fitted `lg` grid ignores it in favour of `monthFitChips`.
+  const monthNaturalChips = useMemo(
+    () =>
+      naturalMonthChipCount(
+        monthEvents,
+        monthOptimistic ? shownMonth : month,
+        weekStartsOn,
+        MONTH_NATURAL_CHIP_COUNT,
+      ),
+    [monthEvents, monthOptimistic, shownMonth, month, weekStartsOn],
+  );
+
+  // Tags today's day cell so the mobile Month grid can find it after mount
+  // (`getDayProps` is spread onto Mantine's day button, hence our own attribute
+  // rather than the library's styling hook). See the centring effect below.
+  const monthDayProps = useCallback(
+    (day: string) => (day === today ? { "data-c2-today": "true" } : {}),
+    [today],
+  );
+
+  // Below `lg` the month grid document-scrolls, so opening today's month should
+  // land on today rather than the top of the month (docs/dashboard-views.md
+  // §1.8.2). The document position comes from the `offsetTop` chain, not the
+  // bounding rect, so a running period slide (a transform on an ancestor) cannot
+  // skew the measurement; `centreOffset` clamps, so a today in the first or last
+  // rendered week lands as close to centre as the page allows. Runs once per
+  // visit to today's month — leaving that month clears the latch, so returning
+  // ("Back to Today", or paging back) re-centres, while a revalidation, filter
+  // apply or manual scroll on the same month never yanks the user.
+  const todayCentredRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (isDesktop || shownView !== "month" || shownMonth !== todayMonth) {
+      todayCentredRef.current = null;
+      return;
+    }
+    if (gridLoading) {
+      return;
+    }
+    const key = `${activeView.id}:${shownMonth}`;
+    if (todayCentredRef.current === key) {
+      return;
+    }
+    // Three passes: the next frame, a short beat later, and once more after the
+    // page's late layout (the banner/chrome measurements and fonts land a few
+    // ticks after the grid mounts, which is enough to move the target). Every
+    // pass re-measures, so the last one places today exactly — and a pass bails
+    // out for good as soon as the page is no longer where we put it, so a user
+    // scroll in that first second is never overridden. The latch stops any
+    // further pass, and leaving today's month clears it for the next visit.
+    let cancelled = false;
+    let placed: number | null = null;
+    const timers: number[] = [];
+    const pass = (final: boolean) => {
+      if (cancelled || todayCentredRef.current === key) {
+        return;
+      }
+      const cell = monthFitBoxRef.current?.querySelector<HTMLElement>("[data-c2-today]");
+      if (!cell) {
+        if (final) {
+          todayCentredRef.current = key;
+        }
+        return;
+      }
+      if (placed !== null && Math.abs(window.scrollY - placed) > 2) {
+        // Moved since we placed the page — leave the user alone.
+        todayCentredRef.current = key;
+        return;
+      }
+      const scroller = document.scrollingElement ?? document.documentElement;
+      let documentTop = 0;
+      for (
+        let node: HTMLElement | null = cell;
+        node;
+        node = node.offsetParent as HTMLElement | null
+      ) {
+        documentTop += node.offsetTop;
+      }
+      const maxScrollTop = scroller.scrollHeight - scroller.clientHeight;
+      window.scrollTo({
+        top: centreOffset(documentTop + cell.offsetHeight / 2, window.innerHeight, maxScrollTop),
+        behavior: "auto",
+      });
+      placed = window.scrollY;
+      if (final) {
+        todayCentredRef.current = key;
+      }
+    };
+    const frame = requestAnimationFrame(() => pass(false));
+    timers.push(window.setTimeout(() => pass(false), 250));
+    timers.push(window.setTimeout(() => pass(true), 900));
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      for (const timer of timers) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [
+    isDesktop,
+    shownView,
+    shownMonth,
+    todayMonth,
+    gridLoading,
+    activeView.id,
+    monthNaturalChips,
+  ]);
+
   // External flag from the underlying CalendarEvent payload (Mantine's
   // renderEvent type only knows `id`). External events get the purple
   // highlight classes (docs/dashboard-views.md §1.6); the styling lives in
@@ -4877,13 +4991,15 @@ function DashboardViewImpl({
                     // the chip's 15px physical minimum, ceiling 8, floor 1 — the 11px
                     // line box is what the floor protects (see `monthFitChipCount`; the
                     // library's 9px auto-size tier cannot outrank the `c2-month-grid`
-                    // rule in globals.css). Everywhere else the natural count is 4:
-                    // below `lg` that sizes the day cell to `52px + 4 × 24px` = 148px.
+                    // rule in globals.css). Everywhere else it comes from the data
+                    // (`monthNaturalChips`): the busiest day's chip count, 1–4, so a
+                    // quiet month's cells shrink to `52px + n × 24px` instead of
+                    // reserving four empty slots (§1.8.2).
                     maxEventsPerDay={
-                      monthFitActive
-                        ? (monthFitChips ?? MONTH_NATURAL_CHIP_COUNT)
-                        : MONTH_NATURAL_CHIP_COUNT
+                      monthFitActive ? (monthFitChips ?? MONTH_NATURAL_CHIP_COUNT) : monthNaturalChips
                     }
+                    // Tags today's cell so the opening scroll can centre it (§1.8.2).
+                    getDayProps={monthDayProps}
                     moreEventsProps={{
                       // On the fit-to-width zoom the 7 columns drop to ~45-51px on
                       // narrow phones; the library's "+ more" button has no nowrap /

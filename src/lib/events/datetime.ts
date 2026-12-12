@@ -158,15 +158,29 @@ export function monthGridRows(month: string, weekStart: WeekStart = WEEK_START_D
 }
 
 /**
+ * The first and last `YYYY-MM-DD` day the Month view grid renders for
+ * `YYYY-MM`: the `weekStart` day on or before the 1st through the last day of
+ * the natural `monthGridRows` weeks. Shared by the grid's fetch set
+ * (`monthGridMonths`) and the below-`lg` cell-height solve
+ * (`naturalMonthChipCount`), so both always describe the same days.
+ */
+export function monthGridRange(
+  month: string,
+  weekStart: WeekStart = WEEK_START_DEFAULT,
+): { start: string; end: string } {
+  const start = weekDays(`${month}-01`, weekStart)[0];
+  return { start, end: addDays(start, monthGridRows(month, weekStart) * 7 - 1) };
+}
+
+/**
  * Every `YYYY-MM` month the Month view grid displays for `YYYY-MM`: the first
  * week-start day on or before the 1st through the last rendered week
  * (`monthGridRows`), so adjacent-month days rendered by `MonthView` carry
  * their events. 2–3 months depending on where the month's weeks fall.
  */
 export function monthGridMonths(month: string, weekStart: WeekStart = WEEK_START_DEFAULT): string[] {
-  const gridStart = weekDays(`${month}-01`, weekStart)[0];
-  const gridEnd = addDays(gridStart, monthGridRows(month, weekStart) * 7 - 1);
-  return monthsInRange(gridStart, gridEnd);
+  const { start, end } = monthGridRange(month, weekStart);
+  return monthsInRange(start, end);
 }
 
 /** The last day of a `YYYY-MM` month, as `YYYY-MM-DD`. */

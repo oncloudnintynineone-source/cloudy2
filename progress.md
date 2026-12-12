@@ -4079,6 +4079,36 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) B3 (tightened again), [`AGENTS.md`](AGENTS.md).
   No schema change.
 
+- 1.465 **Mobile month grid sizes its day cells from the data — and opens centred on today** — below
+  `lg` the grid had reserved four chips on every day, so a quiet month kept 148px rows with nothing
+  in them. The per-day count is now solved from the events the grid renders — pure
+  `naturalMonthChipCount` (`src/lib/events/monthDensity.ts`) counts, for every day the grid spans,
+  the events whose start → end dates cover it (the same inclusive walk Mantine's own
+  `addEventToDayGroups` uses, so a day can never unexpectedly need "+N more") and returns the
+  busiest day's count clamped to `1…MONTH_NATURAL_CHIP_COUNT` (4) — while the day cells themselves
+  are `52px + n × 24px`. The month the grid renders is the basis (`monthOptimistic ? shownMonth :
+  month`), and `monthGridRange` (`src/lib/events/datetime.ts`, new) is the single source for the grid
+  span, now shared with `monthGridMonths`. A single `maxEventsPerDay` drives both the cell height and
+  every chip slot, so per-day mosaic heights stay impossible without a different grid — the whole
+  month shrinks together. Opening **today's** month also centres today: `getDayProps` tags the cell
+  (`data-c2-today`) and one effect makes up to three self-confirming passes (next frame, 250 ms,
+  900 ms — the last absorbs the page's late banner/chrome/font layout) scrolling the document to
+  `centreOffset(...)` (`src/lib/ui/scrollCentre.ts`, pure) from the cell's `offsetTop` chain, so a
+  running period slide cannot skew it; the offset is clamped (a today in the first/last week lands as
+  close as the page allows, and a grid that fits does not scroll), a pass bails out for good if the
+  page is no longer where it placed it (a user scroll always wins), and the latch is keyed by tab +
+  month and cleared when the month leaves today's. Measured (headless Chrome over raw CDP, fresh
+  profile, service worker bypassed, break-glass; today = Dec 13): 390×640 on Dec 2026 (busiest day 7
+  events → count 4, rows **148px**) opened with `scrollY` **6** and today's cell centre at **320.5**
+  vs a **320** viewport centre; a manual scroll to the top was **not** undone (latch), and leaving to
+  June 2027 then returning re-centred it (scrollY 6 again); 390×844 leaves `scrollY` 0 because today
+  already sits above the centre and the page cannot scroll up (the clamp); **June 2027** (one event
+  on the 7th) renders **76px** rows with count **1** — six rows now fit a phone where they used to
+  need 888px; desktop 1440×900 is untouched (rows 152.19px, count **6**, no page scroll). Console
+  clean on the final pass. Docs: [`dashboard-views.md`](docs/dashboard-views.md) §1.8.2 (+ TOC and
+  file index), [`desktop-responsive.md`](docs/desktop-responsive.md) §1.4, [`AGENTS.md`](AGENTS.md).
+  No schema change.
+
 ## 1.4 Open items & next steps
 
 1. **`ADMIN_INITIAL_PASSWORD` + `ADMIN_PIN`** must be set on Vercel Preview, in the

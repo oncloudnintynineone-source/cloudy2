@@ -14,6 +14,7 @@ import {
   halfDayRange,
   lastDayOfMonth,
   monthGridMonths,
+  monthGridRange,
   monthGridRows,
   monthRange,
   monthsInRange,
@@ -408,5 +409,35 @@ describe("monthGridMonths", () => {
     // is pulled in — the Monday-first grid stops at 2026-05-31.
     expect(monthGridMonths("2026-05", "sunday")).toEqual(["2026-04", "2026-05", "2026-06"]);
     expect(monthGridMonths("2026-05", "monday")).toEqual(["2026-04", "2026-05"]);
+  });
+});
+
+describe("monthGridRange", () => {
+  it("spans the whole rendered grid (Aug 2026, six rows)", () => {
+    // 1st is Saturday: Mon 2026-07-27 → Sun 2026-09-06.
+    expect(monthGridRange("2026-08")).toEqual({ start: "2026-07-27", end: "2026-09-06" });
+  });
+
+  it("stops at the natural last week without padding (May 2026)", () => {
+    // 1st is Friday: Mon 2026-04-27 → Sun 2026-05-31 (five rows).
+    expect(monthGridRange("2026-05")).toEqual({ start: "2026-04-27", end: "2026-05-31" });
+  });
+
+  it("handles a month starting on the week's first day (Jun 2026)", () => {
+    // 1st is Monday: Mon 2026-06-01 → Sun 2026-07-05.
+    expect(monthGridRange("2026-06")).toEqual({ start: "2026-06-01", end: "2026-07-05" });
+  });
+
+  it("rolls across the year boundary (Dec 2026)", () => {
+    // 1st is Tuesday: Mon 2026-11-30 → Sun 2027-01-03.
+    expect(monthGridRange("2026-12")).toEqual({ start: "2026-11-30", end: "2027-01-03" });
+  });
+
+  it("re-anchors for a Sunday start (May 2026)", () => {
+    // Sunday-first: Sun 2026-04-26 → Sat 2026-06-06 (six rows).
+    expect(monthGridRange("2026-05", "sunday")).toEqual({
+      start: "2026-04-26",
+      end: "2026-06-06",
+    });
   });
 });

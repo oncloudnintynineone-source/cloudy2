@@ -102,10 +102,12 @@ export const MONTH_CHIP_MIN_SLOT_PX = 15;
 export const MONTH_CHIP_CAP = 8;
 
 /**
- * The natural (non-fitted) per-day count, now one value at every width: below
- * `lg` the month grid document-scrolls and Mantine sizes each day cell from it
- * (`52px + 4 × 24px` = 148px). The fitted `lg` grid ignores this in favour of
- * `monthFitChipCount`.
+ * The natural (non-fitted) per-day **ceiling** at every width. Below `lg` the
+ * month grid solves its actual count from the rendered events
+ * (`naturalMonthChipCount`, `src/lib/events/monthDensity.ts`) and clamps to this
+ * — a busy month gets four 24px slots (148px cells), a quiet one fewer. The
+ * fitted `lg` grid ignores this in favour of `monthFitChipCount`, and it is the
+ * pre-measurement fallback there.
  */
 export const MONTH_NATURAL_CHIP_COUNT = 4;
 
