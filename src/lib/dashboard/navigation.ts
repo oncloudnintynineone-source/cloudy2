@@ -63,9 +63,11 @@ function monthSetsEqual(a: string[], b: string[]): boolean {
  * The target tab when switching to it can reuse the held record's data: same
  * kind, same required months, and equivalent stored filter overrides. Returns
  * null when the target is unknown, is the held tab, or differs in any
- * data-affecting way.
+ * data-affecting way. Also the guard the speculative warm-up asks: an equivalent
+ * tab's payload is already on screen, so a read for it would ship a calendar
+ * nobody asked to see.
  */
-function equivalentTab(
+export function equivalentTab(
   record: DashboardSnapshotRecord,
   urlView: string | null,
   urlMonth: string | null,
@@ -98,9 +100,12 @@ function equivalentTab(
  * What the held record renders for the current URL: the URL-first tab (so the
  * chrome moves the instant the URL changes, instead of reverting to the held tab
  * while the fetch is in flight), whether the held data already covers the
- * context, and whether the grid should show its skeleton. Falls back to the held
- * tab while a cached record paints, and after a failed fetch (healing an offline
- * navigation back to the loaded tab).
+ * context, and whether the grid should show its skeleton. The **URL is
+ * authoritative**: a failed read no longer falls back to the held tab/month — it
+ * keeps showing the context the URL names (with a retry, surfaced through
+ * `contextLoadFailed`) instead of silently jumping the user to whichever period
+ * happened to load last. Only a genuinely warm candidate record (which answers
+ * the URL by definition) paints from its own context.
  */
 function resolvePresentation(
   record: DashboardSnapshotRecord,
@@ -108,18 +113,28 @@ function resolvePresentation(
   urlMonth: string | null,
   urlDate: string | null,
   opts: { cached: boolean; failedKey: string | null },
-): { activeView: DashboardViewTab; covered: boolean; isNavigating: boolean } {
+): {
+  activeView: DashboardViewTab;
+  covered: boolean;
+  isNavigating: boolean;
+  failed: boolean;
+  askedMonth: string;
+} {
   const candidateKey = candidateRequestKey(record, urlView, urlMonth, urlDate);
   const covered =
     (candidateKey !== null && record.context.requestKey === candidateKey) ||
     equivalentTab(record, urlView, urlMonth, urlDate) !== null;
-  const fetchFailed = candidateKey !== null && opts.failedKey === candidateKey;
-  const isNavigating = !opts.cached && !covered && !fetchFailed;
+  const failed = candidateKey !== null && opts.failedKey === candidateKey;
+  const isNavigating = !opts.cached && !covered && !failed;
   const urlTab =
     resolveActiveTab(urlView, record.data.activeView.id, record.data.tabs) ??
     record.data.activeView;
-  const activeView = opts.cached || fetchFailed ? record.data.activeView : urlTab;
-  return { activeView, covered, isNavigating };
+  const activeView = opts.cached ? record.data.activeView : urlTab;
+  // The month the URL asks for, with the server's precedence (?date= wins, then
+  // ?month=) — deliberately the same expression as `candidateRequestKey`, so the
+  // held period and the failed key always describe the same context.
+  const askedMonth = urlDate ? urlDate.slice(0, 7) : (urlMonth ?? record.context.month);
+  return { activeView, covered, isNavigating, failed, askedMonth };
 }
 
 /**
@@ -291,6 +306,13 @@ export interface DashboardNavigation {
   covered: boolean;
   /** Whether the grid should show its skeleton (uncovered, un-failed navigation). */
   isNavigating: boolean;
+  /**
+   * The read for **this** URL context failed or timed out, and nothing warm
+   * answers it: the grid shows its retryable failure for this context instead of
+   * the events of whichever period loaded last. False for a warm candidate and
+   * for a failure attributed to a different context.
+   */
+  contextLoadFailed: boolean;
   /** The displayed period, URL-first. */
   month: string;
   date: string;
@@ -299,9 +321,11 @@ export interface DashboardNavigation {
 /**
  * Resolve the displayed navigation for the current URL and held record. A warm
  * candidate for the URL paints instantly (and is not treated as a navigation),
- * while the URL-first tab moves the chrome the instant the URL changes. Deep
- * links no longer bypass the warm cache: their target resolves independently in
- * `DashboardScreen`, so the grid need not re-read.
+ * while the URL-first tab and period follow the address bar the instant it
+ * changes — including after a failed read, which keeps the asked context on
+ * screen and reports `contextLoadFailed` rather than healing back to whatever
+ * was loaded before. Deep links no longer bypass the warm cache: their target
+ * resolves independently in `DashboardScreen`, so the grid need not re-read.
  */
 export function resolveDashboardNavigation(input: DashboardNavigationInput): DashboardNavigation {
   const { record, warmRecords, previewView, previewPeriod, url, failedKey } = input;
@@ -316,6 +340,7 @@ export function resolveDashboardNavigation(input: DashboardNavigationInput): Das
       activeView: undefined,
       covered: false,
       isNavigating: false,
+      contextLoadFailed: false,
       month: "",
       date: "",
     };
@@ -332,7 +357,7 @@ export function resolveDashboardNavigation(input: DashboardNavigationInput): Das
     {
       // Only a genuinely warm candidate record (a different record than the held
       // one) suppresses the skeleton. A warm context stays visible even if its
-      // background read fails — don't heal back to the previous tab.
+      // background read fails.
       cached,
       failedKey: cached ? null : failedKey,
     },
@@ -344,7 +369,12 @@ export function resolveDashboardNavigation(input: DashboardNavigationInput): Das
     activeView: presentation.activeView,
     covered: presentation.covered,
     isNavigating: presentation.isNavigating,
-    month: displayRecord.context.month,
+    contextLoadFailed: presentation.failed,
+    // The held record's month is the month its events belong to — but when the
+    // read for the asked context failed, painting that older month under the
+    // URL's period is what read as "the calendar jumped to another month". The
+    // grid shows its failure panel for exactly this case.
+    month: presentation.failed ? presentation.askedMonth : displayRecord.context.month,
     date: effectiveDate ?? displayRecord.context.date,
   };
 }
@@ -503,4 +533,30 @@ export function classifyDashboardFetch(input: {
   // the fetch input is built from the URL, which still names the previous tab.
   if (previewPending) return { kind: "skip" };
   return { kind: "fetch" };
+}
+
+/**
+ * Whether a read that lands **after** its wait was given up on should be painted
+ * anyway. A `withTimeout` leg only stops the *waiting* (the request itself keeps
+ * running — there is nothing to cancel), and the ceiling exists so a stalled
+ * read on a bad connection stops holding the grid's skeleton hostage; it is not
+ * a verdict that the data is wrong. So on a slow-but-alive network the read that
+ * eventually arrives is worth keeping when it still describes what the user is
+ * looking at: same newest read, server-reported ok, and its own context key
+ * equals the candidate the URL names right now. Anything else is only a cache
+ * entry, never a display — painting a read for a context the user has since
+ * left is exactly the "the calendar jumped on me" report.
+ */
+export function shouldAdoptLateRead(input: {
+  /** A newer read (or a superseded context) has taken over since. */
+  superseded: boolean;
+  /** The route handler reported the payload ok. */
+  ok: boolean;
+  /** The context key the arriving record belongs to. */
+  recordKey: string;
+  /** The context the URL asks for right now (null before the first record). */
+  candidateKey: string | null;
+}): boolean {
+  if (input.superseded || !input.ok) return false;
+  return input.candidateKey !== null && input.candidateKey === input.recordKey;
 }

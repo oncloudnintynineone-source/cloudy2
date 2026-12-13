@@ -25,6 +25,9 @@ where it is wired.
 - [1.7 One-shot URL params](#17-one-shot-url-params)
 - [1.8 No-op navigations & in-page exceptions](#18-no-op-navigations--in-page-exceptions)
 - [1.9 Optimistic navigation chrome](#19-optimistic-navigation-chrome)
+  - [1.9.1 Bottom nav & sidebar](#191-bottom-nav--sidebar-appshellshelltsx)
+  - [1.9.2 Dashboard date-nav chrome](#192-dashboard-date-nav-chrome-dashboardviewtsx)
+  - [1.9.3 A read that fails or lands late](#193-a-read-that-fails-or-lands-late)
 - [1.10 Client-router reuse window](#110-client-router-reuse-window)
 - [1.11 Mutations are out of scope](#111-mutations-are-out-of-scope)
 - [1.12 Usage inventory](#112-usage-inventory)
@@ -477,7 +480,8 @@ whose warm L1 entry still shadows the fresh rows
   skeleton (`monthPending`). A warmed target month still paints instantly, because
   it becomes the displayed record and `month` already equals the tapped month. The
   render-phase chrome sync is held while `isNavigating`, so the
-  optimistic month/kind isn't snapped back mid-load (a failed read still heals),
+  optimistic month/kind isn't snapped back mid-load (a read that fails holds the
+   URL's period and offers a retry — §1.9.3),
   and `DashboardScreen`'s `cached` flag suppresses the skeleton only for a
   genuinely warm candidate record (`DashboardView.tsx`, `DashboardScreen.tsx`).
 - **My Events range & page changes**: the route owns the first page; every change
@@ -521,7 +525,7 @@ sequenceDiagram
  N-->>C: WeekGridSkeleton (Week (H)) meanwhile (optimistic flavor)
  S-->>N: payload
  N-->>C: commit → props update → sync snaps shown* to props
- Note over C: failed/offline fetch: transition ends,<br/>sync reverts chrome to last committed state
+ Note over C: failed read: the URL keeps the asked period,<br/>the grid shows a retry (§1.9.3)
 ```
 
 ### 1.9.1 Bottom nav & sidebar (`AppShellShell.tsx`)
@@ -552,9 +556,11 @@ pickDate`; reconciled by one render-phase sync keyed on
 - While our transition is pending, optimistic values stand (rapid taps compose
   — shifts base on `shown*`, so two quick "+" presses advance two months
   instead of the second being eaten by the no-op guard).
-- When the transition ends — commit **or failure** — the sync snaps `shown*`
-  back onto whatever the server resolved, self-healing an offline navigation
-  instead of stranding the label on an intent that never landed.
+- When the transition ends — commit **or failure** — the sync snaps `shown*` onto
+  whatever the URL now names, so a navigation that never lands leaves the chrome on
+  the page the URL still describes instead of stranding the label on an intent
+  nobody reached. What the URL's period means when its **read** fails is its own
+  contract: §1.9.3.
 
 What deliberately stays on **committed** props: grid/ruler/agenda rendering
 and their guards (`isWeekV2`, `isAnchoredView`, `headerDate`),
@@ -566,6 +572,68 @@ The grid **skeleton flavor** and the period label both select by the
 optimistic view — the shape and text you asked for are what appear while it
 loads (the in-page skeleton follows the target tab's kind; the route/cold-start
 fallback cannot know it and shows the plain box instead).
+
+### 1.9.3 A read that fails or lands late
+
+A dashboard step is two requests: the RSC navigation (which moves the URL) and the
+client's own `/api/dashboard/load` (which fills the grid). Poor network conditions
+break them independently, and the reports this section answers — "the calendar jumped
+to another month", "it changed view on me" — were the **data** half: the URL named
+December, December's read failed, and the presentation quietly painted whichever
+period or tab the device still held. The chrome said December, the grid showed
+November, and `usePersistDashboardNav` persisted that healed month too, so the next
+cold open landed on November as well.
+
+The contract now, in `resolveDashboardNavigation`
+(`src/lib/dashboard/navigation.ts`, pure + unit-tested):
+
+- **The committed URL is authoritative.** The displayed tab is the URL's tab and the
+  displayed period is the URL's period, even when the read for it failed. The
+  heal-back is deleted, not parked — and because the reported `month` is the asked
+  month, the device cookie stops learning the healed one.
+- **A failed read is surfaced, not hidden.** When the read for the URL's own context
+  fails or exceeds `DASHBOARD_LOAD_TIMEOUT_MS`, the presentation reports
+  `contextLoadFailed` and the grid area renders the shared `EmptyState`: the asked
+  period named in the copy ("Couldn't load December 2026…") and one **Retry**
+  (`retryContextLoad`, which re-reads that period even when a stale warm entry would
+  otherwise classify the step as a no-op). The grid skeleton is the retry's loading
+  signal, so its button carries no spinner of its own; the pinned strips and rulers
+  stand down while the panel is up, since a ruler measured from another period's
+  resources would dock above a panel naming a different one. A failure that names
+  another candidate — an older read superseded by a newer one — is not a failure of
+  what is on screen, and a warm candidate is never one.
+- **A late read is adopted only while it still answers the URL.** `withTimeout`
+  stops the *waiting*, not the request, so a slow-but-alive read can land after the
+  ceiling. `shouldAdoptLateRead` admits it — newest attempt, ok, and its `requestKey`
+  equals the candidate key for the URL as it stands — and the period heals without
+  another tap. A read for a period the user has moved on from goes to the warm cache
+  and IndexedDB, never to the screen: painting _that_ is the jump this section exists
+  to kill.
+- **The step's read starts at tap time.** `classifyDashboardFetch` deliberately skips
+  a *cold* optimistic preview (its fetch input is the not-yet-committed URL), so a
+  step whose navigation stalls had no data read in flight at all. `armStepRead`
+  (`DashboardView.tsx`) hands the tapped period to the intent-prefetch path
+  (`prefetchContext`) the moment the control is pressed: deduped against the held
+  record, the warm cache, the in-flight read and a data-equivalent tab, offline-gated,
+  and its result lands in the warm cache — where `resolveDashboardNavigation` paints
+  it the moment it arrives. In the normal case this is the same single request,
+  started a beat earlier; hover/focus intent still warms route URLs and renderer
+  chunks only, never data.
+- **Optimistic chrome cannot stick.** `DashboardView` reports `navigationPending` up
+  to `DashboardScreen`, and `markNavigationPending` arms a `PREVIEW_STALL_MS`
+  watchdog so a transition that never produces an `isPending` edge releases its tab /
+  period preview on the same ceiling every other preview revert already uses.
+- **Every period carries both params.** `shiftAgendaDay` used to write only
+  `?month=` across a month edge; `?date=` outranks it on the server and in the
+  request key, so the URL still named the previous month's day and the grid snapped
+  back a month after the step. Steps now always write `{date, month}` together.
+
+Deliberately unchanged: a router navigation that never lands at all (the URL never
+moved) still reverts the optimistic chrome to the page the URL names — that is the
+URL being authoritative, not a heal. The two perf marks of this contract
+(`c2:dashboard:fetch-failed`, `c2:dashboard:fetch-late-adopt`) are
+`performance.mark`s only; the app has no telemetry sink
+([`ui-ux-improvements.md`](ui-ux-improvements.md)).
 
 ## 1.10 Client-router reuse window
 
@@ -1262,7 +1330,7 @@ re-render the whole dashboard view.
 | `src/lib/ui/uiState.ts`                                          | `resolveDashboardView` — shared view resolution for page + route fallback                                                                                                                                                                                                                                                     |
 | `src/app/(protected)/parade-state/paradeStateSkeleton.tsx`       | Parade row skeletons (shared)                                                                                                                                                                                                                                                                                                 |
 | `src/app/(protected)/settings/audit-log/AuditLogRowSkeleton.tsx` | Audit row skeleton (shared)                                                                                                                                                                                                                                                                                                   |
-| `src/app/(protected)/dashboard/DashboardView.tsx`                | Held loading, reveal fade, one-shot strips (`event`/`edit`/`refresh`/`share`), agenda slide, optimistic date-nav chrome (`shown*`, §1.9.2), per-tab load styling incl. the mobile name-line spinner (§1.13.2), optimistic tab switch + tab-URL prefetch (§1.10/§1.13.2), period cross-slide via `slidePeriod` (§1.14.1) with the WAAPI nudge as fallback/tab-switch animation (no forced reflow) |
+| `src/app/(protected)/dashboard/DashboardView.tsx`                | Held loading, reveal fade, one-shot strips (`event`/`edit`/`refresh`/`share`), agenda slide, optimistic date-nav chrome (`shown*`, §1.9.2), per-tab load styling incl. the mobile name-line spinner (§1.13.2), optimistic tab switch + tab-URL prefetch (§1.10/§1.13.2), period cross-slide via `slidePeriod` (§1.14.1) with the WAAPI nudge as fallback/tab-switch animation (no forced reflow), failed-read grid panel + **Retry**, tap-time read arming (`armStepRead`) and the `markNavigationPending` watchdog (§1.9.3) |
 | `src/app/(protected)/parade-state/ParadeStateView.tsx`           | Month-gated hold; day cross-slide via `slideDay` (§1.14.1); chevron intent prefetch of the adjacent day's RSC payload                                                                                                                                                                                                          |
 | `src/components/AppShellShell.tsx`                               | Optimistic nav highlight (`tappedHref`) + `PendingDim`/`useLinkStatus` (§1.9.1); own-handler `HeaderRefreshButton` whose glyph spins while the header strip is up (§1.13)                                                                                                                                                     |
 | `src/components/ActivityBar.tsx`                                 | `ActivityProvider` + split `useActivityControls` (stable `begin`/`end`) / `useActivityState` (`anyBusy`/`stripVisible`) contexts, `useReportActivity`, `useActivityRefresh`, `ActivityBar` (provider-owned 300 ms show delay + min hold, indeterminate strip, suppresses itself during the cold-start phases) — §1.13/§1.13.1 |
@@ -1271,7 +1339,7 @@ re-render the whole dashboard view.
 | `src/lib/ui/coldStart.ts`                                        | Pure readiness reducer (`coldStartReducer`), route allowlist + `coldStartRouteRequiresContent`, timing constants (MIN/MAX/dwell/check) — §1.13.1                                                                                                                                                                              |
 | `src/components/ColdStartReady.tsx`                              | `ColdStartReadyProvider` + `useColdStartReady`/`useColdStartContent` + `ColdStartReadyBar` (amber → green once-per-launch) — §1.13.1                                                                                                                                                                                          |
 | `src/lib/dashboard/snapshot.ts`                                  | Pure snapshot/request-key + IndexedDB-cache policy helpers incl. `tabLoadStates` (per-tab fresh/loading) — §1.13.2                                                                                                                                                                                                 |
-| `src/lib/dashboard/navigation.ts`                                | Dashboard navigation decision: URL + held record → displayed tab/period, coverage/`isNavigating`, warm-record choice, fetch classification (`resolveDashboardNavigation`, `planDashboardSwitch`, `classifyDashboardFetch`, `gridMonthsCovered`); composes the snapshot + view vocabulary — §1.10                              |
+| `src/lib/dashboard/navigation.ts`                                | Dashboard navigation decision: URL + held record → displayed tab/period, coverage/`isNavigating`, warm-record choice, fetch classification (`resolveDashboardNavigation`, `planDashboardSwitch`, `classifyDashboardFetch`, `gridMonthsCovered`, `shouldAdoptLateRead`); URL-authoritative presentation and late-read adoption — §1.10, §1.9.3                              |
 | `src/lib/dashboardViews/views.ts`                                | Pure view vocabulary + `resolveActiveTab` (tab resolution) — §1.10                                                                                                                                                                                                                                                            |
 | `src/components/EventHistoryModal.tsx`                           | Preview-first paint + background revalidate (reference implementation) — §1.18                                                                                                                                                                                                                                                |
 | `src/lib/events/historyCache.ts`                                 | Intent-prefetch + in-flight-promise cache (session lifetime; cleared on sign-out) — §1.18                                                                                                                                                                                                                                     |

@@ -11,6 +11,7 @@ import {
   PREVIEW_STALL_MS,
   previewRevertDelayMs,
   resolveDashboardNavigation,
+  shouldAdoptLateRead,
   type DashboardNavigationInput,
 } from "./navigation";
 import { DASHBOARD_SNAPSHOT_VERSION, dashboardRequestKey, requiredMonths } from "./snapshot";
@@ -408,20 +409,133 @@ describe("resolveDashboardNavigation", () => {
     expect(nav.isNavigating).toBe(false);
   });
 
-  it("heals to the held tab after a failed fetch for the context", () => {
+  it("holds the asked tab and month after a failed fetch for the context", () => {
     const a = tab({ id: "tab-a" });
     const b = tab({ id: "tab-b", kind: "agenda" });
-    const record = recordFor(a, [a, b]);
-    const failedKey = candidateKeyForUrl(record, { view: "tab-b", month: null, date: null });
+    const record = recordFor(a, [a, b], { month: "2026-09", date: "2026-09-12" });
+    const failedKey = candidateKeyForUrl(record, { view: "tab-b", month: "2026-10", date: null });
     const nav = resolveDashboardNavigation(
       navInput({
         record,
-        url: { view: "tab-b", month: null, date: null },
+        url: { view: "tab-b", month: "2026-10", date: null },
         failedKey,
       }),
     );
-    expect(nav.activeView?.id).toBe("tab-a");
+    // The URL is authoritative: a failed read never repaints the previously
+    // loaded tab/month, it shows the asked context with a retry.
+    expect(nav.activeView?.id).toBe("tab-b");
+    expect(nav.month).toBe("2026-10");
     expect(nav.isNavigating).toBe(false);
+    expect(nav.contextLoadFailed).toBe(true);
+  });
+
+  it("holds the ?date= month after a failed fetch for the context", () => {
+    const a = tab({ id: "tab-a", kind: "schedule" });
+    const record = recordFor(a, [a], { month: "2026-09", date: "2026-09-12" });
+    const failedKey = candidateKeyForUrl(record, { view: "tab-a", month: null, date: "2026-10-05" });
+    const nav = resolveDashboardNavigation(
+      navInput({
+        record,
+        url: { view: "tab-a", month: "2026-09", date: "2026-10-05" },
+        failedKey,
+      }),
+    );
+    // ?date= outranks ?month= exactly like the server and the request key do.
+    expect(nav.month).toBe("2026-10");
+    expect(nav.date).toBe("2026-10-05");
+    expect(nav.contextLoadFailed).toBe(true);
+  });
+
+  it("is not a failed context when the failure names another candidate", () => {
+    const a = tab({ id: "tab-a", kind: "month" });
+    const record = recordFor(a, [a], { month: "2026-09", date: "2026-09-12" });
+    const nav = resolveDashboardNavigation(
+      navInput({
+        record,
+        url: { view: "tab-a", month: "2026-10", date: null },
+        failedKey: candidateKeyForUrl(record, { view: "tab-a", month: "2026-11", date: null }),
+      }),
+    );
+    expect(nav.contextLoadFailed).toBe(false);
+    expect(nav.month).toBe("2026-09");
+    expect(nav.isNavigating).toBe(true);
+  });
+
+  it("never reports a warm candidate as a failed context", () => {
+    const held = tab({ id: "tab-a", kind: "month" });
+    const target = tab({ id: "tab-b", kind: "agenda" });
+    const record = recordFor(held, [held, target], { month: "2026-09", date: "2026-09-12" });
+    const warm = recordFor(target, [held, target], { month: "2026-10", date: "2026-10-12" });
+    const key = warm.context.requestKey;
+    const nav = resolveDashboardNavigation(
+      navInput({
+        record,
+        warmRecords: new Map([[key, warm]]),
+        url: { view: "tab-b", month: "2026-10", date: null },
+        failedKey: key,
+      }),
+    );
+    expect(nav.displayRecord).toBe(warm);
+    expect(nav.contextLoadFailed).toBe(false);
+    expect(nav.isNavigating).toBe(false);
+    expect(nav.month).toBe("2026-10");
+  });
+});
+
+describe("shouldAdoptLateRead", () => {
+  it("drops a read a newer context has superseded", () => {
+    expect(
+      shouldAdoptLateRead({
+        superseded: true,
+        ok: true,
+        recordKey: "tab-a|2026-10",
+        candidateKey: "tab-a|2026-10",
+      }),
+    ).toBe(false);
+  });
+
+  it("drops a read the server reported as not ok", () => {
+    expect(
+      shouldAdoptLateRead({
+        superseded: false,
+        ok: false,
+        recordKey: "tab-a|2026-10",
+        candidateKey: "tab-a|2026-10",
+      }),
+    ).toBe(false);
+  });
+
+  it("drops a read that no longer answers the URL", () => {
+    expect(
+      shouldAdoptLateRead({
+        superseded: false,
+        ok: true,
+        recordKey: "tab-a|2026-10",
+        candidateKey: "tab-a|2026-11",
+      }),
+    ).toBe(false);
+  });
+
+  it("adopts a late read that still answers the current context", () => {
+    expect(
+      shouldAdoptLateRead({
+        superseded: false,
+        ok: true,
+        recordKey: "tab-a|2026-10",
+        candidateKey: "tab-a|2026-10",
+      }),
+    ).toBe(true);
+  });
+
+  it("cannot adopt without a candidate context to answer", () => {
+    expect(
+      shouldAdoptLateRead({
+        superseded: false,
+        ok: true,
+        recordKey: "tab-a|2026-10",
+        candidateKey: null,
+      }),
+    ).toBe(false);
   });
 });
 

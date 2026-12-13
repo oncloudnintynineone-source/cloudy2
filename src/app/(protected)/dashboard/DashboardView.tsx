@@ -62,6 +62,7 @@ import {
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
+  IconCloudOff,
   IconLayoutGrid,
   IconLink,
   IconPlus,
@@ -185,7 +186,11 @@ import {
   type DashboardViewKind,
   type DashboardViewTab,
 } from "@/lib/dashboardViews/views";
-import { gridMonthsCovered, planDashboardSwitch } from "@/lib/dashboard/navigation";
+import {
+  gridMonthsCovered,
+  planDashboardSwitch,
+  PREVIEW_STALL_MS,
+} from "@/lib/dashboard/navigation";
 import {
   GRID_SLIDE_NEXT,
   GRID_SLIDE_PREV,
@@ -465,6 +470,17 @@ export interface DashboardViewProps extends DashboardSnapshot {
    * open then — it would edit the new tab with the old tab's selections.
    */
   dataViewId: string;
+  /**
+   * The read for the context the URL names failed or timed out, and nothing warm
+   * answers it. The grid then shows its own retryable failure **for that period**
+   * instead of the events of whichever period loaded last — the silent heal-back
+   * that read as "the calendar jumped to another month" (docs/loading-transitions.md
+   * §1.9.3). Only ever true while a record is held (the no-record case is
+   * `DashboardScreen`'s own retryable error).
+   */
+  contextLoadFailed: boolean;
+  /** Retry the read for the context on screen (the grid failure panel's action). */
+  onRetryContextLoad: () => void;
 }
 
 interface FormState {
@@ -1005,6 +1021,8 @@ function DashboardViewImpl({
   deepLinkEvent,
   deepLinkSettled,
   dataViewId,
+  contextLoadFailed,
+  onRetryContextLoad,
   scheduleUsers,
   allActiveUsers,
   inviteeDepartments,
@@ -1032,15 +1050,45 @@ function DashboardViewImpl({
     applyViewTab,
     prefetchContext,
   } = useDashboardData();
+  // The optimistic tab/period previews may lead the URL only while a router
+  // transition is running, and the transition ending is the one thing that clears
+  // the reported flag (the effect below). A transition whose `isPending` never
+  // toggles — a request that stalls without the router noticing, a nav Next
+  // dropped — would leave the flag true forever, and the previews would hold to
+  // their stall ceiling indefinitely: the chrome stranded on a period the URL
+  // never adopted. Arm the same ceiling the previews use, so the flag can never
+  // outlive the stall it exists to signal.
+  const navigationStallTimerRef = useRef<number | null>(null);
+  const clearNavigationStallTimer = useCallback(() => {
+    if (navigationStallTimerRef.current !== null) {
+      window.clearTimeout(navigationStallTimerRef.current);
+      navigationStallTimerRef.current = null;
+    }
+  }, []);
+  const markNavigationPending = useCallback(
+    (pending: boolean) => {
+      clearNavigationStallTimer();
+      if (pending) {
+        navigationStallTimerRef.current = window.setTimeout(() => {
+          navigationStallTimerRef.current = null;
+          reportNavigationPending(false);
+        }, PREVIEW_STALL_MS);
+      }
+      reportNavigationPending(pending);
+    },
+    [clearNavigationStallTimer, reportNavigationPending],
+  );
+  useEffect(() => clearNavigationStallTimer, [clearNavigationStallTimer]);
   const navigationTransitionSeenRef = useRef(false);
   useEffect(() => {
     if (isPending) {
       navigationTransitionSeenRef.current = true;
     } else if (navigationTransitionSeenRef.current) {
       navigationTransitionSeenRef.current = false;
+      clearNavigationStallTimer();
       reportNavigationPending(false);
     }
-  }, [isPending, reportNavigationPending]);
+  }, [isPending, reportNavigationPending, clearNavigationStallTimer]);
   // The active tab's renderer kind (Month/Week (H)/…). Booleans, the skeleton
   // chain and the period label key off this exactly like the old `view` prop.
   const view: ViewMode = activeView.kind;
@@ -2893,7 +2941,7 @@ function DashboardViewImpl({
       if (plainHref === currentHref) {
         return;
       }
-      reportNavigationPending(true);
+      markNavigationPending(true);
       startTransition(() => {
         // View state, not a destination (docs/ui-ux-improvements.md A4): period
         // steps and tab switches REPLACE the current history entry, so the
@@ -2903,7 +2951,7 @@ function DashboardViewImpl({
         router.replace(plainHref, { scroll: false });
       });
     },
-    [buildHref, router, startTransition, pathname, searchParams, reportNavigationPending],
+    [buildHref, router, startTransition, pathname, searchParams, markNavigationPending],
   );
 
   // A data-neutral URL update — an in-month day/week move. A plain replace,
@@ -2923,6 +2971,32 @@ function DashboardViewImpl({
       router.replace(plainHref, { scroll: false });
     },
     [buildHref, router, pathname, searchParams],
+  );
+
+  // A step's data read starts at tap time, not when its RSC navigation commits.
+  // `classifyDashboardFetch` deliberately skips a *cold* optimistic preview (its
+  // fetch input is built from the not-yet-committed URL), so on a slow connection
+  // a step whose navigation never landed left the tapped period never read: the
+  // chrome reverted and nothing had loaded underneath. Arming the read through the
+  // intent-prefetch path closes that gap — it already carries the target period and
+  // is deduped (held record, warm cache, in-flight read, same speculative key,
+  // offline, a data-equivalent tab whose data is already on screen), and its result
+  // lands in the warm cache, where `resolveDashboardNavigation` paints it the
+  // moment it arrives. In the normal case this is the same single read, only
+  // started a beat earlier.
+  const armStepRead = useCallback(
+    (updates: Record<string, string | null>) => {
+      const params = buildParams(updates);
+      const stepDate = params.get("date");
+      const stepMonth = stepDate ? stepDate.slice(0, 7) : params.get("month");
+      if (!stepMonth) return;
+      prefetchContext({
+        view: params.get("view") ?? shownTabId,
+        month: stepMonth,
+        date: stepDate,
+      });
+    },
+    [buildParams, prefetchContext, shownTabId],
   );
 
   const prefetchTimerRef = useRef<number | null>(null);
@@ -3157,6 +3231,7 @@ function DashboardViewImpl({
       // the adjacent month is preloaded).
       previewPeriodIfWarm({ month: next, date: null });
     });
+    armStepRead({ month: next, date: null });
     navigate({ month: next, date: null });
   }
 
@@ -3168,6 +3243,7 @@ function DashboardViewImpl({
       setShownDate(nextDate);
       setShownMonth(nextMonth);
     });
+    armStepRead({ date: nextDate, month: nextMonth });
     navigateLocal({ date: nextDate, month: nextMonth });
   }
 
@@ -3179,6 +3255,7 @@ function DashboardViewImpl({
       setShownDate(nextDate);
       setShownMonth(nextMonth);
     });
+    armStepRead({ date: nextDate, month: nextMonth });
     navigateLocal({ date: nextDate, month: nextMonth });
   }
 
@@ -3261,6 +3338,13 @@ function DashboardViewImpl({
       // A definition reload is not a Google force-refresh.
       params.delete("refresh");
       revalidate({ params });
+    } else {
+      // A cold tab tap otherwise reads only once the RSC navigation commits (the
+      // fetch decision can't build its input from a not-yet-committed URL), so a
+      // slow tap that never landed left the tapped tab never read. The held
+      // record already answers an equivalent tab, and a warm one paints from the
+      // cache — `prefetchContext` skips both.
+      armStepRead(target);
     }
     if (mode === "month") {
       if (view === "month") {
@@ -3304,12 +3388,14 @@ function DashboardViewImpl({
         setShownDate(today);
         setShownMonth(todayMonth);
       });
+      armStepRead({ date: today, month: todayMonth });
       navigateLocal({ date: today, month: todayMonth });
     } else {
       slidePeriodTo(shownMonth, todayMonth, () => {
         setShownMonth(todayMonth);
         previewPeriodIfWarm({ month: todayMonth, date: null });
       });
+      armStepRead({ month: todayMonth, date: null });
       navigate({ month: todayMonth, date: null });
     }
   }
@@ -3321,6 +3407,7 @@ function DashboardViewImpl({
       setShownDate(picked);
       setShownMonth(pickedMonth);
     });
+    armStepRead({ date: picked, month: pickedMonth });
     navigateLocal({ date: picked, month: pickedMonth });
   }
 
@@ -3329,6 +3416,7 @@ function DashboardViewImpl({
       setShownMonth(picked);
       previewPeriodIfWarm({ month: picked, date: null });
     });
+    armStepRead({ month: picked, date: null });
     navigate({ month: picked, date: null });
   }
 
@@ -3361,6 +3449,7 @@ function DashboardViewImpl({
       }
     });
     if (crossesMonth) {
+      armStepRead({ date: next, month: nextMonth });
       navigate({ date: next, month: nextMonth });
       return;
     }
@@ -3373,11 +3462,18 @@ function DashboardViewImpl({
   function shiftAgendaDay(delta: number) {
     if (agendaDate === null) return;
     const next = dayjs(agendaDate).add(delta, "day");
+    const nextDate = next.format("YYYY-MM-DD");
     setAgendaSlideDir(delta > 0 ? 1 : -1);
-    setAgendaDate(next.format("YYYY-MM-DD"));
+    setAgendaDate(nextDate);
     const nextMonth = next.format("YYYY-MM");
     if (nextMonth !== month) {
-      navigate({ month: nextMonth });
+      // Both params, always. `?date=` outranks `?month=` — on the server and in
+      // the request key — so a step that wrote only the month left the URL still
+      // naming the previous month's day: the read resolved *that* month and the
+      // grid snapped back a month after the step (docs/loading-transitions.md
+      // §1.9.3). Same shape as `applyAgendaDay`'s cross-month step above.
+      armStepRead({ date: nextDate, month: nextMonth });
+      navigate({ date: nextDate, month: nextMonth });
     }
   }
 
@@ -4850,7 +4946,7 @@ function DashboardViewImpl({
               marginInline: reclaimGutter ? "calc(-1 * var(--app-shell-padding))" : undefined,
             }}
           >
-            {view === "week" && week && (
+            {view === "week" && week && !contextLoadFailed && (
               <WeekDayLabelStrip
                 days={week}
                 hasGroups={scheduleResources.groups !== undefined}
@@ -4863,36 +4959,47 @@ function DashboardViewImpl({
             )}
             {/* Pinned hour rulers for the schedule views. Only rendered with the
             real grid (not skeleton/empty state) so the measured slot width is
-            meaningful; the Week one stacks beneath its day-label strip. */}
-            {!gridLoading && view === "week" && week && scheduleResources.resources.length > 0 && (
-              <TimeRulerStrip
-                hasGroups={scheduleResources.groups !== undefined}
-                resourceLabelWidth={scheduleLabelWidths.resource}
-                groupLabelWidth={scheduleLabelWidths.group}
-                chromeOffset={topChromeHeight}
-                stackBelowHeight="calc(var(--mantine-scale) * 2rem)"
-                innerRef={weekRulerRef}
-                days={7}
-                windowChangeRef={advanceWeekRulerRef}
-              />
-            )}
-            {!gridLoading && view === "schedule" && scheduleResources.resources.length > 0 && (
-              <TimeRulerStrip
-                hasGroups={scheduleResources.groups !== undefined}
-                resourceLabelWidth={scheduleLabelWidths.resource}
-                groupLabelWidth={scheduleLabelWidths.group}
-                chromeOffset={topChromeHeight}
-                innerRef={dayRulerRef}
-                windowChangeRef={advanceDayRulerRef}
-              />
-            )}
+            meaningful; the Week one stacks beneath its day-label strip. Never with
+            the grid's failure panel either: a ruler built from the held (older)
+            period's resources would dock above a panel that names a different
+            period. */}
+            {!gridLoading &&
+              !contextLoadFailed &&
+              view === "week" &&
+              week &&
+              scheduleResources.resources.length > 0 && (
+                <TimeRulerStrip
+                  hasGroups={scheduleResources.groups !== undefined}
+                  resourceLabelWidth={scheduleLabelWidths.resource}
+                  groupLabelWidth={scheduleLabelWidths.group}
+                  chromeOffset={topChromeHeight}
+                  stackBelowHeight="calc(var(--mantine-scale) * 2rem)"
+                  innerRef={weekRulerRef}
+                  days={7}
+                  windowChangeRef={advanceWeekRulerRef}
+                />
+              )}
+            {!gridLoading &&
+              !contextLoadFailed &&
+              view === "schedule" &&
+              scheduleResources.resources.length > 0 && (
+                <TimeRulerStrip
+                  hasGroups={scheduleResources.groups !== undefined}
+                  resourceLabelWidth={scheduleLabelWidths.resource}
+                  groupLabelWidth={scheduleLabelWidths.group}
+                  chromeOffset={topChromeHeight}
+                  innerRef={dayRulerRef}
+                  windowChangeRef={advanceDayRulerRef}
+                />
+              )}
             {/* Pinned weekday-initials strip for the Month view (replaces Mantine's
             own row, which scrolls away inside the grid's ScrollArea). Its track
             is sized to the zoomed grid so the initials stay over their columns. */}
             {/* Rendered during the month skeleton too: it is the real grid's
               header and lives outside the animated/view-transition box, so the
-              header never disappears or jumps mid-step. */}
-            {shownView === "month" && (
+              header never disappears or jumps mid-step. Not rendered with the
+              failure panel — there are no columns for the initials to sit over. */}
+            {shownView === "month" && !contextLoadFailed && (
               <MonthWeekdayStrip
                 chromeOffset={topChromeHeight}
                 innerRef={monthWeekdayTrackRef}
@@ -4951,7 +5058,19 @@ function DashboardViewImpl({
                   </>
                 }
               >
-                {view === "month" ? (
+                {contextLoadFailed ? (
+                  // The read for this exact context failed or timed out. The URL
+                  // stays authoritative, so the chrome still names the period the
+                  // user asked for and the grid says what is missing instead of
+                  // repainting whichever period loaded last (docs/loading-transitions.md
+                  // §1.9.3). One retry, and the grid skeleton is its loading signal.
+                  <EmptyState
+                    icon={<IconCloudOff size={22} />}
+                    description={`Couldn't load ${periodLabel}. Check your connection and try again.`}
+                    actionLabel="Retry"
+                    onAction={onRetryContextLoad}
+                  />
+                ) : view === "month" ? (
                   <MonthView
                     // While an adjacent month is loading, anchor the grid to the tapped
                     // month (`shownMonth`) so it draws immediately from the held events

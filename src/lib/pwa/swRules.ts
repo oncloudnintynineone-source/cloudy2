@@ -232,6 +232,42 @@ export function newestSavedView(entries: readonly SavedViewEntry[]): SavedViewEn
   return best;
 }
 
+/** The path half of a saved-entry URL, or null when it cannot be parsed. */
+function pathOf(url: string): string | null {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The newest saved entry for the *same page* the navigation asked for — the
+ * offline fallback's first choice. Saved documents differ only in their query
+ * (`/dashboard?month=…`, `?view=…`), so matching on the path and taking the
+ * newest copy is the closest thing to what the user asked for. Without it the
+ * fallback answered an offline month step with whatever unrelated route was saved
+ * most recently (a Parade State render, a settings list), which reads to the user
+ * as the calendar jumping to a different view. Falls back to null — the caller
+ * still has `newestSavedView` as the anything-is-better-than-nothing answer, and
+ * the branded offline page below that.
+ *
+ * An entry identical to the requested URL is never offered: redirecting to the
+ * address that just failed is a loop, not a fallback. An unparseable entry is
+ * skipped.
+ */
+export function savedViewForPath(
+  entries: readonly SavedViewEntry[],
+  requestUrl: string,
+): SavedViewEntry | null {
+  const requested = pathOf(requestUrl);
+  if (requested === null) return null;
+  const samePath = entries.filter(
+    (entry) => entry.url !== requestUrl && pathOf(entry.url) === requested,
+  );
+  return newestSavedView(samePath);
+}
+
 /**
  * How recently a cached document must have been stored for it to count as up to
  * date. A cached document is *always* served instantly (§1.5 of
