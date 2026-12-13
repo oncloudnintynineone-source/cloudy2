@@ -18,6 +18,7 @@ import {
   isStartUrlRequest,
   newestSavedView,
   rscCacheName,
+  savedViewForPath,
   shouldStoreDocumentResponse,
   shouldStoreRscResponse,
   stampDocument,
@@ -117,13 +118,16 @@ async function stampCachedResponse(cachedResponse: Response): Promise<Response> 
   }
 }
 
-// The most recently saved document in this build's document cache, or null.
-// Used by the offline fallback (which needs the saved-at time only to pick the
-// newest entry). Redirecting (rather than body-swapping a different view under
-// the requested URL) keeps the browser URL agreeing with the served page, so
-// the served page hydrates cleanly — it already carries the amber OfflineBanner
-// (and the `window.__C2_STAMP__` reconcile stamp).
-async function lastSavedViewEntry(): Promise<SavedViewEntry | null> {
+// Every saved document in this build's document cache, with the `Date` header as
+// epoch ms (`null` when missing/unparseable). The offline fallback picks from this
+// list in one pass: the newest copy of the requested page first, the newest copy
+// of anything as the fallback. Redirecting (rather than body-swapping a different
+// route's HTML under the requested URL) makes the served document the one that
+// renders the route it carries, so the page hydrates cleanly; Chrome resolves the
+// redirect inside the same navigation, so the address bar keeps the URL the user
+// asked for and the copy lands in the cache under it — the next offline visit to
+// that URL is a plain cache hit (stamped, with the amber OfflineBanner).
+async function savedViewEntries(): Promise<SavedViewEntry[]> {
   const cache = await caches.open(APP_DOCUMENT_CACHE);
   const entries: SavedViewEntry[] = [];
   for (const key of await cache.keys()) {
@@ -133,11 +137,7 @@ async function lastSavedViewEntry(): Promise<SavedViewEntry | null> {
     const parsed = dateHeader ? Date.parse(dateHeader) : NaN;
     entries.push({ url: key.url, savedAtMs: Number.isNaN(parsed) ? null : parsed });
   }
-  return newestSavedView(entries);
-}
-
-async function lastSavedDocumentUrl(): Promise<string | null> {
-  return (await lastSavedViewEntry())?.url ?? null;
+  return entries;
 }
 
 // The absolute-last-resort offline page: a self-contained branded copy of
@@ -185,20 +185,26 @@ p+p{margin-top:10px}
 </html>`;
 
 // Offline navigation fallback. When a navigation has neither a cache hit for
-// its exact URL nor a working network, redirect to the most recently saved
-// view's own URL whenever one exists — for a query-less request (icon tap on
-// the start URL, bare F5) it is the obvious intent, and for a deep link with a
-// query (?view=…&date=…) that was never visited it is still far more useful
-// than a dead end. Redirecting (rather than serving the saved body under the
-// requested URL) keeps the browser URL agreeing with the rendered view, so the
-// served page hydrates cleanly. Exact-visit deep links resolve from the SWR
+// its exact URL nor a working network, redirect to a saved document — preferring
+// the newest saved copy of the *same page* (matched on its path, params ignored):
+// an offline month step comes back as the calendar at the period last on screen,
+// not as whichever unrelated route happened to be saved most recently, which read
+// to users as the calendar jumping to another view. Only when the cache holds
+// nothing for that path does the most recently saved view of any route answer —
+// for a deep link (?view=…&date=…) that was never visited that is still far more
+// useful than a dead end. Redirecting (rather than serving the saved body under
+// the requested URL) makes the served document the one that renders the route it
+// carries, so the page hydrates cleanly — Chrome resolves the redirect inside the
+// same navigation, so the address bar keeps the requested URL. Exact-visit deep
+// links resolve from the SWR
 // cache before this, and /login is never routed here
 // (isCacheableDocumentRequest excludes it). With nothing usable → the branded
 // explainer.
 async function serveOfflineDocument(request: Request): Promise<Response | undefined> {
   if (request.method === "GET" && request.mode === "navigate") {
-    const lastSavedUrl = await lastSavedDocumentUrl().catch(() => null);
-    if (lastSavedUrl) return Response.redirect(lastSavedUrl, 302);
+    const entries = await savedViewEntries().catch(() => [] as SavedViewEntry[]);
+    const saved = savedViewForPath(entries, request.url) ?? newestSavedView(entries);
+    if (saved) return Response.redirect(saved.url, 302);
   }
   // `offline.html` is precached, but Serwist stores precache entries under a
   // revisioned cache key (…?__WB_REVISION__=<hash>), so a bare

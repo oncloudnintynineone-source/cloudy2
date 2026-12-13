@@ -18,6 +18,7 @@ import {
   needsReconcile,
   newestSavedView,
   rscCacheName,
+  savedViewForPath,
   shouldPromptForUpdate,
   shouldStoreDocumentResponse,
   shouldStoreRscResponse,
@@ -449,6 +450,73 @@ describe("swRules", () => {
         url: `${ORIGIN}/a`,
         savedAtMs: null,
       });
+    });
+  });
+
+  describe("savedViewForPath", () => {
+    it("prefers the newest copy of the requested path over a newer other page", () => {
+      expect(
+        savedViewForPath(
+          [
+            { url: `${ORIGIN}/dashboard?month=2026-11`, savedAtMs: 2000 },
+            { url: `${ORIGIN}/parade-state`, savedAtMs: 9000 },
+            { url: `${ORIGIN}/dashboard?month=2026-12`, savedAtMs: 3000 },
+          ],
+          `${ORIGIN}/dashboard?month=2026-10`,
+        ),
+      ).toEqual({ url: `${ORIGIN}/dashboard?month=2026-12`, savedAtMs: 3000 });
+    });
+
+    it("matches on the path alone, so a different period still finds the page", () => {
+      expect(
+        savedViewForPath(
+          [{ url: `${ORIGIN}/dashboard?view=leave`, savedAtMs: 1000 }],
+          `${ORIGIN}/dashboard?date=2026-12-24`,
+        ),
+      ).toEqual({ url: `${ORIGIN}/dashboard?view=leave`, savedAtMs: 1000 });
+    });
+
+    it("returns null when the cache holds no copy of that page", () => {
+      expect(
+        savedViewForPath(
+          [
+            { url: `${ORIGIN}/parade-state`, savedAtMs: 9000 },
+            { url: `${ORIGIN}/contacts`, savedAtMs: 1000 },
+          ],
+          `${ORIGIN}/dashboard`,
+        ),
+      ).toBeNull();
+    });
+
+    it("never offers the exact URL that just failed (a redirect to itself)", () => {
+      expect(
+        savedViewForPath(
+          [
+            { url: `${ORIGIN}/dashboard?month=2026-12`, savedAtMs: 5000 },
+            { url: `${ORIGIN}/dashboard?month=2026-11`, savedAtMs: 4000 },
+          ],
+          `${ORIGIN}/dashboard?month=2026-12`,
+        ),
+      ).toEqual({ url: `${ORIGIN}/dashboard?month=2026-11`, savedAtMs: 4000 });
+    });
+
+    it("returns null for an empty list and for an unparseable request", () => {
+      expect(savedViewForPath([], `${ORIGIN}/dashboard`)).toBeNull();
+      expect(
+        savedViewForPath([{ url: `${ORIGIN}/dashboard`, savedAtMs: 1 }], "not a url"),
+      ).toBeNull();
+    });
+
+    it("skips an entry whose URL cannot be parsed", () => {
+      expect(
+        savedViewForPath(
+          [
+            { url: "%%%broken", savedAtMs: 9999 },
+            { url: `${ORIGIN}/settings/users?tab=calendars`, savedAtMs: 100 },
+          ],
+          `${ORIGIN}/settings/users`,
+        ),
+      ).toEqual({ url: `${ORIGIN}/settings/users?tab=calendars`, savedAtMs: 100 });
     });
   });
 

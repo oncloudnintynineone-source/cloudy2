@@ -36,11 +36,13 @@ import {
 import {
   candidateKeyForUrl,
   classifyDashboardFetch,
+  equivalentTab,
   periodPreviewMatchesUrl,
   periodPreviewRevertDelayMs,
   pickColdPaintRecord,
   previewRevertDelayMs,
   resolveDashboardNavigation,
+  shouldAdoptLateRead,
   type PeriodPreview,
 } from "@/lib/dashboard/navigation";
 import { isUuid } from "@/lib/uuid";
@@ -75,10 +77,16 @@ interface DashboardScreenProps {
 /**
  * Upper bound on the first-load dashboard read. A cold backend can legitimately
  * take several seconds, but a request that never settles must not leave the
- * full-area skeleton on screen forever — past this the client gives up waiting
- * and (when nothing is cached to fall back on) shows a retryable error instead.
+ * full-area skeleton on screen forever — past this the client stops waiting and
+ * (when nothing is cached to fall back on) shows a retryable error instead. When
+ * a record is held the grid shows its retry panel for that context; the request
+ * itself is not cancelled, so a read that lands afterwards is still applied when
+ * it answers the URL (`adoptLateRead`).
  */
 const DASHBOARD_LOAD_TIMEOUT_MS = 20_000;
+
+/** The load route's success branch, once `ok` has been checked. */
+type FreshLoadResult = Extract<LoadDashboardDataResult, { ok: true }>;
 
 /**
  * Fold a burst of context changes (a held month chevron, a rapid tab + date
@@ -182,8 +190,10 @@ export function DashboardScreen({
   useEffect(() => {
     busyRef.current = busy;
   }, [busy]);
-  // The candidate request key whose fetch last failed, so the view can heal back
-  // to the held tab on a failed/offline navigation (see the presentation below).
+  // The candidate request key whose read last failed. Surfaced (only while the
+  // URL still names that exact context) as the grid's retryable failure, so a
+  // failed read never repaints the previously loaded tab/period (see
+  // `resolveDashboardNavigation`). Cleared by any read that answers it.
   const [failedContextKey, setFailedContextKey] = useState<string | null>(null);
   // True when a read failed while nothing was cached to fall back on, so the
   // screen shows a retryable error instead of an endless skeleton.
@@ -334,6 +344,64 @@ export function DashboardScreen({
 
   useReportActivity(refreshing, "dashboard:refresh");
 
+  // Paint a read that answered, and remember it for the warm cache + next cold
+  // open. Shared by the awaited read and by a read that lands after its ceiling.
+  const applyFreshResult = useCallback(
+    (result: FreshLoadResult) => {
+      hasFreshRef.current = true;
+      setSource("fresh");
+      setFailedContextKey(null);
+      setLoadFailed(false);
+      setRecord(result.record);
+      setWarmRecords((current) => {
+        const next = new Map(current);
+        next.set(result.record.context.requestKey, result.record);
+        return next;
+      });
+      void writeDashboardSnapshot(userId, result.record.data, result.record.context);
+    },
+    [userId, setWarmRecords],
+  );
+
+  // The load ceiling stops the *waiting*, not the request (`withTimeout` has
+  // nothing to cancel), so on a slow-but-alive connection the read for the
+  // context the user is still looking at can land seconds after we gave up on
+  // it. Adopting it is what stops a timed-out month from staying broken until the
+  // next navigation; `shouldAdoptLateRead` keeps that honest — newest read, ok,
+  // and still answering the URL. Anything else is only worth caching, never
+  // painting: displaying a read for a period the user has since left is exactly
+  // the "the calendar jumped on me" report.
+  const adoptLateRead = useCallback(
+    (result: LoadDashboardDataResult, requestId: number) => {
+      if (!result.ok) return;
+      const params = paramsRef.current;
+      const candidateKey = candidateKeyForUrl(recordRef.current, {
+        view: params.get("view"),
+        month: params.get("month"),
+        date: params.get("date"),
+      });
+      const recordKey = result.record.context.requestKey;
+      if (
+        shouldAdoptLateRead({
+          superseded: requestId !== requestIdRef.current,
+          ok: true,
+          recordKey,
+          candidateKey,
+        })
+      ) {
+        mark("c2:dashboard:fetch-late-adopt");
+        applyFreshResult(result);
+        return;
+      }
+      if (candidateKey === recordKey) return;
+      setWarmRecords((warm) =>
+        warm.has(recordKey) ? warm : new Map(warm).set(recordKey, result.record),
+      );
+      void writeDashboardSnapshot(userId, result.record.data, result.record.context);
+    },
+    [applyFreshResult, setWarmRecords, userId],
+  );
+
   const fetchFresh = useCallback(
     async (overrideParams?: URLSearchParams) => {
       const requestId = ++requestIdRef.current;
@@ -346,8 +414,9 @@ export function DashboardScreen({
       // the navigation is about to push, so the fetch carries the new period
       // instead of racing the not-yet-committed address.
       const params = overrideParams ?? paramsRef.current;
-      // The context this read answers, so a failure is attributed to it (and only
-      // it) for the presentation's heal-back to the held tab.
+      // The context this read answers, so a failure is attributed to exactly it:
+      // the presentation surfaces the retry affordance for that period and keeps
+      // the URL's own period on screen (docs/loading-transitions.md §1.9.3).
       const attemptedKey = candidateKeyForUrl(recordRef.current, {
         view: params.get("view"),
         month: params.get("month"),
@@ -420,34 +489,42 @@ export function DashboardScreen({
         }
 
         if (result === null && requestId === requestIdRef.current) {
-          result = await withTimeout(
-            postJson<LoadDashboardDataResult>("/api/dashboard/load", inputFromParams(params), {
-              signal: controller.signal,
-              priority: "high",
-            }),
-            DASHBOARD_LOAD_TIMEOUT_MS,
+          const pending = postJson<LoadDashboardDataResult>(
+            "/api/dashboard/load",
+            inputFromParams(params),
+            { signal: controller.signal, priority: "high" },
           );
+          // Keep listening past the ceiling: the request itself keeps running, so
+          // a read that arrives after this leg gave up can still fix the period on
+          // screen. `abandoned` is set only once this leg has truly given up, so
+          // the awaited path below stays the single applier on the normal path.
+          let abandoned = false;
+          void pending.then(
+            (late) => {
+              if (abandoned) adoptLateRead(late, requestId);
+            },
+            () => {},
+          );
+          try {
+            result = await withTimeout(pending, DASHBOARD_LOAD_TIMEOUT_MS);
+          } catch (error) {
+            abandoned = true;
+            throw error;
+          }
         }
         if (result === null || requestId !== requestIdRef.current) return;
         mark("c2:dashboard:fetch-end");
         if (result.ok) {
-          hasFreshRef.current = true;
-          setSource("fresh");
-          setFailedContextKey(null);
-          setLoadFailed(false);
-          setRecord(result.record);
-          setWarmRecords((current) => {
-            const next = new Map(current);
-            next.set(result.record.context.requestKey, result.record);
-            return next;
-          });
-          void writeDashboardSnapshot(userId, result.record.data, result.record.context);
+          applyFreshResult(result);
         } else {
+          mark("c2:dashboard:fetch-failed");
           setFailedContextKey(attemptedKey);
           if (recordRef.current === null) setLoadFailed(true);
         }
-        // A failed read keeps the cached snapshot on screen (offline reads work);
-        // the OfflineBanner is the user-facing signal.
+        // A failed read keeps the cached snapshot on screen (offline reads work),
+        // but it no longer *repaints* an older period under the current URL: the
+        // grid shows its retryable failure for that context, and `OfflineBanner`
+        // stays the global signal.
       } catch (error) {
         if (isUnauthorized(error)) {
           // The session expired mid-read: the next authenticated page would
@@ -459,6 +536,7 @@ export function DashboardScreen({
         if (isAbortError(error)) return;
         // Network/session failures: keep the cached render.
         if (requestId === requestIdRef.current) {
+          mark("c2:dashboard:fetch-failed");
           setFailedContextKey(attemptedKey);
           if (recordRef.current === null) setLoadFailed(true);
         }
@@ -472,13 +550,24 @@ export function DashboardScreen({
         }
       }
     },
-    [userId, setWarmRecords, router],
+    [userId, router, applyFreshResult, adoptLateRead],
   );
 
   // Retry the first read after the retryable error screen (no cached data to
   // fall back on). Clearing the flag flips the screen back to the skeleton.
   const retryInitialLoad = useCallback(() => {
     setLoadFailed(false);
+    void fetchFresh();
+  }, [fetchFresh]);
+
+  // Retry the read for the context the URL names while a cached snapshot is
+  // already on screen (the grid's own retry action). This deliberately calls the
+  // read directly instead of going through `classifyDashboardFetch`: a warm entry
+  // for that key must not make the retry a no-op, since a warm entry is exactly
+  // what a stale/superseded read can leave behind. Clearing the failed key flips
+  // the grid back to its skeleton, which is the loading signal.
+  const retryContextLoad = useCallback(() => {
+    setFailedContextKey(null);
     void fetchFresh();
   }, [fetchFresh]);
 
@@ -499,6 +588,12 @@ export function DashboardScreen({
       if (warmRecordsRef.current.has(key)) return;
       if (speculativeRef.current?.key === key) return;
       if (activeLoadKeyRef.current === key) return;
+      // The held record already answers this exact context (an in-month day move,
+      // a re-tap of the period on screen): a warm-up here would be a pure extra
+      // read. Same for a data-equivalent tab, whose events are already rendered —
+      // the local swap in `classifyDashboardFetch` answers that tap with no read.
+      if (key === current.context.requestKey) return;
+      if (equivalentTab(current, target.view, target.month, target.date)) return;
       speculativeRef.current?.controller.abort();
       const controller = new AbortController();
       const generation = prefetchGenerationRef.current;
@@ -1123,6 +1218,8 @@ export function DashboardScreen({
           initialDetailEventId={initialDetailEventId}
           deepLinkEvent={deepLinkTarget}
           deepLinkSettled={deepLinkSettled}
+          contextLoadFailed={navigation.contextLoadFailed}
+          onRetryContextLoad={retryContextLoad}
         />
       </DashboardTabStatusProvider>
     </DashboardDataProvider>

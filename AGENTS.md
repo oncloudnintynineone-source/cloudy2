@@ -109,7 +109,12 @@ doc content here.
   `router.refresh()`. An inline boot script in `page.tsx` starts the first
   `/api/dashboard/load` before hydration (adopted only on a matching user/URL signature
   within 15 s), and the active tab's **period intent prefetch** warms its target
-  period on hover/focus/press (one deduped speculative request, adopted by the step). These reads
+  period on hover/focus/press (one deduped speculative request, adopted by the step); a step also
+   arms that read **at tap time** (`armStepRead`), so a cold target has its read in flight from the
+   press and not only after the RSC commit — a stalled navigation otherwise had no read at all.
+   A read that fails or times out holds the URL's period and shows a retry in the grid, and a read
+   that lands late is adopted only while it still answers the URL
+   (`shouldAdoptLateRead`, [docs/loading-transitions.md](docs/loading-transitions.md) §1.9.3). These reads
   are route handlers, **not server actions**, on purpose:
   Next serializes server actions client-side, so a background warm-up would otherwise
   delay the user's next save/read; the load is also abortable and debounced. After the
@@ -481,7 +486,10 @@ the floating fullscreen button — never over the canvas
   wins); `clearUiState()` runs on sign-out. Design: [docs/ui-state.md](docs/ui-state.md).
 - **PWA offline & instant open** (Serwist, `src/app/sw.ts`): the start URL `/` answers with
   the **precached shell unconditionally** (never redirect from it); the document cache is
-  served at any age and reconciled after paint by `useStaleDocumentReconcile` (the one
+  served at any age and reconciled after paint by `useStaleDocumentReconcile` (offline
+  navigations fall back to the newest saved copy of the **same page** first —
+  `savedViewForPath` — and only when the cache holds nothing for that path to the
+  newest saved view of any route; the one
   `router.refresh()` site that must **not** invalidate the document cache). Return-from-
   background auto-refresh via `useInactivityRefresh` + `SWUpdateNotice` (the SW runs
   `skipWaiting: false`; `GET /api/version` is polled while visible and the Toast Notification

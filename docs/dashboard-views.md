@@ -953,7 +953,12 @@ directly ([`events-cache.md`](events-cache.md)):
   [`pwa-offline.md`](pwa-offline.md) §1.18). A tab's `/api/dashboard/load` runs only
   when it is tapped — never on hover/focus/press — so a tab the user
   never opens ships no payload. The old all-tab union read was the
-  largest source of Neon egress ([`neon-usage.md`](neon-usage.md)).
+  largest source of Neon egress ([`neon-usage.md`](neon-usage.md)). "Tapped" means
+  **at tap time**: the step's own read is armed through the same deduped
+  speculative path the chevron hover uses (`armStepRead` → `prefetchContext`),
+  because the RSC-commit-gated decision skipped a cold target — on a slow
+  connection that left a tapped period with no read in flight at all
+  ([`loading-transitions.md`](loading-transitions.md) §1.9.3).
 - **Tab switches are optimistic, decoupled from the router.** A tap sets a
   `previewView` in `DashboardDataContext`; `DashboardScreen` resolves the
   displayed context from `previewView ?? searchParams.view`, so a warm tab paints
@@ -962,8 +967,10 @@ directly ([`events-cache.md`](events-cache.md)):
   the only lag). The `router.push` still runs for persistence/back-forward; the
   preview is transition-aware: it stays while `DashboardView` reports a pending
   router transition, clears once `?view=` catches up, and reverts immediately if
-  the transition ends without the URL matching. A long `PREVIEW_STALL_MS` is only
-  a safety net for a transition that never resolves. `DashboardView` also
+  the transition ends without the URL matching. That report goes through
+  `markNavigationPending`, which arms a `PREVIEW_STALL_MS` watchdog, so a transition
+   that never produces a pending edge still releases the preview on the same ceiling
+   (`DashboardView` clears the timer on the pending edge and on unmount). `DashboardView` also
   `router.prefetch`es a tab's clean target URL on intent (hover/focus/press), so
   the URL catches up promptly without prefetching every tab on every date change.
   (`docs/loading-transitions.md` §1.10/§1.13.2.)

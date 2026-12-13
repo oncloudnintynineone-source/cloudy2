@@ -11096,6 +11096,84 @@ the only console message a pre-existing dev-mode hydration warning unrelated to 
 **Schema.** `drizzle/0076_silly_lockheed.sql` drops `settings.saved_event_toast_variant` — commit it
 with `drizzle/meta/`; the migration auto-applies on push per environment.
 
+## The calendar holds the URL's period when its read fails (1.466)
+
+Reports said the calendar "sometimes jumps to a different month, or a different view
+entirely", in poor network conditions. The cause was in `resolvePresentation`: when the
+URL named a period the held record did not cover and no read answered it, the presentation
+**healed back** to the held record's tab and period — so a failed or stalled step swapped a
+different month (or a different tab) onto the screen under a URL naming another. The failed
+read itself was invisible: `setLoadFailed(true)` was gated on "no record held yet", so with
+any record in hand the user simply saw someone else's period with no explanation.
+
+- **The URL is authoritative** — the heal-back is deleted, not parked. `resolvePresentation`
+  now reports `failed` (the asked candidate is the one whose read failed) and `askedMonth`,
+  and `resolveDashboardNavigation` exposes `contextLoadFailed` and holds `month` at the URL's
+  period while a read has failed. Unit-tested in `src/lib/dashboard/navigation.test.ts`.
+- **The failure is in the grid** — `DashboardView` opens the shared `EmptyState`
+  (`IconCloudOff`) at the head of the `CrossfadeSwap` chain: *"Couldn't load July 2027.
+  Check your connection and try again."* with one **Retry** action wired to
+  `DashboardScreen.retryContextLoad`, which bypasses `classifyDashboardFetch` (the failing
+  candidate is no longer a skip). The pinned strips (`MonthWeekdayStrip`, `WeekDayLabelStrip`,
+  both `TimeRulerStrip`s) stand down while the failure stands, so no pinned labels frame a
+  grid that isn't there.
+- **A read that lands late is adopted only while it still answers the URL** — `withTimeout`
+  never cancels the POST, so the screen keeps its promise past the timeout (`abandoned` flag)
+  and `adoptLateRead` paints it only when `shouldAdoptLateRead` (pure, unit-tested) says the
+  record still matches the candidate the URL asks for; a stale answer is cached, never painted.
+- **The tap arms its own data read** — `armStepRead` fires `prefetchContext` at press for
+  every period step (`shiftMonth`/`shiftDay`/`shiftWeek`/`goToday`/`pickDate`/`pickMonth`/
+  `applyAgendaDay`/`shiftAgendaDay`/`switchTab`). Before this, a cold step had no read in
+  flight at all: `classifyDashboardFetch` returns `skip` while a period preview is pending and
+  `fetchFresh` reads `paramsRef.current`, so the read only started after the RSC commit.
+- **The preview cannot strand** — `navigate()` calls `markNavigationPending(true)`, which arms
+  a `PREVIEW_STALL_MS` (20 s) watchdog so a transition that never produces a pending router
+  edge still releases the optimistic chrome on the same ceiling; cleared on the edge and on
+  unmount.
+- **Every period carries both params** — `shiftAgendaDay` wrote `{month}` alone, so a stale
+  `?date=` still won the anchor and the agenda jumped back a month at a month edge; it now
+  writes `{date, month}` together and arms the step read.
+- **Offline navigations come back as the same page** — pure `savedViewForPath(entries,
+  requestUrl)` (`src/lib/pwa/swRules.ts`) makes `serveOfflineDocument` prefer the newest saved
+  copy of the requested **path** (params ignored); `newestSavedView` answers only when the
+  cache holds nothing for that path, and the URL that just failed is never offered.
+- **Two perf marks, no telemetry sink** — `c2:dashboard:fetch-failed` and
+  `c2:dashboard:fetch-late-adopt` (`performance.mark`, `src/lib/perf/marks.ts`).
+
+**Deliberately unchanged.** `requestId`/`AbortController` supersede ordering, boot adoption
+(`userId` + `dashboardBootSignature`, 15 s), `WARM_SNAPSHOT_FRESH_MS`, the ±1-month preload
+windows, the `previewView`/`previewPeriod` machinery, `OfflineBanner`, the no-record
+`EmptyState`, and `DashboardDataContext`. An RSC navigation that never lands still reverts the
+optimistic chrome (Next keeps the URL); what changed is that nothing else is allowed to rename
+the period the user asked for.
+
+**Docs.** [docs/loading-transitions.md](docs/loading-transitions.md) §1.9.3 (new) + the §1.16
+file-index rows; [docs/pwa-offline.md](docs/pwa-offline.md) §1.9/§1.13 — also corrected: Chrome
+resolves the SW's 302 inside the same navigation, so the address bar keeps the requested URL
+and the chosen copy is stored under it;
+[docs/dashboard-views.md](docs/dashboard-views.md) §1.4; `AGENTS.md` dashboard + PWA bullets.
+
+**Verification.** `pnpm lint` 0 errors / 1 pre-existing warning
+(`src/lib/metrics/running.test.ts:16:25`), `pnpm typecheck` clean, `pnpm test` 181 files /
+2414 tests (15 new cases), `pnpm build` exit 0. Rendered in headless Chrome over raw CDP (no
+browser MCP configured): with warm-up preloads blocked so every step is cold, a working read
+painted June 2027 and the next step's read was failed at the network — the URL went to
+`?month=2027-07`, the grid showed *"Couldn't load July 2027. Check your connection and try
+again."* + **Retry**, month grids 1 → 0, `.c2-glass-surface` 5 → 4 (the pinned weekday strip
+stood down), and `performance.getEntriesByType("mark")` carried `c2:dashboard:fetch-failed` twice
+(the tap-armed read and the post-commit one). **Retry** put the July grid back with the URL
+unchanged. Measured rather than eyeballed (this session's model has no image input): at
+1440×900 light the panel box is 1168×175 at x256 — the grid column, beside the 256px sidebar —
+with a 22×22 icon centred at x829 and a 72×36 **Retry** on `rgb(219,230,250)`, 0 px horizontal
+overflow and 0 elements clipped by the viewport; at 390×844 dark it is 358×195 at x16 with the
+dark-scheme `rgb(4,23,51)` button on a `rgb(36,36,36)` body. Offline: with the newest saved
+document being `/settings/users`, an offline navigation to the never-saved
+`/dashboard?month=2027-11` served a **dashboard** document (app shell + calendar boot copy),
+and an offline navigation on a path with its own copies answered from that path. `APP_VERSION`
+→ `2026.12.13-1`.
+
+**Schema.** No schema change — no `pnpm db:migrate`.
+
 
 
 
