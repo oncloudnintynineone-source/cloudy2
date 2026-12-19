@@ -149,6 +149,7 @@ import { useChromeHide } from "@/lib/ui/chromeHide";
 import { useGridPan } from "@/lib/ui/gridPan";
 import { useImmersiveMode } from "@/lib/ui/immersiveMode";
 import { useIsOffline } from "@/lib/ui/onlineStatus";
+import { pickRailChrome } from "@/lib/ui/railChrome";
 import {
   clampMonthZoom,
   monthFillEvents,
@@ -956,36 +957,6 @@ const CHIP_DISCARD_MIN = 92;
 const CHIP_TEXT_MIN = 160;
 const CHIP_DETAIL_MIN = 220;
 
-// The desktop row's width budgets, MEASURED in the browser (two independent
-// probes agree) rather than estimated — the old single 840px threshold was a
-// guess and left the rail just 131-187px of strip at the moment it appeared,
-// about one sliver of a tab.
-//
-// `ROW_CHROME_PX` is everything in the row except the rail and the Back-to-Today
-// pill: divider + period-label floor + ‹ › + the two labelled actions + filter +
-// date + the rail's own ⌄, plus the gaps between them. Read off `row - railStride`
-// at two row widths (1168 → 515, 1008 → 355) and confirmed from the off-today
-// pass (1344 → 574, with the single-view rail's ⌄ absent: +40 ⇒ 814).
-const ROW_CHROME_PX = 653;
-// What the two action labels cost over their icon squares: "New event" 125 and
-// "Quick links" 127 measured, against 36px squares.
-const ACTION_LABEL_PX = 180;
-// The labelled Back-to-Today pill plus its gap. It is inside the rail's budget
-// on purpose: the pill never has to collapse to its icon any more.
-const TODAY_PILL_PX = 156;
-// The strip the views must get before the rail is worth choosing: ~three short
-// names, or two of the long ones, plus the rail's own +/⌄.
-const RAIL_MIN_STRIP_PX = 370;
-// Rail instead of the compact navigator: the actions have already given up their
-// labels, so this is the row that still leaves the strip whole. ≈ a 1271px window
-// with the 240px sidebar open (≈1095px with it collapsed to the icon rail).
-const RAIL_MIN_ROW_PX = ROW_CHROME_PX - ACTION_LABEL_PX + TODAY_PILL_PX + RAIL_MIN_STRIP_PX;
-// The two actions regain their labels once the row can pay for them *and* keep
-// the strip whole — ≈ a 1451px window open, ≈1275px collapsed. Between the two
-// thresholds the rail is full-width with square actions, which is what lets a
-// 1280px laptop keep its views instead of folding them into the navigator.
-const RAIL_LABEL_ACTIONS_ROW_PX = ROW_CHROME_PX + TODAY_PILL_PX + RAIL_MIN_STRIP_PX;
-
 function DashboardViewImpl({
   month,
   date,
@@ -1257,16 +1228,16 @@ function DashboardViewImpl({
   // row never has to squeeze the period label or fold the views into a sliver.
   // Both are width-driven, like `isNarrowDesktop`: the row shape can never change
   // as the user pages months, and the vertical saving is identical either way.
-  const useRailChrome =
-    desktopChrome === "rail" && isDesktopWide && chromeRowWidth >= RAIL_MIN_ROW_PX;
+  // The budget and the decision live in `src/lib/ui/railChrome.ts` (pure,
+  // unit-tested); the measurement stays here — the row element's own
+  // `offsetWidth`, so the collapsible sidebar counts for free.
+  const { useRail: useRailChrome, iconOnlyActions } = pickRailChrome({
+    desktopChrome,
+    isWideDesktop: isDesktopWide,
+    isNarrowDesktop,
+    rowWidth: chromeRowWidth,
+  });
   const isCompactRow = isDesktop && !useRailChrome;
-  // The rail's two tiers: while the row cannot pay for both labels *and* leave
-  // the strip whole, the primary actions become icon squares (their labels come
-  // back above `RAIL_LABEL_ACTIONS_ROW_PX`). Deliberately rail-scoped — the
-  // compact slab already decides its own action size (`isNarrowDesktop`), and it
-  // has room for the labels at every width it renders.
-  const iconOnlyActions =
-    isNarrowDesktop || (useRailChrome && chromeRowWidth < RAIL_LABEL_ACTIONS_ROW_PX);
 
   // The event wizard modal scales with the viewport: it keeps phone widths
   // (xs/sm) below the desktop band, holds md (440px) across the narrow

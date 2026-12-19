@@ -304,7 +304,7 @@ doc content here.
     own measured `offsetWidth` is under `RAIL_MIN_ROW_PX` (999 — ≈1271px window with the sidebar
     open), which includes every width below 800px — measured, never
     viewport-derived, so the user-collapsible sidebar counts and swapping shapes
-    cannot change the measurement. Width-driven only, like `isNarrowDesktop`, so
+    cannot change the measurement. The budget and the rail decision are pure + unit-tested in `src/lib/ui/railChrome.ts`. Width-driven only, like `isNarrowDesktop`, so
     it cannot flip as months are paged; the old short-viewport trigger
     (`compactDesktopForHeight` / `src/lib/ui/dashboardChrome.ts` + its tests) is
     **deleted, not parked**. New-event / Quick links go icon-only in two places: the
