@@ -4013,7 +4013,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   not parked** — with the rail's floor now above it, `.c2-nav-row` and its `@container` could never
   match again. Docs: [`dashboard-views.md`](docs/dashboard-views.md) §1.1,
   [`desktop-responsive.md`](docs/desktop-responsive.md) §1.4, [`feature-flags.md`](docs/feature-flags.md),
-  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) A11 (revised 1.456 → here), [`AGENTS.md`](AGENTS.md).
+  [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) A11 (revised 1.461), [`AGENTS.md`](AGENTS.md).
   No schema change.
 
 - 1.462 **Page zoom is parked — hidden at every screen size** — the 1.458 feature stays in the
@@ -4110,6 +4110,22 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   No schema change.
 
 - 1.466 **Calendar stops jumping to another month/view on a bad connection — the URL's period is authoritative** — the reports ("it jumped to a different month", "a different view entirely", worst on poor networks) were the **data** half of a dashboard step: the RSC navigation committed December, December's `/api/dashboard/load` failed or stalled, and `resolvePresentation` **healed back** to whatever tab/period the device still held, then `usePersistDashboardNav` wrote that healed month into `cloudy2.ui` — so cold reopens landed there too. The heal is **deleted, not parked**: a failed read holds the URL's tab and period (`resolveDashboardNavigation` now reports `contextLoadFailed` + the asked month), the grid area shows the shared `EmptyState` naming the period ("Couldn't load December 2026…") with one **Retry** (`retryContextLoad`, bypassing the warm-entry no-op gate), and the pinned weekday strips/time rulers stand down while it is up (skeleton-only loading — the button carries no spinner). `withTimeout` never cancels the request, so a **late read is now adopted** when it still answers the URL (`shouldAdoptLateRead`: newest attempt, ok, key equals the URL's candidate; anything else is cached, never painted) instead of being discarded. A tap **arms its own read** at press time (`armStepRead` → `prefetchContext`) because `classifyDashboardFetch` deliberately skipped a cold optimistic preview — a stalled step had no data read in flight at all; hover/focus intent still warms URLs and chunks only. `markNavigationPending` arms the `PREVIEW_STALL_MS` watchdog on the reported transition so optimistic chrome cannot stick, and `shiftAgendaDay` now writes `{date, month}` together (a stale `?date=` outranked the `?month=` it wrote, snapping the agenda back a month). Offline: the SW's document fallback now prefers the **newest saved copy of the same page** (`savedViewForPath` — params ignored, and never the exact URL that just failed) before falling back to the newest saved view of any route, which was itself part of the "different view entirely" report. Two perf marks only (`c2:dashboard:fetch-failed`, `c2:dashboard:fetch-late-adopt`) — no telemetry sink. `navigation.test.ts` +9 (hold-the-URL, `shouldAdoptLateRead`), `swRules.test.ts` +6; deliberately untouched: supersede ordering/`AbortController`, boot adoption, warm-snapshot freshness, preload anchors, `previewView`/`previewPeriod` machinery, `OfflineBanner`, `DashboardDataContext`. Docs: [`loading-transitions.md`](docs/loading-transitions.md) §1.9.3 (new) + TOC/file index, [`pwa-offline.md`](docs/pwa-offline.md) §1.9, [`dashboard-views.md`](docs/dashboard-views.md) §1.4, [`AGENTS.md`](AGENTS.md). No schema change.
+
+- 1.467 **The rail's width budget becomes a pure, unit-tested module — same numbers, now
+  locked** — 1.461's five measured constants (`ROW_CHROME_PX` 653, `ACTION_LABEL_PX` 180,
+  `TODAY_PILL_PX` 156, `RAIL_MIN_STRIP_PX` 370) and the two derived thresholds
+  (`RAIL_MIN_ROW_PX` **999**, `RAIL_LABEL_ACTIONS_ROW_PX` **1179**) move out of
+  `DashboardView.tsx` into `src/lib/ui/railChrome.ts` — the repo's idiom for chrome decisions
+  (`todayAffordance`, `periodSlide`, `chromeHide`) — with the tier decision itself as pure
+  `pickRailChrome` (flag × wide band × row width → `{ useRail, iconOnlyActions }`), covered by
+  **6 new tests**: the two thresholds and their ordering, the full compact → squares → labelled
+  ladder at both boundary pairs (998/999, 1178/1179), the `compact` flag, the 640–799px narrow
+  band, and the unmounted row. Behaviour is unchanged — the component still measures the row
+  element's own `offsetWidth` (the module owns the arithmetic, the component owns the
+  measurement) — and the CDP tier sweep re-confirms every tier after the move. Review-driven:
+  the code review of 1.461 flagged the untested arithmetic as its one structural gap. Docs:
+  [`dashboard-views.md`](docs/dashboard-views.md) §1.1, [`AGENTS.md`](AGENTS.md), `globals.css`
+  comment. No schema change.
 
 ## 1.4 Open items & next steps
 

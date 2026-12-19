@@ -257,7 +257,7 @@ string maps to the first tab of that kind.
   The rail additionally needs **room**, which is measured, not inferred from the
   viewport: the row element's own `offsetWidth` (read in the chrome
   `ResizeObserver`, so the swap happens before paint) must reach
-  `RAIL_MIN_ROW_PX` — **999px**, built in `DashboardView.tsx` from measured
+  `RAIL_MIN_ROW_PX` — **999px**, built in `src/lib/ui/railChrome.ts` from measured
   parts rather than a guess: the row's non-rail chrome (653px), minus the 180px
   the two action labels cost over their icon squares, plus the labelled
   Back-to-Today pill (156px), plus a **370px strip floor**. Above that threshold

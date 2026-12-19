@@ -2500,7 +2500,7 @@ html.c2-low-end::view-transition-group(*) {
   the pill keeps its exact place — being in flow is also what makes an overlap
   with the chevrons impossible (the previous centred float could reach them once
   the row fell below ~700px). The pill keeps its label at every rail width: its
-  ~146px is part of `RAIL_MIN_ROW_PX`'s budget in DashboardView, so a row that
+  ~146px is part of `RAIL_MIN_ROW_PX`'s budget in `src/lib/ui/railChrome.ts`, so a row that
   renders the rail can always read it. The 36px icon-circle collapse this rule
   used to carry at 940px of row is **deleted, not parked** — the rail's own floor
   (`RAIL_MIN_ROW_PX`, ~999px of row) sits above it, so the collapse could never
