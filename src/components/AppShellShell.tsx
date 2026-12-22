@@ -296,6 +296,7 @@ function NavButton({
       component={Link}
       href={item.href}
       onClick={onTap}
+      className="c2-pressable"
       style={{
         flex: railWidth ? `0 0 ${railWidth}px` : 1,
         display: "flex",

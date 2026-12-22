@@ -76,6 +76,8 @@ export const BASE_SCALES = {
   badge: 0.72,
   badgePeak: 1.06,
   tabActive: 0.92,
+  /** Press feedback: a subtle shrink while a control is held down. */
+  press: 0.96,
 } as const;
 
 export type ScaleKey = keyof typeof BASE_SCALES;

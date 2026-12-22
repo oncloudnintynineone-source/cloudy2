@@ -4143,6 +4143,14 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   `initial-scale` — desktop keeps `Ctrl`/`Cmd`+`+`). Re-verified end-to-end in the same
   harness: stepping, soft-nav both ways, reload, and reset (both metas byte-identical to
   base at 390px). No schema change, no cookie-version change (still v3.8).
+- 1.469 **Animation polish — press feedback everywhere, menus on the motion clock** — new
+  `--c2-scale-press` token; glass controls, Mantine `Button`/`ActionIcon` roots and the
+  `c2-pressable` shared primitives shrink on `:active` (transform-only, tokenized, inert
+  under reduced motion / snapped under `c2-low-end`); every menu that used a Mantine built-in
+  `pop-*` string now goes through `popoverTransitionProps(motion, origin)` so `playful`
+  overshoots on entry and exits on `out`, with the corner origin preserved; the Settings-tab
+  active enter rides `pop`; the last two raw `120ms ease` literals are tokenized. No new
+  animation categories, no flag, no schema change. See `progress-archive.md` §1.469.
 
 ## 1.4 Open items & next steps
 

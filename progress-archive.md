@@ -11217,3 +11217,42 @@ hence the touch gate. Full gates in progress.md 1.468.
 
 **Schema.** No schema change — no `pnpm db:migrate`.
 
+## 1.469 Animation polish — press feedback everywhere, menus on the motion clock (2026-12-22)
+
+Polish-only pass over the existing motion system (`docs/motion.md`): no new animation
+categories, no staggered entrances, no shared-element morphs, no flag, no schema change.
+
+- **Press feedback.** New `press: 0.96` scale in `BASE_SCALES` (published as
+  `--c2-scale-press`, parity-tested against the `globals.css` fallback). One shared rule in
+  `globals.css` shrinks `.c2-glass-fab` / `.c2-glass-btn` / `.c2-compact-control` on `:active`
+  (their transitions gain `transform`), shrinks every Mantine `Button`/`ActionIcon` root on
+  `:active:not(:disabled)`, and adds a `c2-pressable` opt-in for non-glass, non-Mantine
+  primitives — applied to `SelectableBadge`, both `ViewTypePicker` variants, `TimeSelectField`
+  cells, `ColorSwatchPicker` swatches, the `ChipPopover` trigger, sidebar rows, dashboard
+  `Tabs.Tab` and the bottom-nav tile. Transform-only; inert under
+  `prefers-reduced-motion`, snapped (duration → ~0) under `c2-low-end`.
+- **Menus on the motion clock.** `popoverTransitionProps(motion, origin = "center center")`
+  gained an origin parameter; all seven `transition: "pop-*"` string sites now use it
+  (`UserMenu`, `QuickLinksMenu`, `ViewActions`, `EventSearchBody`, `ViewListPopover`,
+  `ParadeStateView`, `AuditLogView`) so entrances use the profile's `pop` curve and exits the
+  non-bouncy `out`, growing from the trigger corner. The Add-view `MotionModal` override is
+  deleted — the `fadeTransitionProps` default applies.
+- **Timing consistency.** Settings-tab active enter rides `var(--c2-ease-pop)`; the last two
+  raw `120ms ease` literals (wizard step pill, review-jump rows) are tokenized. Audits found
+  no work left: filter-button and pinned-ticker badges already carry `c2-badge-tick`, and
+  every `Collapse`/`Accordion` already passes `transitionDuration` (+ timing function for
+  `Collapse`) from `useMotion()`.
+
+**Verification.** `pnpm lint` exit 0 (one pre-existing warning in
+`src/lib/metrics/running.test.ts`), `pnpm typecheck` exit 0, `pnpm test` 182 files /
+2425 tests, `pnpm build` clean. Browser evidence via headless Chrome over raw CDP
+against the production build (break-glass login): a held FAB's computed transform
+samples `1 → 0.9629 → 0.9602 → 0.96` on `:active` and returns to `none` on release;
+`--c2-scale-press` resolves to `0.96` and the press transition to
+`transform 0.12s cubic-bezier(0.22, 1, 0.36, 1)`. Screenshots were captured at
+390px and 1280px (light + dark), but the harness model cannot view images and the
+light/dark desktop frames came out byte-identical, so the computed-style probe is
+the cited evidence, not the screenshots.
+
+**Schema.** No schema change — no `pnpm db:migrate`.
+

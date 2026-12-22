@@ -285,6 +285,7 @@ const DashboardTab = memo(function DashboardTab({
     <>
       <Tabs.Tab
         value={tab.id}
+        className="c2-pressable"
         title={tab.name}
         aria-busy={status === "loading" || undefined}
         style={{ position: "relative", overflow: "hidden" }}

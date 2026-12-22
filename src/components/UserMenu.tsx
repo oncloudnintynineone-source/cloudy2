@@ -34,6 +34,7 @@ import { APP_VERSION } from "@/lib/appVersion";
 import { clearAllDashboardSnapshots } from "@/lib/dashboard/localStore";
 import { clearEventHistoryCache } from "@/lib/events/historyCache";
 import { useMotion } from "@/components/MotionProvider";
+import { popoverTransitionProps } from "@/lib/motion/transitions";
 import { clearAllSavedPages } from "@/lib/pwa/client";
 import { PAGE_ZOOM_ENABLED, pageZoomLabel } from "@/lib/ui/pageZoom";
 import { useIsTouchCapable, usePageZoom } from "@/lib/ui/pageZoomClient";
@@ -182,11 +183,7 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
             },
           },
         }}
-        transitionProps={{
-          transition: sidebar ? "pop-bottom-left" : "pop-top-right",
-          duration: motion.duration.popover,
-          timingFunction: motion.easing.out,
-        }}
+        transitionProps={popoverTransitionProps(motion, sidebar ? "bottom left" : "top right")}
       >
         <Menu.Target>
           {sidebar ? (

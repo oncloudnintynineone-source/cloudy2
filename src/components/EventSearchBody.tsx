@@ -30,6 +30,7 @@ import {
 } from "@/lib/events/searchRange";
 import { CrossfadeSwap } from "@/components/CrossfadeSwap";
 import { useMotion } from "@/components/MotionProvider";
+import { popoverTransitionProps } from "@/lib/motion/transitions";
 import { MIN_SKELETON_HOLD_MS } from "@/lib/loading/minHoldLoading";
 import { BUTTON_LOADER_PROPS } from "@/lib/theme";
 
@@ -392,11 +393,7 @@ export default function EventSearchBody({
           width={300}
           position="bottom-end"
           closeOnClickOutside={false}
-          transitionProps={{
-            transition: "pop-top-right",
-            duration: motion.duration.popover,
-            timingFunction: motion.easing.out,
-          }}
+          transitionProps={popoverTransitionProps(motion, "top right")}
         >
           <Menu.Target>
             <Box pos="relative">

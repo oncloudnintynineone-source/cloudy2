@@ -65,7 +65,7 @@ import { useMinSkeletonHold } from "@/lib/loading/minHoldLoading";
 import { type Rect } from "@/lib/motion/origin";
 import { ControlPill } from "@/components/ControlPill";
 import { useMotion } from "@/components/MotionProvider";
-import { fadeTransitionProps } from "@/lib/motion/transitions";
+import { fadeTransitionProps, popoverTransitionProps } from "@/lib/motion/transitions";
 import { departmentPathLabels, departmentTreeRows } from "@/lib/roster/hierarchy";
 import {
   buildDayAgendaByUser,
@@ -744,11 +744,7 @@ export function ParadeStateView({
         shadow="md"
         width={220}
         position="bottom-end"
-        transitionProps={{
-          transition: "pop-top-right",
-          duration: motion.duration.popover,
-          timingFunction: motion.easing.out,
-        }}
+        transitionProps={popoverTransitionProps(motion, "top right")}
       >
         <Menu.Target>
           <ActionIcon size={32} variant="subtle" aria-label="Attendance options">

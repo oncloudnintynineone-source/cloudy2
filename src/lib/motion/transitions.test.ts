@@ -49,5 +49,11 @@ describe("popover transitions", () => {
     expect(props.transition.in.transitionTimingFunction).toBe(playful.easing.pop);
     expect(props.transition.out.transitionTimingFunction).toBe(playful.easing.out);
     expect(props.transition.out.transform).toContain(`translateY(${playful.distance.sm}px)`);
+    expect(props.transition.common.transformOrigin).toBe("center center");
+  });
+
+  it("grows from an explicit trigger corner when one is given", () => {
+    const props = popoverTransitionProps(playful, "top right");
+    expect(props.transition.common.transformOrigin).toBe("top right");
   });
 });

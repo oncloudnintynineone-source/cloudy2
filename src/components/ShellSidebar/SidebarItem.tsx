@@ -32,6 +32,7 @@ interface SidebarRowProps {
 function rowClassName(active: boolean, collapsed: boolean): string {
   return [
     "c2-side-item",
+    "c2-pressable",
     active ? "c2-side-item--active" : "",
     collapsed ? "c2-side-item--rail" : "",
   ]

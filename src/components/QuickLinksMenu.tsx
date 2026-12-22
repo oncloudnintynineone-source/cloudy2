@@ -3,6 +3,7 @@
 import { Menu, useMantineTheme } from "@mantine/core";
 
 import { useMotion } from "@/components/MotionProvider";
+import { popoverTransitionProps } from "@/lib/motion/transitions";
 import type { QuickLinkMenuItem } from "@/lib/quickLinks/types";
 import { EXTERNAL_LINK_PROPS } from "@/lib/ui/externalLink";
 
@@ -35,11 +36,7 @@ export function QuickLinksMenu({ links, trigger, position }: QuickLinksMenuProps
       shadow="md"
       width={280}
       position={position}
-      transitionProps={{
-        transition: position === "top-end" ? "pop-bottom-right" : "pop-top-right",
-        duration: motion.duration.popover,
-        timingFunction: motion.easing.out,
-      }}
+      transitionProps={popoverTransitionProps(motion, position === "top-end" ? "bottom right" : "top right")}
       styles={{ item: { padding: "10px 12px", fontSize: "var(--mantine-font-size-md)" } }}
     >
       <Menu.Target>{trigger}</Menu.Target>

@@ -7,6 +7,7 @@ import { IconDotsVertical, IconPencil, IconShare, IconTrash } from "@tabler/icon
 
 import { showToastNotification } from "@/components/ToastNotification";
 import { useMotion } from "@/components/MotionProvider";
+import { popoverTransitionProps } from "@/lib/motion/transitions";
 import { ROW_ACTION_ICON_SIZE, ROW_ACTION_SIZE } from "@/components/reorderUpDown";
 import {
   changeDashboardViewKind,
@@ -357,11 +358,7 @@ export function ViewRowMenu({
       width={200}
       position="bottom-end"
       withinPortal
-      transitionProps={{
-        transition: "pop-top-right",
-        duration: motion.duration.popover,
-        timingFunction: motion.easing.out,
-      }}
+      transitionProps={popoverTransitionProps(motion, "top right")}
     >
       <Menu.Target>
         <ActionIcon

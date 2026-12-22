@@ -53,7 +53,7 @@ export function ViewTypePicker({
               onClick={() => onSelect(kind)}
               aria-pressed={selected}
               data-disabled={disabled || undefined}
-              className="c2-viewp-card"
+              className="c2-viewp-card c2-pressable"
               style={{ display: "block" }}
             >
               <Paper
@@ -102,6 +102,7 @@ export function ViewTypePicker({
             onClick={() => onSelect(kind)}
             aria-pressed={selected}
             data-disabled={disabled || undefined}
+            className="c2-pressable"
           >
             <Paper
               withBorder

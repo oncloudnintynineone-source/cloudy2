@@ -49,7 +49,7 @@ distance.
 | Durations (ms) | `instant`, `micro`, `quick`, `standard`, `emphasized`, `deliberate`, `ambient`, `spin`, `popover`, `modalZoom`, `modalZoomExit`, `modalForm`, `fade`, `zoom`, `pillProgress` | each names the *role* the animation plays |
 | Easings (cubic-bezier) | `out`, `in`, `inOut`, `emphasized`, `pop`, `linear` | `pop` is the entrance overshoot built from `bounce` |
 | Distances (px) | `xs`, `sm`, `md`, `lg`, `xl` | slide/rise keyframes and WAAPI tweens |
-| Scales | `chip`, `pop`, `fab`, `badge`, `badgePeak`, `tabActive` | pop/settle animations |
+| Scales | `chip`, `pop`, `fab`, `badge`, `badgePeak`, `tabActive`, `press` | pop/settle animations; `press` is the `:active` shrink |
 | Stagger (ms) | `40` base | sibling entrance offsets (FAB cluster) |
 
 `cubicBezier(curve)` in the same file is a Newton–Raphson evaluator so a
@@ -131,6 +131,9 @@ The audit replaced the rough edges that made motion feel jerky:
 | Modal/dialog/popover enter | `pop` curve on `in` only | `playful` visibly grows past full size, then settles |
 | Modal exits | non-bouncy curves | overshoot on exit looked like a bounce-back |
 | Badge tick, rail nudge, clash rows, pill progress | tokenized durations/easings | raw `120ms ease`/`500ms` literals drifted from the system |
+| Press feedback (glass controls, Mantine `Button`/`ActionIcon`, `.c2-pressable` primitives) | `:active` shrink to `--c2-scale-press` on `var(--c2-dur-micro)` | presses darkened only (or not at all); no tap acknowledgement |
+| Menus on Mantine built-in `pop-*` strings | `popoverTransitionProps(motion, origin)` everywhere | enter used the plain `out` curve; `playful` overshoot never reached menus |
+| Settings-tab active enter, wizard step pill, review-jump rows | `pop` enter curve; last raw `120ms ease` literals tokenized | tab activation felt flat; two rules still drifted from the profile clock |
 
 Layout-inherent motion (banner height) stays but reads from
 the tokens.
@@ -155,6 +158,21 @@ the tokens.
   the one `Modal.Root` consumer.
 - **JS tween:** pass `useMotion()` into the tween and use `cubicBezier(motion.easingCurves.out)`
   so the curve matches the CSS.
+- **Press feedback:** don't add a per-component `:active` scale. Glass controls
+  (`.c2-glass-fab`, `.c2-glass-btn`, `.c2-compact-control`) and every Mantine
+  `Button`/`ActionIcon` root already shrink to `var(--c2-scale-press)` on `:active`
+  via the shared rule in `globals.css`; non-glass, non-Mantine shared primitives
+  (badges, picker tiles, swatches, nav items) opt in with the `c2-pressable`
+  class. Transform only — never animate width/height — and the rules live inside
+  `@media (prefers-reduced-motion: no-preference)` (the `c2-low-end` tier
+  collapses their duration to ~0, so the scale snaps there). Disabled controls
+  never scale.
+- **Menus/popovers:** pass `transitionProps={popoverTransitionProps(motion,
+  origin)}` — never a Mantine built-in `pop-*` string — with `origin` set to the
+  corner the surface grows from (`"top right"` for `bottom-end`, `"bottom right"`
+  for `top-end`, `"top left"` for `bottom-start`); the default `"center center"`
+  suits trigger-agnostic popovers. Plain dialogs keep the `MotionModal` default
+  (`fadeTransitionProps`); do not override it with a string transition.
 
 ## 1.8 File index & related docs
 

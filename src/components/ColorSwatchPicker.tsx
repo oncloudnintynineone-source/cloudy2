@@ -66,6 +66,7 @@ export function ColorSwatchPicker({
         return (
           <UnstyledButton
             key={option.key || "auto"}
+            className="c2-pressable"
             aria-pressed={selected}
             aria-label={option.label}
             title={option.label}

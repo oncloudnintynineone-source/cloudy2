@@ -11,6 +11,7 @@ import {
 import { Divider, Group, Loader, Popover, Stack, Text, UnstyledButton } from "@mantine/core";
 import { IconCheck, IconPlus } from "@tabler/icons-react";
 import { useMotion } from "@/components/MotionProvider";
+import { popoverTransitionProps } from "@/lib/motion/transitions";
 import { useDashboardTabStatus } from "./DashboardDataContext";
 import { ViewActionsContext, useViewActions, ViewRowMenu } from "./ViewActions";
 import { SortableList, SortableRow } from "@/components/SortableRow";
@@ -32,10 +33,11 @@ import { VIEW_TAB_META } from "./viewMeta";
  * plain switch list — same rows, no affordances.
  */
 
-const POPOVER_TRANSITION: Record<string, "pop-top-left" | "pop-top-right" | "pop-bottom-right"> = {
-  "bottom-start": "pop-top-left",
-  "bottom-end": "pop-top-right",
-  "top-end": "pop-bottom-right",
+/** The corner the popover grows from, per trigger position. */
+const POPOVER_ORIGIN: Record<string, string> = {
+  "bottom-start": "top left",
+  "bottom-end": "top right",
+  "top-end": "bottom right",
 };
 
 export interface ViewListPopoverProps {
@@ -96,11 +98,7 @@ export function ViewListPopover({ target, position, activeId }: ViewListPopoverP
       withinPortal
       shadow="md"
       width={264}
-      transitionProps={{
-        transition: POPOVER_TRANSITION[position] ?? "pop-top-left",
-        duration: motion.duration.popover,
-        timingFunction: motion.easing.out,
-      }}
+      transitionProps={popoverTransitionProps(motion, POPOVER_ORIGIN[position] ?? "top left")}
       styles={{
         dropdown: { maxHeight: "min(60vh, 380px)", overflowY: "auto" },
       }}
