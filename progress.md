@@ -4152,6 +4152,17 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   active enter rides `pop`; the last two raw `120ms ease` literals are tokenized. No new
   animation categories, no flag, no schema change. See `progress-archive.md` §1.469.
 
+- 1.470 **Event types can be hidden from Parade State (and the email)** — new
+  `event_types.show_in_parade_state` (default `true`, migration 0078): the event-type form
+  gains a "Parade State" block and the list a "No parade state" badge; when off, the type's
+  events are fully ignored by Parade State — the shared `filterParadeVisibleEvents` helper
+  drops them before `buildEventsByUser`/`buildDayAgendaByUser`, so no out-of-camp marking,
+  no roster-card or agenda entry, and the daily email snapshot (same helper in
+  `loadParadeSnapshot`) agrees. Matched by the notes-block type name, so external/untyped
+  events always show and renamed types fail open until "Migrate events" runs. Threaded
+  through `EventTypeFormValues`, server actions + audit diff, and `/api/v1` event-types.
+  Docs: [`parade-state-email.md`](docs/parade-state-email.md) §1.3.
+
 ## 1.4 Open items & next steps
 
 1. **`ADMIN_INITIAL_PASSWORD` + `ADMIN_PIN`** must be set on Vercel Preview, in the

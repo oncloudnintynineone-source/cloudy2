@@ -93,6 +93,11 @@ The snapshot is org-wide (every active roster user, every department) and groupe
 department tree, including a terminal "Unassigned" section. The per-person line shows
 `— Present` or `— Out of camp: <type/description> (<location>, <time range>)`.
 
+Event types an admin set to not appear in Parade State (Settings → Event Types →
+"Show in Parade State") are fully ignored in the snapshot — they do not mark anyone
+out-of-camp and do not appear in the email — matching the Parade State page, which
+filters through the same helper (`filterParadeVisibleEvents` in `src/lib/parade/dayEvents.ts`).
+
 The email is rendered from two admin-editable templates:
 
 | Token            | Value                                                          |

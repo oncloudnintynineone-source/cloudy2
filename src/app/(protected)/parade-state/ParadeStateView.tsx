@@ -71,6 +71,7 @@ import {
   buildDayAgendaByUser,
   buildEventsByUser,
   eventCoversDay,
+  filterParadeVisibleEvents,
   toParadeEvent,
   type ParadeEvent,
 } from "@/lib/parade/dayEvents";
@@ -179,6 +180,11 @@ export interface ParadeStateViewProps {
   nameTemplate: string;
   /** Roster user id → display name, for the in-place event detail modal. */
   peopleNames: Record<string, string>;
+  /**
+   * Event-type names the admin set to not appear in Parade State. Their
+   * events are fully ignored (no out-of-camp marking, no card/agenda entry).
+   */
+  hiddenParadeEventTypes: string[];
   /** Department ids the signed-in user actively belongs to (detail modal parity). */
   myActiveDepartmentIds: string[];
   /** Admin: the empty state links into Settings; non-admins get the plain message. */
@@ -200,6 +206,7 @@ export function ParadeStateView({
   filterUsers,
   nameTemplate,
   peopleNames,
+  hiddenParadeEventTypes,
   myActiveDepartmentIds,
   isAdmin = false,
   weekStartsOn = "monday",
@@ -599,8 +606,12 @@ export function ParadeStateView({
     (selectedUsers.length > 0 ? 1 : 0);
 
   const dayEvents = useMemo(
-    () => events.filter((event) => eventCoversDay(event, date)).map(toParadeEvent),
-    [events, date],
+    () =>
+      filterParadeVisibleEvents(
+        events.filter((event) => eventCoversDay(event, date)).map(toParadeEvent),
+        new Set(hiddenParadeEventTypes),
+      ),
+    [events, date, hiddenParadeEventTypes],
   );
 
   const memberships = useMemo(

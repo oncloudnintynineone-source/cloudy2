@@ -6,6 +6,7 @@ import {
   buildDayAgendaByUser,
   buildEventsByUser,
   eventCoversDay,
+  filterParadeVisibleEvents,
   involvedUserIds,
   sortParadeEvents,
   toParadeEvent,
@@ -140,6 +141,36 @@ describe("sortParadeEvents", () => {
       "later",
       "in",
     ]);
+  });
+});
+
+describe("filterParadeVisibleEvents", () => {
+  it("drops events whose type is hidden from Parade State", () => {
+    const hidden = paradeEvent({ id: "hidden", eventType: "Hidden" });
+    const shown = paradeEvent({ id: "shown", eventType: "Shown" });
+    expect(
+      filterParadeVisibleEvents([hidden, shown], new Set(["Hidden"])).map((e) => e.id),
+    ).toEqual(["shown"]);
+  });
+
+  it("keeps untyped (external) events and everything when nothing is hidden", () => {
+    const external = paradeEvent({ id: "ext", eventType: null });
+    const typed = paradeEvent({ id: "typed", eventType: "Shown" });
+    expect(filterParadeVisibleEvents([external, typed], new Set())).toEqual([external, typed]);
+    expect(filterParadeVisibleEvents([external], new Set(["Shown"]))).toEqual([external]);
+  });
+
+  it("a filtered hidden event neither marks out-of-camp nor shows in the agenda", () => {
+    const hidden = paradeEvent({ id: "hidden", eventType: "Hidden", inviteeUserIds: ["u1"] });
+    const visible = paradeEvent({
+      id: "visible",
+      eventType: "Shown",
+      outOfCamp: false,
+      inviteeUserIds: ["u1"],
+    });
+    const filtered = filterParadeVisibleEvents([hidden, visible], new Set(["Hidden"]));
+    expect(buildEventsByUser(filtered).has("u1")).toBe(false);
+    expect(buildDayAgendaByUser(filtered).get("u1")?.map((e) => e.id)).toEqual(["visible"]);
   });
 });
 

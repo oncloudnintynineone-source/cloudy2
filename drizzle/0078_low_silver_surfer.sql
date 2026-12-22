@@ -1,0 +1,1 @@
+ALTER TABLE "event_types" ADD COLUMN "show_in_parade_state" boolean DEFAULT true NOT NULL;

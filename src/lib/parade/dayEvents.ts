@@ -68,6 +68,23 @@ export function toParadeEvent(event: CalendarEvent): ParadeEvent {
 }
 
 /**
+ * Drop events whose type the admin set to not appear in Parade State
+ * (matched by the notes-block type name, exactly as stored). Events with no
+ * type (`null`, e.g. external events) always stay — there is no type row to
+ * hide them. Apply before `buildEventsByUser` / `buildDayAgendaByUser` so a
+ * hidden event neither marks anyone out-of-camp nor is listed.
+ */
+export function filterParadeVisibleEvents(
+  events: readonly ParadeEvent[],
+  hiddenEventTypes: ReadonlySet<string>,
+): ParadeEvent[] {
+  if (hiddenEventTypes.size === 0) {
+    return [...events];
+  }
+  return events.filter((event) => event.eventType === null || !hiddenEventTypes.has(event.eventType));
+}
+
+/**
  * The people an event marks: tagged attendees plus every active member of each
  * tagged department (when a membership map is supplied). An organizer who is
  * not attending (not self-invited, outside any tagged department) is not

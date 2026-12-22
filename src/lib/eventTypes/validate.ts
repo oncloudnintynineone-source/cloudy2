@@ -18,6 +18,11 @@ export interface EventTypeFormValues {
   /** Whether the event form shows the Participants step. */
   showInvitees: boolean;
   /**
+   * Whether events of this type appear in Parade State (and the daily
+   * parade-state email). When false they are fully ignored there.
+   */
+  showInParadeState: boolean;
+  /**
    * Whether the event form shows the Location step. When off, the wizard
    * skips it and events save in the type's sole allowed category with no
    * specific location — only valid when `allowedLocations` has exactly one

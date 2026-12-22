@@ -89,6 +89,7 @@ function projectEventType(row: Awaited<ReturnType<typeof listEventTypes>>[number
     showRemarks: row.showRemarks,
     showInvitees: row.showInvitees,
     showLocation: row.showLocation,
+    showInParadeState: row.showInParadeState,
     excludeFromClash: row.excludeFromClash,
     color: row.color,
   };
@@ -112,6 +113,7 @@ function toFormValues(input: EventTypeInput): EventTypeFormValues {
     showRemarks: input.showRemarks,
     showInvitees: input.showInvitees,
     showLocation: input.showLocation,
+    showInParadeState: input.showInParadeState,
     ...(input.excludeFromClash === undefined ? {} : { excludeFromClash: input.excludeFromClash }),
     ...(input.color === undefined ? {} : { color: input.color }),
     ...(input.groupId === undefined ? {} : { groupId: input.groupId }),

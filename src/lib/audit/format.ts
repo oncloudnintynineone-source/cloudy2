@@ -110,6 +110,7 @@ const FIELD_LABELS: Record<string, string> = {
   allowedLocations: "Allowed locations",
   showLocation: "Show location",
   showRemarks: "Show remarks",
+  showInParadeState: "Show in Parade State",
   registration: "Registration",
   repeats: "Repeats",
   seriesScope: "Series scope",

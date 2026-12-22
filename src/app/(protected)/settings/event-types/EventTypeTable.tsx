@@ -223,6 +223,11 @@ export function EventTypeTable({ types, groups, reorderDrag }: EventTypeTablePro
                       No location
                     </Badge>
                   )}
+                  {eventType.showInParadeState === false && (
+                    <Badge size="sm" variant="light" color="gray">
+                      No parade state
+                    </Badge>
+                  )}
                   {eventType.excludeFromClash === true && (
                     <Badge size="sm" variant="light" color="red">
                       Info only

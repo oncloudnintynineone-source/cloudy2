@@ -306,6 +306,13 @@ export const eventTypes = pgTable(
     /** Whether the event form shows the Participants step for this type. */
     showInvitees: boolean("show_invitees").notNull().default(true),
     /**
+     * Whether events of this type appear in Parade State (and the daily
+     * parade-state email). When false, such events are fully ignored there:
+     * they do not mark anyone out-of-camp and do not appear on roster cards,
+     * in the per-user day agenda, or in the email. Default true.
+     */
+    showInParadeState: boolean("show_in_parade_state").notNull().default(true),
+    /**
      * Whether the wizard shows the Location step for this type. When off, the
      * step is skipped entirely and events save in the type's sole allowed
      * location category with no specific place — only meaningful when

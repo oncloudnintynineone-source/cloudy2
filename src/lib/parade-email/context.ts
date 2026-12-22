@@ -9,10 +9,12 @@ import { fetchMonthEvents, listCalendars } from "@/lib/events/queries";
 import {
   buildEventsByUser,
   eventCoversDay,
+  filterParadeVisibleEvents,
   toParadeEvent,
   type ParadeEvent,
 } from "@/lib/parade/dayEvents";
 import { buildParadeSections, type ParadeSection } from "@/lib/parade/sections";
+import { listEventTypes } from "@/lib/eventTypes/queries";
 import { listUsers } from "@/lib/roster/queries";
 import { getSettings } from "@/lib/settings/queries";
 
@@ -51,10 +53,11 @@ interface SnapshotUser {
  */
 export async function loadParadeSnapshot(date: string): Promise<ParadeSnapshot> {
   const month = date.slice(0, 7);
-  const [calendars, allUsers, settings] = await Promise.all([
+  const [calendars, allUsers, settings, eventTypes] = await Promise.all([
     listCalendars(),
     listUsers(),
     getSettings(),
+    listEventTypes(),
   ]);
 
   const events = await fetchMonthEvents({
@@ -64,7 +67,15 @@ export async function loadParadeSnapshot(date: string): Promise<ParadeSnapshot> 
     userFilter: [],
   });
 
-  const dayEvents = events.filter((event) => eventCoversDay(event, date)).map(toParadeEvent);
+  // Event types the admin set to not appear in Parade State are fully ignored
+  // here too, so the email never disagrees with the page.
+  const hiddenEventTypes = new Set(
+    eventTypes.filter((type) => type.showInParadeState === false).map((type) => type.name),
+  );
+  const dayEvents = filterParadeVisibleEvents(
+    events.filter((event) => eventCoversDay(event, date)).map(toParadeEvent),
+    hiddenEventTypes,
+  );
 
   const activeUsers: SnapshotUser[] = allUsers
     .filter((user) => user.status === "active")

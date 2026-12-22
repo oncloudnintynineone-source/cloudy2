@@ -362,11 +362,11 @@ describe("endpoint specs", () => {
   });
 
   it("requires the flags an action reads with `!== false`", () => {
-    // The event-type form always renders its three display switches, and the
+    // The event-type form always renders its four display switches, and the
     // action treats an absent flag as *on*. A boundary that let one be omitted
     // would silently switch a wizard step back on for the next user.
     const typeSpec: InputSpec = EVENT_TYPE_CREATE_SPEC;
-    for (const key of ["showRemarks", "showInvitees", "showLocation"]) {
+    for (const key of ["showRemarks", "showInvitees", "showLocation", "showInParadeState"]) {
       expect(typeSpec[key]?.required).toBe(true);
     }
     // `groupId` is the opposite case: optional and deliberately **not** defaulted,

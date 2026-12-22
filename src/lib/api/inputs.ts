@@ -493,6 +493,7 @@ export const EVENT_TYPE_CREATE_SPEC = {
   showRemarks: { rule: bool, required: true },
   showInvitees: { rule: bool, required: true },
   showLocation: { rule: bool, required: true },
+  showInParadeState: { rule: bool, required: true },
   excludeFromClash: { rule: bool },
   color: { rule: str({ maxLength: 40 }) },
   groupId: { rule: blankToNull(uuid) },

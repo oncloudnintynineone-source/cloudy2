@@ -34,11 +34,11 @@ const RENAMED_GROUP = `${GROUP} renamed`;
 const TYPE = `API Type ${RUN}`;
 const RENAMED_TYPE = `${TYPE} renamed`;
 
-const asList = (body: Record<string, unknown>, key: string) =>
-  body[key] as { id: string; name: string }[];
+type ListedRow = { id: string; name: string; showInParadeState?: boolean };
 
-const find = (rows: { id: string; name: string }[], name: string) =>
-  rows.find((row) => row.name === name);
+const asList = (body: Record<string, unknown>, key: string) => body[key] as ListedRow[];
+
+const find = (rows: ListedRow[], name: string) => rows.find((row) => row.name === name);
 
 const cookie = () => ({ cookie: admin });
 
@@ -152,6 +152,7 @@ describe("event types", () => {
     showRemarks: true,
     showInvitees: false,
     showLocation: true,
+    showInParadeState: true,
     ...extra,
   });
 
@@ -166,6 +167,7 @@ describe("event types", () => {
     const row = find(asList(list, "eventTypes"), TYPE);
     typeId = String(row?.id ?? "");
     expect(typeId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(row?.showInParadeState).toBe(true);
     // The projection is the row the settings list renders, not the database row:
     // a caller must be able to see what a type does, and nothing it does not own.
     expect(Object.keys(row ?? {}).sort()).toEqual(
@@ -176,13 +178,16 @@ describe("event types", () => {
   it.skipIf(skip)("renames it without a migration when told not to run one", async () => {
     const renamed = await expectOk("PUT", `/api/v1/event-types/${made(typeId)}`, {
       ...cookie(),
-      body: body(RENAMED_TYPE),
+      body: body(RENAMED_TYPE, { showInParadeState: false }),
     });
     // A rename answers with the migration the UI would offer, or `null`. The
     // caller decides whether to run it — the surface never rewrites events
     // behind a request that only asked to change a name.
     expect(renamed).toMatchObject({ ok: true });
     expect(renamed.migration === null || typeof renamed.migration === "object").toBe(true);
+
+    const list = await expectOk("GET", "/api/v1/event-types", cookie());
+    expect(find(asList(list, "eventTypes"), RENAMED_TYPE)?.showInParadeState).toBe(false);
   });
 
   it.skipIf(skip)("refuses a name the form would refuse", async () => {

@@ -123,6 +123,11 @@ export default async function ParadeStatePage({ searchParams }: ParadeStatePageP
       ),
     ]),
   );
+  // Event types the admin set to not appear in Parade State: their events are
+  // fully ignored by the view (no out-of-camp marking, no card/agenda entry).
+  const hiddenParadeEventTypes = eventTypes
+    .filter((type) => type.showInParadeState === false)
+    .map((type) => type.name);
   const currentUserDepartment = allUsers.find((user) => user.id === session.user.id)?.department;
   const myActiveDepartmentIds = currentUserDepartment ? [currentUserDepartment.id] : [];
 
@@ -186,6 +191,7 @@ export default async function ParadeStatePage({ searchParams }: ParadeStatePageP
           filterUsers={filterUsers}
           nameTemplate={settings.nameTemplate}
           peopleNames={peopleNames}
+          hiddenParadeEventTypes={hiddenParadeEventTypes}
           myActiveDepartmentIds={myActiveDepartmentIds}
           isAdmin={session.user.role === "admin"}
           weekStartsOn={prefs?.weekStart ?? "monday"}

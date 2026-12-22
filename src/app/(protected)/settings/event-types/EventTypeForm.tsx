@@ -46,6 +46,8 @@ interface EventTypeFormProps {
     showInvitees: boolean;
     /** Whether the wizard shows the Location step (off requires one allowed location). */
     showLocation: boolean;
+    /** Whether events of this type appear in Parade State (and the daily email). */
+    showInParadeState: boolean;
     /** Whether events of this type are informational (excluded from clash checks). */
     excludeFromClash: boolean;
     color: string | null;
@@ -79,6 +81,7 @@ export function EventTypeForm({ eventType, groups, onDone }: EventTypeFormProps)
         eventType.allowedLocations.length === 1
           ? false
           : true,
+      showInParadeState: eventType ? eventType.showInParadeState !== false : true,
       excludeFromClash: eventType ? eventType.excludeFromClash === true : false,
       color: eventType?.color ?? "",
     },
@@ -266,6 +269,20 @@ export function EventTypeForm({ eventType, groups, onDone }: EventTypeFormProps)
             checked={form.values.excludeFromClash}
             onChange={(event) =>
               form.setFieldValue("excludeFromClash", event.currentTarget.checked)
+            }
+          />
+        </Stack>
+
+        <Stack gap={4}>
+          <Text fw={500} size="sm">
+            Parade State
+          </Text>
+          <Checkbox
+            label="Show in Parade State"
+            description="Events of this type mark tagged people out-of-camp and appear on the Parade State page and in the daily parade-state email. Turn this off to keep them fully out of Parade State."
+            checked={form.values.showInParadeState}
+            onChange={(event) =>
+              form.setFieldValue("showInParadeState", event.currentTarget.checked)
             }
           />
         </Stack>

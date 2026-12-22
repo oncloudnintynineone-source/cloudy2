@@ -10,11 +10,13 @@ const base: EventTypeFormValues = {
   showRemarks: true,
   showInvitees: true,
   showLocation: true,
+  showInParadeState: true,
 };
 
 describe("validateEventTypeForm", () => {
   it("accepts a non-blank name and shortname with at least one time option", () => {
     expect(validateEventTypeForm(base)).toEqual({});
+    expect(validateEventTypeForm({ ...base, showInParadeState: false })).toEqual({});
   });
 
   it("rejects a blank name", () => {
