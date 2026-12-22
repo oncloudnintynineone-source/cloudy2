@@ -514,10 +514,12 @@ the floating fullscreen button — never over the canvas
   audit failure). The app therefore **owns page magnification**: the profile menu's **Page
   zoom** row writes `initial-scale` on the viewport meta from `cloudy2.ui`'s `pageZoom`
   (`src/lib/ui/pageZoom.ts`; pre-paint copy in `layout.tsx` + the three standalone documents,
-  never CSS `zoom` — it skews every measurement). That control is **parked** as of 1.462:
-  `PAGE_ZOOM_ENABLED` is `false`, so no row renders at any width, the layout emits no
-  pre-paint script and nothing rewrites a viewport meta — flip it to `true` to bring the
-  feature back. A component needing its own gesture still
+  never CSS `zoom` — it skews every measurement). The control is **live** (un-parked and
+  fixed in 1.468): `PAGE_ZOOM_ENABLED` is `true`, and the row renders only on touch-capable
+  devices (desktop browsers ignore `initial-scale`). The client re-asserts the level via a
+  `<head>` `MutationObserver` and verifies `visualViewport.scale`, reloading once per level
+  if the layout viewport did not follow; a meta is recorded as its pristine base only when
+  un-zoomed. A component needing its own gesture still
   cannot re-enable `touch-action` below `html`. Design:
   [docs/accessibility.md](docs/accessibility.md) §1.7 (contrast) / §1.8 (page zoom) /
   §1.9 (touch targets — 44px floor for choice rows (`RadioCardGroup`); chip surfaces ride

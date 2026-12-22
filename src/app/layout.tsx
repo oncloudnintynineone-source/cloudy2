@@ -69,9 +69,9 @@ export default function RootLayout({
             It rewrites every viewport meta and watches <head> for more, because
             React appends a second one during hydration and the engine lets the
             last one win (docs/accessibility.md §1.8.2).
-            Parked: with `PAGE_ZOOM_ENABLED` false nothing is emitted, so the
-            document loads at the browser default with no rewrite to undo.
-            The React 19.2 "script tag while rendering" warning this shape can
+            With `PAGE_ZOOM_ENABLED` true the script is emitted; when the flag
+            is off nothing is emitted and the document loads at the browser
+            default. The React 19.2 "script tag while rendering" warning this shape can
             draw is the one AppProviders already filters for ColorSchemeScript. */}
         {PAGE_ZOOM_ENABLED && (
           <script dangerouslySetInnerHTML={{ __html: PAGE_ZOOM_HEAD_SCRIPT }} />

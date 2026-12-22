@@ -11174,7 +11174,46 @@ and an offline navigation on a path with its own copies answered from that path.
 
 **Schema.** No schema change — no `pnpm db:migrate`.
 
+## 1.468 Page zoom un-parked and fixed (2026-12-22)
 
+The 1.458 page zoom was parked in 1.462 over field reports that it worked only "half the
+time". Diagnosis (headless Chrome over raw CDP, mobile emulation 390×844, break-glass login):
+the ladder, cookie (`cloudy2.ui` v3.8), pre-paint head script and menu stepping all worked —
+100 → 110 → 125 → 150 reflowed immediately (innerWidth 390 → 354 → 312 → 260, both viewport
+metas and the cookie in step). Two applier defects reproduced:
 
+1. **Soft-navigation drift.** After navigating Dashboard → Contacts → Dashboard, every meta,
+   the cookie and the row claimed 1.75 while `innerWidth` stayed at the previous 1.5 width
+   (260px); only a full reload restored 222px. Next re-streams head metadata on soft
+   navigation and the layout viewport does not reliably follow a later meta correction.
+2. **Reset no-op.** Stepping back to 100% updated the cookie and the row but left both metas
+   at `initial-scale=1.75`: a meta recorded as its own pristine `data-c2-base` (or an empty
+   recorded base) made `viewportMetaWrite(1, ...)` return `null` forever.
 
+Fixes (all in the existing page-zoom subsystem, no schema / cookie-version change):
+
+- `src/lib/ui/pageZoomClient.ts`: `usePageZoomMeta` now watches `document.head` with a
+  `MutationObserver` (added/replaced viewport metas) in addition to the pathname effect, and
+  every step / re-assert runs `verifyVisualScale` — after two animation frames, if
+  `visualViewport.scale` (touch-capable devices only) does not match the remembered level,
+  reload once, guarded per level in `sessionStorage` (`cloudy2.zoom-reload-for`) so it cannot
+  loop; the pre-paint script then applies the persisted level before first paint.
+  `applyPageZoom` records a `data-c2-base` only from pristine live content.
+- `src/lib/ui/pageZoom.ts`: new `normalizeZoomedBase` / `isZoomedContent`;
+  `viewportMetaWrite(1, zoomedLive, null)` now normalises back (`initial-scale` → 1,
+  `width=device-width` restored when absent) instead of returning `null`.
+  `src/lib/ui/pageZoomScript.ts` carries the same normalisation in the pre-paint copy.
+- `PAGE_ZOOM_ENABLED` is `true` again; `UserMenu` shows the row only on touch-capable devices
+  (`useIsTouchCapable`: `pointer: coarse` or `maxTouchPoints > 0`) — desktop browsers ignore
+  `initial-scale`, so the row would only change a number there.
+
+**Verification.** Targeted: `pnpm vitest run` pageZoom / pageZoomHead / launchShell / uiState
+— 4 files / 84 tests (new: empty/missing-base restore, zoomed-meta normalisation in both pure
+helper and head script). Browser re-run of the same CDP harness after the fix: stepping
+100 → 110 → 125 → 150, soft-nav to Contacts and back (innerWidth stayed 312px, metas + cookie
+in step), full reload (both metas zoomed), reset (innerWidth 390px, both metas byte-identical
+to base). Desktop dynamic `initial-scale` confirmed ignored (innerWidth 1280 unchanged) —
+hence the touch gate. Full gates in progress.md 1.468.
+
+**Schema.** No schema change — no `pnpm db:migrate`.
 

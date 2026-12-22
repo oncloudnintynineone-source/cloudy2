@@ -297,18 +297,13 @@ path on a phone — and none at all in an **installed PWA**, where there is no
 browser menu, no `Ctrl`+`+`, and no address bar to pinch against. So the app owns
 page magnification itself.
 
-**Parked.** The control is **hidden at every screen size** for now:
-`PAGE_ZOOM_ENABLED` in `src/lib/ui/pageZoom.ts` is `false`. Nothing writes
-`initial-scale` while it is off — the profile-menu row and its divider are not
-rendered, the root layout emits no pre-paint script, and the client applier no-ops
-— so every document loads at the browser default. A level an earlier build left in
-`cloudy2.ui` is written back to 100% on the first client render, because the static
-launch shell and offline page apply that cookie before any bundle exists and would
-otherwise keep painting them zoomed with no control left to undo it. The mechanism,
-the ladder, the cookie field and the mirrored scripts stay exactly as they shipped
-(the rest of this section documents them), so flipping the constant restores the
-feature — and until then the app has the same text-resize story as before 1.458:
-browser magnification off (§1.8.1), no in-app path.
+**Un-parked (1.468).** `PAGE_ZOOM_ENABLED` in `src/lib/ui/pageZoom.ts` is `true`
+again after the 1.462 park. The park hid the control at every size while the
+"half the time" flakiness was investigated; the fix (below) is in the applier,
+not the ladder or the mechanism. The row is now shown only on **touch-capable**
+devices (`pointer: coarse` or `maxTouchPoints > 0`): desktop browsers ignore
+`initial-scale` entirely, so a row there would only change a number — desktop
+keeps `Ctrl`/`Cmd`+`+` (§1.8.1).
 
 **The control.** One row in the profile menu (`src/components/UserMenu.tsx`), under
 the theme rows: the word **Zoom**, the live percentage beside it, and a `[−][+]`
@@ -327,10 +322,10 @@ not a bigger glyph. The pair are 36px `ActionIcon`s (§1.9's
 chrome size) and they are what sets the row's height. Levels are a fixed ladder —
 80 / 90 / 100 / 110 / 125 / 150 / 175 / 200 % — in `src/lib/ui/pageZoom.ts`, which
 also owns the clamping (an unknown or corrupt stored value snaps to the nearest rung
-rather than being trusted). The row is offered on every surface; a desktop browser
-ignores `initial-scale`, so there the number changes and the magnification lands
-where the browser menu is missing — the phone, the tablet, the installed PWA — while
-`Ctrl`+`+` stays reachable on the desktop (§1.8.1).
+rather than being trusted). The row is offered only on touch-capable surfaces (phone, tablet, installed PWA —
+`useIsTouchCapable` in `src/lib/ui/pageZoomClient.ts`); a desktop browser ignores
+`initial-scale`, so the row is hidden there and `Ctrl`+`+` stays the desktop path
+(§1.8.1).
 
 **The mechanism is the viewport meta, not CSS `zoom`.** The level is written into
 `<meta name="viewport">` as `initial-scale`, which *is* the browser's page zoom:
@@ -375,7 +370,28 @@ a cold start never paints one frame at 100% and then jumps; the launch shell, th
 offline page and the service worker's offline copy carry the same copy, so the
 whole launch path arrives already zoomed (§1.8.1's three documents again).
 `usePageZoomMeta()` (`src/lib/ui/pageZoomClient.ts`) re-asserts it after each
-navigation, because Next re-renders head metadata on soft navigation.
+navigation, because Next re-renders head metadata on soft navigation — and a
+client-side `MutationObserver` on `<head>` re-asserts it whenever a viewport meta
+is added or replaced (hydration, late head re-renders), closing the gap between
+the pathname effect and a meta that lands afterwards.
+
+**Verify-or-reload (1.468).** Correcting the meta is not always enough: after a
+soft navigation the layout viewport could stay at the old scale while every meta
+and the cookie claimed the new level (measured in Chrome: 1.25 remembered,
+`innerWidth` stuck at the 1.5 width until a full reload). So every step and
+re-assert now checks, after two animation frames, whether `visualViewport.scale`
+matches the remembered level (touch-capable devices only). If the meta is right
+but the visual scale did not follow, the document reloads **once** — guarded per
+level in `sessionStorage` (`cloudy2.zoom-reload-for`) so a stubborn engine cannot
+loop — and the pre-paint script applies the persisted level before first paint.
+Engines that honour dynamic `initial-scale` never reload.
+
+**Pristine-base capture.** A meta is recorded as its `data-c2-base` only when its
+live content is pristine (no non-1 `initial-scale`). A meta that arrived already
+zoomed is normalised back first (`normalizeZoomedBase`, `src/lib/ui/pageZoom.ts`:
+`initial-scale` → 1, `width=device-width` restored when absent) — recording a
+zoomed meta as its own base made stepping back to 100% a permanent no-op, and an
+empty recorded base did the same. The head script carries the same normalisation.
 
 **Proved by tests, in the same document.** `pageZoom.test.ts` (the pure ladder
 and meta rules), `pageZoomHead.test.ts` (runs the inline script in a DOM and

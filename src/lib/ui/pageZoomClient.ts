@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 
 import {
@@ -9,6 +9,7 @@ import {
   MIN_PAGE_ZOOM,
   PAGE_ZOOM_ENABLED,
   VIEWPORT_BASE_ATTR,
+  isZoomedContent,
   type PageZoom,
   clampPageZoom,
   stepPageZoom,
@@ -26,8 +27,8 @@ import { readUiState, writeUiState } from "./uiStateClient";
  *  viewport-derived measurements. `event.detail.level` carries the new level. */
 export const PAGE_ZOOM_CHANGED_EVENT = "cloudy2:page-zoom-changed";
 
-/** The remembered level, or 100% when nothing is remembered (always 100% while
- *  the feature is parked — see {@link PAGE_ZOOM_ENABLED}). */
+/** The remembered level, or 100% when nothing is remembered (always 100%
+ *  while the feature is disabled — see {@link PAGE_ZOOM_ENABLED}). */
 export function readPageZoom(): PageZoom {
   if (!PAGE_ZOOM_ENABLED) return DEFAULT_PAGE_ZOOM;
   return clampPageZoom(readUiState()?.pageZoom) ?? DEFAULT_PAGE_ZOOM;
@@ -60,7 +61,12 @@ export function applyPageZoom(level: PageZoom): void {
     const recorded = meta.getAttribute(VIEWPORT_BASE_ATTR);
     const next = viewportMetaWrite(level, live, recorded);
     if (next === null) return;
-    if (recorded === null) meta.setAttribute(VIEWPORT_BASE_ATTR, live ?? "");
+    // Only a pristine live meta may be recorded as the base. Recording a
+    // zoomed one (or an empty string for a meta with no content yet) would
+    // make stepping back to 100% restore the zoom instead of removing it.
+    if (!recorded && live && !isZoomedContent(live)) {
+      meta.setAttribute(VIEWPORT_BASE_ATTR, live);
+    }
     meta.setAttribute("content", next);
   });
 }
@@ -74,6 +80,78 @@ export function setPageZoom(level: PageZoom): void {
       new CustomEvent(PAGE_ZOOM_CHANGED_EVENT, { detail: { level } }),
     );
   }
+  // The meta may now say the right level while the layout viewport still
+  // shows the old one (soft navigation re-streams head metadata; some
+  // engines only re-read the meta at a navigation). Verify the visual scale
+  // and, only if it did not follow, reload once so the pre-paint script
+  // applies the persisted level before first paint.
+  void verifyVisualScale(level);
+}
+
+/** Client-side touch capability (SSR has no viewport, so the server snapshot
+ *  is false and the row appears after hydration on touch devices). */
+export function useIsTouchCapable(): boolean {
+  return useSyncExternalStore(
+    (onStoreChange) => {
+      const mq = window.matchMedia("(pointer: coarse)");
+      mq.addEventListener("change", onStoreChange);
+      return () => mq.removeEventListener("change", onStoreChange);
+    },
+    () => window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0,
+    () => false,
+  );
+}
+
+/** Touch-capable devices are the ones a viewport meta can actually zoom. */
+export function isTouchCapable(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+  return window.matchMedia?.("(pointer: coarse)").matches === true || navigator.maxTouchPoints > 0;
+}
+
+/** Does the live visual viewport match `level`? Desktop browsers ignore the
+ *  viewport meta, so there is nothing to verify there. */
+function visualScaleMatches(level: PageZoom): boolean {
+  if (!isTouchCapable() || typeof window === "undefined" || !window.visualViewport) return true;
+  const scale = window.visualViewport.scale;
+  return Math.abs(scale - level) < 0.02;
+}
+
+const ZOOM_RELOAD_GUARD_KEY = "cloudy2.zoom-reload-for";
+
+function readReloadGuard(): string | null {
+  try {
+    return window.sessionStorage.getItem(ZOOM_RELOAD_GUARD_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeReloadGuard(value: string | null): void {
+  try {
+    if (value === null) window.sessionStorage.removeItem(ZOOM_RELOAD_GUARD_KEY);
+    else window.sessionStorage.setItem(ZOOM_RELOAD_GUARD_KEY, value);
+  } catch {}
+}
+
+/** After two frames, reload once if the visual scale did not follow the
+ *  remembered level. Guarded per level in sessionStorage so a stubborn
+ *  engine cannot loop: after one reload for a level, stop trying it. */
+export async function verifyVisualScale(level: PageZoom): Promise<void> {
+  if (!PAGE_ZOOM_ENABLED || typeof window === "undefined") return;
+  if (!isTouchCapable()) return;
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+  if (visualScaleMatches(level)) {
+    writeReloadGuard(null);
+    return;
+  }
+  if (readReloadGuard() === String(level)) {
+    writeReloadGuard(null);
+    return;
+  }
+  writeReloadGuard(String(level));
+  window.location.reload();
 }
 
 /**
@@ -120,27 +198,41 @@ export function usePageZoom(): {
 }
 
 /**
- * Re-assert the remembered level on every navigation. Next re-renders the head
- * metadata on soft navigation, which can hand back a pristine viewport meta and
- * silently undo the zoom; this is the cheap idempotent guard (a no-op when the
- * meta already says what the cookie says).
- *
- * While the feature is parked it does the opposite: a level an older build left
- * in the cookie is **forgotten** here, once. The launch shell and the offline
- * page are static documents that apply the cookie before any bundle exists, so
- * leaving 150% behind would keep painting them zoomed on every cold start with
- * no control left to undo it.
+ * Re-assert the remembered level on every navigation, and whenever `<head>`
+ * gains or replaces a viewport meta. Next re-renders head metadata on soft
+ * navigation, which can hand back a pristine viewport meta and silently undo
+ * the zoom — and the browser may keep the old layout viewport even after the
+ * meta is corrected, so the visual scale is verified after each re-assert
+ * (see `verifyVisualScale`). The observer covers metas that land after the
+ * pathname effect ran (hydration, late head re-renders); the head script's
+ * own observer only covers the pre-hydration window.
  */
 export function usePageZoomMeta(): void {
   const pathname = usePathname();
   useEffect(() => {
-    if (!PAGE_ZOOM_ENABLED) {
-      const remembered = readUiState()?.pageZoom;
-      if (remembered !== undefined && remembered !== DEFAULT_PAGE_ZOOM) {
-        writeUiState({ pageZoom: DEFAULT_PAGE_ZOOM });
-      }
-      return;
-    }
-    applyPageZoom(readPageZoom());
+    if (!PAGE_ZOOM_ENABLED) return;
+    const level = readPageZoom();
+    applyPageZoom(level);
+    void verifyVisualScale(level);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!PAGE_ZOOM_ENABLED || typeof document === "undefined" || !document.head) return;
+    const observer = new MutationObserver((records) => {
+      const touchedViewportMeta = records.some((record) =>
+        [...record.addedNodes, ...record.removedNodes].some(
+          (node) =>
+            node instanceof Element &&
+            (node.matches?.('meta[name="viewport"]') ||
+              node.querySelector?.('meta[name="viewport"]')),
+        ),
+      );
+      if (!touchedViewportMeta) return;
+      const level = readPageZoom();
+      applyPageZoom(level);
+      void verifyVisualScale(level);
+    });
+    observer.observe(document.head, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 }

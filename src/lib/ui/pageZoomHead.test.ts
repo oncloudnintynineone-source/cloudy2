@@ -219,6 +219,16 @@ describe("page-zoom head script", () => {
     expect(result.existing?.attrs.content).toBe(zoomed);
   });
 
+  it("normalises an already-zoomed meta instead of recording it as its base", () => {
+    // A meta that arrived zoomed with no recorded base must not become its
+    // own pristine base — that made stepping back to 100% a no-op.
+    const result = runScript(uiCookie({ pageZoom: 1.5 }), "initial-scale=1.75, viewport-fit=cover");
+    expect(result.existing?.attrs.content).toBe("initial-scale=1.5, viewport-fit=cover");
+    expect(result.existing?.attrs[VIEWPORT_BASE_ATTR]).toBe(
+      "width=device-width, initial-scale=1, viewport-fit=cover",
+    );
+  });
+
   it("restores from the recorded base, not from the zoomed content", () => {
     // A document whose live meta is already zoomed but whose remembered level
     // is 100% must not be touched — the pristine base lives on the attribute.

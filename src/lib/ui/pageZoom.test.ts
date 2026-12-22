@@ -6,6 +6,8 @@ import {
   MIN_PAGE_ZOOM,
   PAGE_ZOOM_LEVELS,
   clampPageZoom,
+  isZoomedContent,
+  normalizeZoomedBase,
   pageZoomLabel,
   stepPageZoom,
   viewportMetaContent,
@@ -130,6 +132,25 @@ describe("viewportMetaContent", () => {
   });
 });
 
+describe("normalizeZoomedBase / isZoomedContent", () => {
+  it("restores initial-scale=1 and width=device-width on a zoomed meta", () => {
+    expect(normalizeZoomedBase("initial-scale=1.75, viewport-fit=cover")).toBe(
+      "width=device-width, initial-scale=1, viewport-fit=cover",
+    );
+    expect(normalizeZoomedBase("initial-scale=2, width=device-width, viewport-fit=cover")).toBe(
+      "initial-scale=1, width=device-width, viewport-fit=cover",
+    );
+  });
+
+  it("detects a non-1 initial-scale only", () => {
+    expect(isZoomedContent("initial-scale=1.5, viewport-fit=cover")).toBe(true);
+    expect(isZoomedContent("width=device-width, initial-scale=1")).toBe(false);
+    expect(isZoomedContent("width=device-width")).toBe(false);
+    expect(isZoomedContent(null)).toBe(false);
+    expect(isZoomedContent("")).toBe(false);
+  });
+});
+
 describe("viewportMetaWrite", () => {
   const base = "width=device-width, initial-scale=1, viewport-fit=cover";
   const zoomed = viewportMetaContent(1.5, base);
@@ -147,6 +168,18 @@ describe("viewportMetaWrite", () => {
 
   it("treats the live content as pristine until a base is recorded", () => {
     expect(viewportMetaWrite(1.5, base, null)).toBe(zoomed);
+  });
+
+  it("restores 100% from an already-zoomed live meta with no recorded base", () => {
+    // Regression: a meta that arrived zoomed with no data-c2-base used to
+    // make the reset a permanent no-op.
+    expect(viewportMetaWrite(1, "initial-scale=1.75, viewport-fit=cover", null)).toBe(
+      "width=device-width, initial-scale=1, viewport-fit=cover",
+    );
+    expect(viewportMetaWrite(1, "initial-scale=1.5, width=device-width", null)).toBe(
+      "initial-scale=1, width=device-width",
+    );
+    expect(viewportMetaWrite(1, "initial-scale=1, viewport-fit=cover", null)).toBeNull();
   });
 
   it("writes nothing when the meta already carries the level", () => {

@@ -36,7 +36,7 @@ import { clearEventHistoryCache } from "@/lib/events/historyCache";
 import { useMotion } from "@/components/MotionProvider";
 import { clearAllSavedPages } from "@/lib/pwa/client";
 import { PAGE_ZOOM_ENABLED, pageZoomLabel } from "@/lib/ui/pageZoom";
-import { usePageZoom } from "@/lib/ui/pageZoomClient";
+import { useIsTouchCapable, usePageZoom } from "@/lib/ui/pageZoomClient";
 import { clearUiState } from "@/lib/ui/uiStateClient";
 
 import { useReportActivity } from "./ActivityBar";
@@ -101,6 +101,11 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
   // number updates under the thumb as the user steps, in the height of a single
   // menu item.
   const zoom = usePageZoom();
+  // Desktop browsers ignore the viewport meta entirely, so on a fine-pointer
+  // device with no touch this row would only change a number. The row is for
+  // the surfaces where initial-scale actually zooms (phone / tablet / PWA);
+  // desktop keeps Ctrl/Cmd +/−.
+  const isTouchCapable = useIsTouchCapable();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   // The stored scheme may be unset/unknown before first pick — normalize to
   // "auto" (system) so exactly one row is ever flagged active.
@@ -251,11 +256,10 @@ export function UserMenu({ name, role, phone, variant = "header", collapsed }: U
             </Menu.Item>
           ))}
           <Menu.Divider />
-          {/* Parked (`PAGE_ZOOM_ENABLED` in src/lib/ui/pageZoom.ts): the row and
-              the divider under it are not rendered at any width, so the menu goes
-              straight from the theme rows to Settings. The markup and the reasoning
-              below are unchanged, so flipping the switch brings the control back. */}
-          {PAGE_ZOOM_ENABLED && (
+          {/* Touch-capable surfaces only (`PAGE_ZOOM_ENABLED` in
+              src/lib/ui/pageZoom.ts): desktop browsers ignore the viewport
+              meta, so the row would only change a number there. */}
+          {PAGE_ZOOM_ENABLED && isTouchCapable && (
             <>
               {/* Page zoom (src/lib/ui/pageZoom.ts) — the app's own magnification,
                   because the browser's is switched off app-wide and an installed

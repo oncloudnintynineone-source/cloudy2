@@ -4127,6 +4127,23 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   [`dashboard-views.md`](docs/dashboard-views.md) §1.1, [`AGENTS.md`](AGENTS.md), `globals.css`
   comment. No schema change.
 
+- 1.468 **Page zoom is un-parked and fixed — the applier, not the ladder, was flaky** — 1.462's
+  park hid the 1.458 control; field reports ("not working half the time") were reproduced in
+  headless Chrome (mobile emulation): menu stepping reflowed immediately (390 → 354 → 312 →
+  260px), but after a **soft navigation** the layout viewport stayed at the old scale while
+  every meta, the cookie and the row claimed the new level (only a full reload restored it),
+  and **reset to 100%** updated cookie + row but never touched the metas. Fixes, all inside
+  the existing page-zoom subsystem: `usePageZoomMeta` now watches `<head>` with a
+  `MutationObserver` and **verifies `visualViewport.scale`** after every step and re-assert,
+  reloading once per level (sessionStorage-guarded) only when the layout did not follow;
+  a meta is recorded as its pristine `data-c2-base` only when un-zoomed, and an already-zoomed
+  live meta is normalised back (`normalizeZoomedBase` / `isZoomedContent`, mirrored in the
+  pre-paint head script) instead of becoming its own base. `PAGE_ZOOM_ENABLED` is `true`
+  again; the row now renders only on touch-capable devices (desktop browsers ignore
+  `initial-scale` — desktop keeps `Ctrl`/`Cmd`+`+`). Re-verified end-to-end in the same
+  harness: stepping, soft-nav both ways, reload, and reset (both metas byte-identical to
+  base at 390px). No schema change, no cookie-version change (still v3.8).
+
 ## 1.4 Open items & next steps
 
 1. **`ADMIN_INITIAL_PASSWORD` + `ADMIN_PIN`** must be set on Vercel Preview, in the
