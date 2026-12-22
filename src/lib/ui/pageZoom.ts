@@ -43,17 +43,15 @@ export const MAX_PAGE_ZOOM: PageZoom = PAGE_ZOOM_LEVELS[PAGE_ZOOM_LEVELS.length 
 export const DEFAULT_PAGE_ZOOM: PageZoom = 1;
 
 /**
- * **Parked switch** — flipped off on request while the feature is reworked.
- *
- * `false` hides the control from **every** screen size and keeps every document
- * at 100%: the profile-menu row is not rendered, the pre-paint `<head>` script is
- * not emitted, and the client applier never touches a viewport meta. The
- * mechanism, the ladder, the cookie field and the launch/offline shell copies
- * all stay exactly as they shipped, so this is one constant away from coming
- * back (docs/accessibility.md §1.8.2). Typed `boolean` rather than the literal
- * so the guarded code below is not narrowed away as unreachable.
+ * Master switch for the whole feature. `false` hides the control from every
+ * screen size and keeps every document at 100%: the profile-menu row is not
+ * rendered, the pre-paint `<head>` script is not emitted, and the client
+ * applier never touches a viewport meta. Un-parked in 1.468 after the applier
+ * flakiness was fixed (docs/accessibility.md §1.8.2). Typed `boolean` rather
+ * than the literal so the guarded code below is not narrowed away as
+ * unreachable.
  */
-export const PAGE_ZOOM_ENABLED: boolean = false;
+export const PAGE_ZOOM_ENABLED: boolean = true;
 
 /**
  * The viewport meta content Next renders from `export const viewport` in
@@ -164,13 +162,68 @@ export function viewportMetaContent(level: PageZoom, baseContent: string | null 
  * build without this feature — no rewrite, and no bookkeeping attribute added to
  * a React-owned node either.
  */
+/**
+ * Normalise a meta content that is already zoomed (it carries a non-1
+ * `initial-scale`, and usually lost its `width` when it was zoomed) back to
+ * its pristine form: `initial-scale` back to 1 and `width=device-width`
+ * restored when absent. Used when no pristine base was ever recorded — a
+ * meta that arrived already zoomed must never be recorded as its own base,
+ * or stepping back to 100% would restore the zoom instead of removing it.
+ */
+export function normalizeZoomedBase(content: string): string {
+  const pairs: string[] = [];
+  let hasWidth = false;
+  let sawScale = false;
+  for (const part of content.split(",")) {
+    const entry = part.trim();
+    if (entry === "") continue;
+    const eq = entry.indexOf("=");
+    const key = (eq === -1 ? entry : entry.slice(0, eq)).trim().toLowerCase();
+    if (key === "width" || key === "height") {
+      hasWidth = true;
+      pairs.push(entry);
+      continue;
+    }
+    if (key === "initial-scale") {
+      sawScale = true;
+      pairs.push("initial-scale=1");
+      continue;
+    }
+    pairs.push(entry);
+  }
+  if (!sawScale) pairs.push("initial-scale=1");
+  if (!hasWidth) pairs.unshift("width=device-width");
+  return pairs.join(", ");
+}
+
+/** Whether a meta content carries a non-1 `initial-scale` (i.e. is zoomed). */
+export function isZoomedContent(content: string | null | undefined): boolean {
+  if (typeof content !== "string" || content.trim() === "") return false;
+  for (const part of content.split(",")) {
+    const eq = part.indexOf("=");
+    if (eq === -1) continue;
+    if (part.slice(0, eq).trim().toLowerCase() === "initial-scale") {
+      const value = Number(part.slice(eq + 1).trim());
+      return Number.isFinite(value) && value !== DEFAULT_PAGE_ZOOM;
+    }
+  }
+  return false;
+}
+
 export function viewportMetaWrite(
   level: PageZoom,
   live: string | null | undefined,
   recorded: string | null | undefined,
 ): string | null {
   const hasBase = typeof recorded === "string" && recorded !== "";
-  if (level === DEFAULT_PAGE_ZOOM && !hasBase) return null;
+  if (level === DEFAULT_PAGE_ZOOM && !hasBase) {
+    // No recorded base: a pristine live meta needs no write, but a live meta
+    // that is already zoomed (no base was ever captured) must be normalised
+    // back — otherwise resetting to 100% silently does nothing.
+    if (!isZoomedContent(live)) return null;
+    const next = normalizeZoomedBase(live ?? "");
+    return next === (live ?? "") ? null : next;
+  }
   const next = viewportMetaContent(level, hasBase ? recorded : (live ?? ""));
   return (live ?? "") === next ? null : next;
 }

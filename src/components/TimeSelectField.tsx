@@ -254,7 +254,7 @@ function TimeCell({
     <UnstyledButton
       ref={cellRef}
       type="button"
-      className="c2-time-cell"
+      className="c2-time-cell c2-pressable"
       aria-pressed={selected}
       aria-label={ariaLabel}
       tabIndex={tabIndex}

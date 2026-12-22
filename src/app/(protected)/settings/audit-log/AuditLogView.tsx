@@ -45,6 +45,7 @@ import type { AuditFilters } from "@/lib/audit/queries";
 import { useLiveRouteRefresh } from "@/lib/loading/liveRefresh";
 import { type Rect } from "@/lib/motion/origin";
 import { useMotion } from "@/components/MotionProvider";
+import { popoverTransitionProps } from "@/lib/motion/transitions";
 import { useMinSkeletonHold } from "@/lib/loading/minHoldLoading";
 import type { AuditLog } from "@/db/schema";
 
@@ -500,11 +501,7 @@ export function AuditLogView({
             width={300}
             position="bottom-end"
             closeOnClickOutside={false}
-            transitionProps={{
-              transition: "pop-top-right",
-              duration: motion.duration.popover,
-              timingFunction: motion.easing.out,
-            }}
+            transitionProps={popoverTransitionProps(motion, "top right")}
           >
             <Menu.Target>
               <Box pos="relative">

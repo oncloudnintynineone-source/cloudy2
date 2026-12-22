@@ -12,7 +12,12 @@ import { type MotionTokens } from "@/lib/motion/profile";
  * (scale + short rise) but splits the curves: the enter uses the profile's
  * `pop` (so `playful` overshoots), the exit uses the non-bouncy `out`.
  */
-export function popoverTransitionProps(motion: MotionTokens) {
+/**
+ * `origin` is the corner the menu grows from (e.g. `"top right"` for a
+ * `bottom-end` menu); the default keeps centred growth for popovers whose
+ * trigger corner is not meaningful.
+ */
+export function popoverTransitionProps(motion: MotionTokens, origin = "center center") {
   return {
     transition: {
       in: {
@@ -25,7 +30,7 @@ export function popoverTransitionProps(motion: MotionTokens) {
         transform: `scale(0.9) translateY(${motion.distance.sm}px)`,
         transitionTimingFunction: motion.easing.out,
       },
-      common: { transformOrigin: "center center" },
+      common: { transformOrigin: origin },
       transitionProperty: "transform, opacity",
     },
     duration: motion.duration.popover,

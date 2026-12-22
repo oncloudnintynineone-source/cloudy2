@@ -56,6 +56,12 @@ for(j=0;j<metas.length;j++){
 var meta=metas[j];
 var base=meta.getAttribute("${VIEWPORT_BASE_ATTR}")||meta.getAttribute("content")||"";
 if(!base)base=${JSON.stringify(BASE_VIEWPORT_META)};
+// A meta that arrived already zoomed (no pristine base recorded) must not be
+// recorded as its own base: normalise it back first (initial-scale=1, width
+// restored) so stepping back to 100% actually un-zooms.
+var bp=base.split(","),bn=[],bw=false,bs=false;
+for(i=0;i<bp.length;i++){var be=bp[i].trim();if(!be)continue;var bq=be.indexOf("="),bk=(bq<0?be:be.slice(0,bq)).replace(/\\s/g,"").toLowerCase();if(bk==="width"||bk==="height"){bw=true;bn.push(be);continue}if(bk==="initial-scale"){var bv=Number(be.slice(bq+1).trim());if(isFinite(bv)&&bv!==1){bs=true;bn.push("initial-scale=1");continue}}bn.push(be)}
+if(bs){if(!bn.some(function(e){return e.indexOf("initial-scale=")===0}))bn.push("initial-scale=1");if(!bw)bn.unshift("width=device-width");base=bn.join(", ")}
 var out=[],seen=false,p=base.split(",");
 for(i=0;i<p.length;i++){
 var e=p[i].trim();if(!e)continue;

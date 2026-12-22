@@ -11174,7 +11174,85 @@ and an offline navigation on a path with its own copies answered from that path.
 
 **Schema.** No schema change — no `pnpm db:migrate`.
 
+## 1.468 Page zoom un-parked and fixed (2026-12-22)
 
+The 1.458 page zoom was parked in 1.462 over field reports that it worked only "half the
+time". Diagnosis (headless Chrome over raw CDP, mobile emulation 390×844, break-glass login):
+the ladder, cookie (`cloudy2.ui` v3.8), pre-paint head script and menu stepping all worked —
+100 → 110 → 125 → 150 reflowed immediately (innerWidth 390 → 354 → 312 → 260, both viewport
+metas and the cookie in step). Two applier defects reproduced:
 
+1. **Soft-navigation drift.** After navigating Dashboard → Contacts → Dashboard, every meta,
+   the cookie and the row claimed 1.75 while `innerWidth` stayed at the previous 1.5 width
+   (260px); only a full reload restored 222px. Next re-streams head metadata on soft
+   navigation and the layout viewport does not reliably follow a later meta correction.
+2. **Reset no-op.** Stepping back to 100% updated the cookie and the row but left both metas
+   at `initial-scale=1.75`: a meta recorded as its own pristine `data-c2-base` (or an empty
+   recorded base) made `viewportMetaWrite(1, ...)` return `null` forever.
 
+Fixes (all in the existing page-zoom subsystem, no schema / cookie-version change):
+
+- `src/lib/ui/pageZoomClient.ts`: `usePageZoomMeta` now watches `document.head` with a
+  `MutationObserver` (added/replaced viewport metas) in addition to the pathname effect, and
+  every step / re-assert runs `verifyVisualScale` — after two animation frames, if
+  `visualViewport.scale` (touch-capable devices only) does not match the remembered level,
+  reload once, guarded per level in `sessionStorage` (`cloudy2.zoom-reload-for`) so it cannot
+  loop; the pre-paint script then applies the persisted level before first paint.
+  `applyPageZoom` records a `data-c2-base` only from pristine live content.
+- `src/lib/ui/pageZoom.ts`: new `normalizeZoomedBase` / `isZoomedContent`;
+  `viewportMetaWrite(1, zoomedLive, null)` now normalises back (`initial-scale` → 1,
+  `width=device-width` restored when absent) instead of returning `null`.
+  `src/lib/ui/pageZoomScript.ts` carries the same normalisation in the pre-paint copy.
+- `PAGE_ZOOM_ENABLED` is `true` again; `UserMenu` shows the row only on touch-capable devices
+  (`useIsTouchCapable`: `pointer: coarse` or `maxTouchPoints > 0`) — desktop browsers ignore
+  `initial-scale`, so the row would only change a number there.
+
+**Verification.** Targeted: `pnpm vitest run` pageZoom / pageZoomHead / launchShell / uiState
+— 4 files / 84 tests (new: empty/missing-base restore, zoomed-meta normalisation in both pure
+helper and head script). Browser re-run of the same CDP harness after the fix: stepping
+100 → 110 → 125 → 150, soft-nav to Contacts and back (innerWidth stayed 312px, metas + cookie
+in step), full reload (both metas zoomed), reset (innerWidth 390px, both metas byte-identical
+to base). Desktop dynamic `initial-scale` confirmed ignored (innerWidth 1280 unchanged) —
+hence the touch gate. Full gates in progress.md 1.468.
+
+**Schema.** No schema change — no `pnpm db:migrate`.
+
+## 1.469 Animation polish — press feedback everywhere, menus on the motion clock (2026-12-22)
+
+Polish-only pass over the existing motion system (`docs/motion.md`): no new animation
+categories, no staggered entrances, no shared-element morphs, no flag, no schema change.
+
+- **Press feedback.** New `press: 0.96` scale in `BASE_SCALES` (published as
+  `--c2-scale-press`, parity-tested against the `globals.css` fallback). One shared rule in
+  `globals.css` shrinks `.c2-glass-fab` / `.c2-glass-btn` / `.c2-compact-control` on `:active`
+  (their transitions gain `transform`), shrinks every Mantine `Button`/`ActionIcon` root on
+  `:active:not(:disabled)`, and adds a `c2-pressable` opt-in for non-glass, non-Mantine
+  primitives — applied to `SelectableBadge`, both `ViewTypePicker` variants, `TimeSelectField`
+  cells, `ColorSwatchPicker` swatches, the `ChipPopover` trigger, sidebar rows, dashboard
+  `Tabs.Tab` and the bottom-nav tile. Transform-only; inert under
+  `prefers-reduced-motion`, snapped (duration → ~0) under `c2-low-end`.
+- **Menus on the motion clock.** `popoverTransitionProps(motion, origin = "center center")`
+  gained an origin parameter; all seven `transition: "pop-*"` string sites now use it
+  (`UserMenu`, `QuickLinksMenu`, `ViewActions`, `EventSearchBody`, `ViewListPopover`,
+  `ParadeStateView`, `AuditLogView`) so entrances use the profile's `pop` curve and exits the
+  non-bouncy `out`, growing from the trigger corner. The Add-view `MotionModal` override is
+  deleted — the `fadeTransitionProps` default applies.
+- **Timing consistency.** Settings-tab active enter rides `var(--c2-ease-pop)`; the last two
+  raw `120ms ease` literals (wizard step pill, review-jump rows) are tokenized. Audits found
+  no work left: filter-button and pinned-ticker badges already carry `c2-badge-tick`, and
+  every `Collapse`/`Accordion` already passes `transitionDuration` (+ timing function for
+  `Collapse`) from `useMotion()`.
+
+**Verification.** `pnpm lint` exit 0 (one pre-existing warning in
+`src/lib/metrics/running.test.ts`), `pnpm typecheck` exit 0, `pnpm test` 182 files /
+2425 tests, `pnpm build` clean. Browser evidence via headless Chrome over raw CDP
+against the production build (break-glass login): a held FAB's computed transform
+samples `1 → 0.9629 → 0.9602 → 0.96` on `:active` and returns to `none` on release;
+`--c2-scale-press` resolves to `0.96` and the press transition to
+`transform 0.12s cubic-bezier(0.22, 1, 0.36, 1)`. Screenshots were captured at
+390px and 1280px (light + dark), but the harness model cannot view images and the
+light/dark desktop frames came out byte-identical, so the computed-style probe is
+the cited evidence, not the screenshots.
+
+**Schema.** No schema change — no `pnpm db:migrate`.
 

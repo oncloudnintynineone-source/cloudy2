@@ -170,6 +170,7 @@ export function ChipPopover({
       <Popover.Target>
         <UnstyledButton
           ref={triggerRef}
+          className="c2-pressable"
           onClick={() => change(!open)}
           aria-haspopup="true"
           aria-expanded={open}

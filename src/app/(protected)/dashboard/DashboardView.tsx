@@ -6156,11 +6156,6 @@ function DashboardViewImpl({
             onClose={closeCreateView}
             title="Add view"
             centered
-            transitionProps={{
-              transition: "pop",
-              duration: motion.duration.popover,
-              timingFunction: motion.easing.out,
-            }}
           >
             <Stack>
               <FocusTrap.InitialFocus />

@@ -111,6 +111,7 @@ html {
   --c2-scale-badge: 0.72;
   --c2-scale-badgePeak: 1.06;
   --c2-scale-tabActive: 0.92;
+  --c2-scale-press: 0.96;
 
   --c2-stagger: 40ms;
 }
@@ -1420,9 +1421,9 @@ html.c2-low-end::view-transition-group(*) {
   font-weight: 600;
   line-height: 1.2;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
+    background-color var(--c2-dur-micro) var(--c2-ease-out),
+    border-color var(--c2-dur-micro) var(--c2-ease-out),
+    color var(--c2-dur-micro) var(--c2-ease-out);
 }
 
 .c2-wizard-step-pill-num {
@@ -1693,7 +1694,7 @@ html.c2-low-end::view-transition-group(*) {
    column edge. */
 .c2-review-jump {
   display: block;
-  transition: background-color 120ms ease;
+  transition: background-color var(--c2-dur-micro) var(--c2-ease-out);
 }
 .c2-review-jump:hover {
   background: var(--mantine-color-default-hover);
@@ -1854,7 +1855,7 @@ html.c2-low-end::view-transition-group(*) {
 
 @media (prefers-reduced-motion: no-preference) {
   .c2-settings-tabs [role="tab"][data-active] {
-    animation: c2-tabs-active-enter var(--c2-dur-quick) var(--c2-ease-out);
+    animation: c2-tabs-active-enter var(--c2-dur-quick) var(--c2-ease-pop);
   }
 }
 
@@ -2456,7 +2457,9 @@ html.c2-low-end::view-transition-group(*) {
   /* Hover/active (and the tinted frosted↔accent/brand/teal swaps) cross-fade
      instead of cutting; the tint modifiers below only set `background`, so this
      transition rides their state changes too. */
-  transition: background-color var(--c2-dur-micro) var(--c2-ease-out);
+  transition:
+    background-color var(--c2-dur-micro) var(--c2-ease-out),
+    transform var(--c2-dur-micro) var(--c2-ease-out);
 }
 
 /* Frosted control for page-level buttons sitting on the frosted surfaces (the
@@ -2480,7 +2483,9 @@ html.c2-low-end::view-transition-group(*) {
   -webkit-backdrop-filter: var(--c2g-blur);
   backdrop-filter: var(--c2g-blur);
   /* Same hover/active cross-fade as `.c2-glass-fab` (see above). */
-  transition: background-color var(--c2-dur-micro) var(--c2-ease-out);
+  transition:
+    background-color var(--c2-dur-micro) var(--c2-ease-out),
+    transform var(--c2-dur-micro) var(--c2-ease-out);
 }
 
 /* Opt-in hairline edge for a standalone glass button that floats on its own
@@ -2602,7 +2607,9 @@ html.c2-low-end::view-transition-group(*) {
   border-color: transparent !important;
   box-shadow: none !important;
   color: var(--mantine-color-text) !important;
-  transition: background-color var(--c2-dur-micro) var(--c2-ease-out);
+  transition:
+    background-color var(--c2-dur-micro) var(--c2-ease-out),
+    transform var(--c2-dur-micro) var(--c2-ease-out);
 }
 
 .c2-compact-control:hover,
@@ -2800,9 +2807,56 @@ html.c2-low-end::view-transition-group(*) {
   background: #097b5a !important;
 }
 
+/*
+  Press feedback (docs/motion.md §1.7): held glass controls shrink slightly
+  instead of only darkening, so a tap reads as motion. Transform-only (no
+  layout), tokenized, and inert under reduced motion. The `c2-low-end` tier
+  collapses the duration to ~0 via the global rule at the end of this file, so
+  the scale snaps rather than animating on weak devices.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .c2-glass-fab:active,
+  .c2-glass-btn:active,
+  .c2-compact-control:active {
+    transform: scale(var(--c2-scale-press));
+  }
+
+  /* Mantine controls app-wide: same press shrink on the root. Disabled controls
+     never scale. The transition rides the roots' own hover background change. */
+  .mantine-Button-root,
+  .mantine-ActionIcon-root {
+    transition:
+      transform var(--c2-dur-micro) var(--c2-ease-out),
+      background-color var(--c2-dur-micro) var(--c2-ease-out);
+  }
+
+  .mantine-Button-root:active:not(:disabled),
+  .mantine-ActionIcon-root:active:not(:disabled) {
+    transform: scale(var(--c2-scale-press));
+  }
+
+  /* Opt-in for non-glass, non-Mantine shared primitives (badges, picker tiles,
+     swatches, nav items): the same press shrink. */
+  .c2-pressable {
+    transition:
+      transform var(--c2-dur-micro) var(--c2-ease-out),
+      background-color var(--c2-dur-micro) var(--c2-ease-out),
+      border-color var(--c2-dur-micro) var(--c2-ease-out),
+      color var(--c2-dur-micro) var(--c2-ease-out);
+  }
+
+  .c2-pressable:active:not(:disabled) {
+    transform: scale(var(--c2-scale-press));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .c2-glass-fab,
-  .c2-glass-btn {
+  .c2-glass-btn,
+  .c2-compact-control,
+  .mantine-Button-root,
+  .mantine-ActionIcon-root,
+  .c2-pressable {
     transition: none;
   }
 }

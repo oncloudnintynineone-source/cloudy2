@@ -44,6 +44,7 @@ export function SelectableBadge({
 }: SelectableBadgeProps) {
   return (
     <UnstyledButton
+      className="c2-pressable"
       aria-pressed={selected}
       aria-label={
         ariaLabel ?? `${self ? `${label} (You)` : label}${selected ? ", selected" : ""}`
