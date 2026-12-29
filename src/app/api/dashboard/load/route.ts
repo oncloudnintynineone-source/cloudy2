@@ -27,6 +27,7 @@ interface LoadBody {
   month?: unknown;
   date?: unknown;
   refresh?: unknown;
+  sharedKey?: unknown;
 }
 
 export async function POST(request: Request) {
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
       month: optionalString(body.month),
       date: optionalString(body.date),
       refresh: optionalString(body.refresh),
+      sharedKey: optionalString(body.sharedKey),
     });
     const payload = JSON.stringify(result);
     recordRouteResponse(ROUTE, Buffer.byteLength(payload), true);

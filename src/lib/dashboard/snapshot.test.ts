@@ -10,17 +10,21 @@ import {
   assembleDashboardSnapshot,
   capSnapshotMap,
   dashboardRequestKey,
+  dashboardSharedKey,
   dashboardTabFiltersEqual,
   isRefreshNonceFresh,
   isSnapshotRecordUsable,
   isWarmSnapshotFresh,
+  mergeDeltaIntoSnapshot,
   patchSnapshotTab,
   preloadAnchors,
   requiredMonths,
   selectSnapshotsToEvict,
+  sharedFromSnapshot,
   snapshotStorageKey,
   tabLoadStates,
   type DashboardSharedConfig,
+  type DashboardSnapshot,
   type DashboardSnapshotRecord,
   type DashboardTabDelta,
 } from "./snapshot";
@@ -58,14 +62,8 @@ describe("requiredMonths", () => {
     expect(requiredMonths("weekv2", "2026-09", "2026-09-12")).toEqual(["2026-09"]);
     expect(requiredMonths("weekgrid", "2026-09", "2026-09-12")).toEqual(["2026-09"]);
     // Mon 2026-08-31 .. Sun 2026-09-06.
-    expect(requiredMonths("week", "2026-08", "2026-08-31")).toEqual([
-      "2026-08",
-      "2026-09",
-    ]);
-    expect(requiredMonths("weekgrid", "2026-08", "2026-08-31")).toEqual([
-      "2026-08",
-      "2026-09",
-    ]);
+    expect(requiredMonths("week", "2026-08", "2026-08-31")).toEqual(["2026-08", "2026-09"]);
+    expect(requiredMonths("weekgrid", "2026-08", "2026-08-31")).toEqual(["2026-08", "2026-09"]);
   });
 
   it("follows a Sunday-start week (weeks now open on Sunday)", () => {
@@ -100,18 +98,10 @@ describe("preloadAnchors", () => {
 
   it("rolls over the year in both directions", () => {
     const anchors = preloadAnchors({ month: "2026-12", date: "2026-12-15" });
-    expect(anchors.map((anchor) => anchor.month)).toEqual([
-      "2026-11",
-      "2026-12",
-      "2027-01",
-    ]);
+    expect(anchors.map((anchor) => anchor.month)).toEqual(["2026-11", "2026-12", "2027-01"]);
     expect(anchors[2].date).toBe("2027-01-15");
     const jan = preloadAnchors({ month: "2027-01", date: "2027-01-05" });
-    expect(jan.map((anchor) => anchor.month)).toEqual([
-      "2026-12",
-      "2027-01",
-      "2027-02",
-    ]);
+    expect(jan.map((anchor) => anchor.month)).toEqual(["2026-12", "2027-01", "2027-02"]);
   });
 
   it("clamps the day to the shifted month's length, back and forward", () => {
@@ -334,7 +324,9 @@ describe("assembleDashboardSnapshot", () => {
       selectedTypes: [],
       selectedUserIds: ["user-1"],
       selectedText: null,
-      viewEventTitleRecipe: { segments: [] } as unknown as DashboardTabDelta["viewEventTitleRecipe"],
+      viewEventTitleRecipe: {
+        segments: [],
+      } as unknown as DashboardTabDelta["viewEventTitleRecipe"],
       scheduleUsers: [],
       filterUsers: [],
     } as unknown as DashboardTabDelta;
@@ -362,7 +354,12 @@ describe("patchSnapshotTab", () => {
     return {
       version: DASHBOARD_SNAPSHOT_VERSION,
       savedAt: 1_700_000_000_000,
-      context: { month: "2026-09", date: "2026-09-12", viewId: active.id, requestKey: "tab-1|2026-09" },
+      context: {
+        month: "2026-09",
+        date: "2026-09-12",
+        viewId: active.id,
+        requestKey: "tab-1|2026-09",
+      },
       data: { activeView: active, tabs } as unknown as DashboardSnapshotRecord["data"],
     };
   }
@@ -370,7 +367,10 @@ describe("patchSnapshotTab", () => {
   it("replaces an inactive tab's definition", () => {
     const active = tab({ id: "tab-a", name: "A" });
     const other = tab({ id: "tab-b", name: "B" });
-    const patched = patchSnapshotTab(recordFor(active, [active, other]), tab({ id: "tab-b", name: "Renamed" }));
+    const patched = patchSnapshotTab(
+      recordFor(active, [active, other]),
+      tab({ id: "tab-b", name: "Renamed" }),
+    );
     expect(patched.data.tabs.map((t) => t.name)).toEqual(["A", "Renamed"]);
     expect(patched.data.activeView.name).toBe("A");
   });
@@ -396,20 +396,13 @@ describe("selectSnapshotsToEvict", () => {
   const entry = (key: string, savedAt: number) => ({ key, savedAt });
 
   it("returns nothing while at or under the cap", () => {
-    expect(
-      selectSnapshotsToEvict([entry("u::a", 1), entry("u::b", 2)], "u", 2),
-    ).toEqual([]);
+    expect(selectSnapshotsToEvict([entry("u::a", 1), entry("u::b", 2)], "u", 2)).toEqual([]);
   });
 
   it("evicts the oldest beyond the cap, ignoring other accounts", () => {
     expect(
       selectSnapshotsToEvict(
-        [
-          entry("u::a", 30),
-          entry("u::b", 10),
-          entry("u::c", 20),
-          entry("other::x", 1),
-        ],
+        [entry("u::a", 30), entry("u::b", 10), entry("u::c", 20), entry("other::x", 1)],
         "u",
         2,
       ),
@@ -444,11 +437,89 @@ describe("capSnapshotMap", () => {
 
   it("uses MAX_SNAPSHOTS_PER_USER as the default cap", () => {
     const map = new Map(
-      Array.from({ length: MAX_SNAPSHOTS_PER_USER + 2 }, (_, i) => [`k${i}`, record({ savedAt: i })]),
+      Array.from({ length: MAX_SNAPSHOTS_PER_USER + 2 }, (_, i) => [
+        `k${i}`,
+        record({ savedAt: i }),
+      ]),
     );
     const capped = capSnapshotMap(map);
     expect(capped.size).toBe(MAX_SNAPSHOTS_PER_USER);
     expect(capped.has("k0")).toBe(false);
     expect(capped.has(`k${MAX_SNAPSHOTS_PER_USER + 1}`)).toBe(true);
+  });
+});
+
+describe("dashboardSharedKey", () => {
+  const shared = {
+    tabs: [{ id: "tab-1", kind: "month", name: "Month", sortOrder: 0, filters: null }],
+    currentUser: "user-1",
+    currentUserName: "Alice",
+    quickLinks: [
+      { id: "ql-1", label: "Portal", url: "https://example.test", icon: "link", color: "#0D47A1" },
+    ],
+    peopleNames: { "user-1": "Alice" },
+  } as unknown as DashboardSharedConfig;
+
+  it("is stable for structurally equal configs regardless of key order", () => {
+    const reordered = {
+      peopleNames: { "user-1": "Alice" },
+      quickLinks: [
+        {
+          color: "#0D47A1",
+          icon: "link",
+          url: "https://example.test",
+          label: "Portal",
+          id: "ql-1",
+        },
+      ],
+      currentUserName: "Alice",
+      currentUser: "user-1",
+      tabs: [{ filters: null, sortOrder: 0, name: "Month", kind: "month", id: "tab-1" }],
+    } as unknown as DashboardSharedConfig;
+    expect(dashboardSharedKey(reordered)).toBe(dashboardSharedKey(shared));
+  });
+
+  it("changes when any shared field changes", () => {
+    expect(
+      dashboardSharedKey({ ...shared, currentUserName: "Alicia" } as DashboardSharedConfig),
+    ).not.toBe(dashboardSharedKey(shared));
+    expect(dashboardSharedKey({ ...shared, quickLinks: [] } as DashboardSharedConfig)).not.toBe(
+      dashboardSharedKey(shared),
+    );
+  });
+});
+
+describe("sharedFromSnapshot / mergeDeltaIntoSnapshot", () => {
+  const shared = {
+    tabs: [{ id: "tab-1", kind: "month", name: "Month", sortOrder: 0, filters: null }],
+    currentUser: "user-1",
+    currentUserName: "Alice",
+    peopleNames: { "user-1": "Alice" },
+  } as unknown as DashboardSharedConfig;
+  const delta = {
+    activeView: { id: "tab-1", kind: "month", name: "Month", sortOrder: 0, filters: null },
+    events: [],
+    selectedCalendarIds: ["cal-1"],
+    selectedTypes: [],
+    selectedUserIds: [],
+    selectedText: null,
+    viewEventTitleRecipe: { segments: [] },
+    scheduleUsers: [],
+    filterUsers: [],
+  } as unknown as DashboardTabDelta;
+
+  it("round-trips the shared half through assemble + sharedFromSnapshot", () => {
+    expect(sharedFromSnapshot(assembleDashboardSnapshot(shared, delta))).toEqual(shared);
+  });
+
+  it("merges a fresh delta onto a held record's shared half", () => {
+    const base = record({
+      data: assembleDashboardSnapshot(shared, delta) as DashboardSnapshot,
+    });
+    const nextDelta = { ...delta, selectedCalendarIds: ["cal-2"], selectedText: "leave" };
+    const merged = mergeDeltaIntoSnapshot(base, nextDelta as DashboardTabDelta);
+    expect(merged.data).toEqual(assembleDashboardSnapshot(shared, nextDelta as DashboardTabDelta));
+    expect(merged.context).toBe(base.context);
+    expect(merged.savedAt).toBe(base.savedAt);
   });
 });

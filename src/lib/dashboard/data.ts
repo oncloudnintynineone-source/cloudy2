@@ -59,7 +59,6 @@ import {
   type ResolvedTabFilters,
 } from "@/lib/dashboardViews/views";
 import {
-  assembleDashboardSnapshot,
   dashboardRequestKey,
   preloadAnchors,
   requiredMonths,
@@ -100,7 +99,10 @@ export interface BuildDashboardDataInput {
 }
 
 export interface BuiltDashboardData {
-  data: DashboardSnapshot;
+  /** The shared config half; the caller assembles it with `delta` (or
+   *  suppresses it when the client already holds this exact shared config). */
+  shared: DashboardSharedConfig;
+  delta: DashboardTabDelta;
   month: string;
   date: string;
   viewId: string;
@@ -545,10 +547,9 @@ export async function buildDashboardData(
   });
   const { delta, context } = projectTab(config, activeTab, period, rangeData);
 
-  const data: DashboardSnapshot = assembleDashboardSnapshot(config.shared, delta);
-
   return {
-    data,
+    shared: config.shared,
+    delta,
     month: period.month,
     date: period.date,
     viewId: activeTab.id,
@@ -681,7 +682,10 @@ export async function buildDashboardPreload(
       );
       // Restrict the projection to this anchor's own months so an adjacent-month
       // snapshot carries only the events its grid renders, not the whole union.
-      const { delta, context } = projectTab(config, activeTab, anchor, { ...adjacentRange, months });
+      const { delta, context } = projectTab(config, activeTab, anchor, {
+        ...adjacentRange,
+        months,
+      });
       records.push({ context, delta });
     }
   }

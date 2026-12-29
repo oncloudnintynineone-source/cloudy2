@@ -3214,7 +3214,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   changed what the Users filter meant: people of a deselected department dropped
   out of the picker, an applied pick could keep filtering with no chip to remove
   (the header fell back to "All users"), and "every listed user selected" was
-  normalised to *no filter* — silently turning the filter off. The option list is
+  normalised to _no filter_ — silently turning the filter off. The option list is
   now the **active roster + the acting user + the tab's applied picks**
   (`filterUsersFor` in `src/lib/dashboard/data.ts`, `keepUserIds` on
   `filterUserOptionIds`), independent of the Calendars filter, so a pick can never
@@ -3241,7 +3241,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   `kah.md` §1.7, `event-history.md` §1.4.3, `ui-ux-improvements.md` D23.
 
 - 1.431 **Compact desktop chrome tier is viewport-stable (bugfix)**: the short-viewport
-  trigger projected the *displayed month's* 4–6 week rows, so February 2027 (the only
+  trigger projected the _displayed month's_ 4–6 week rows, so February 2027 (the only
   four-row month between 2024 and 2032) projected a third chip and rendered the **full
   desktop chrome** on its own, then reverted in March — the whole tier (tab strip ↔
   navigator squircle, chip font, CTA sizing, `topChromeHeight`) flipped while paging
@@ -3330,10 +3330,10 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
     are real headings — Contacts / Parade State / Double Booking / KAH Status / My Events had
     no document outline at all. KAH runs h1 → h2 Groups → h3 group card → h4 Breaches; Double
     Booking h1 → h2 day group.
-  Docs: `event-search.md` §1.2/§1.5/§1.7/§1.9/§1.11/§1.12, `kah.md` §1.7, `user-clashes.md`
-  §1.8, `user-picker.md` §1.6, `dashboard-views.md` §1.1, `desktop-responsive.md` §1.11,
-  `event-history.md` §1.4, `accessibility.md` §1.10 (new) + §1.11, `ui-ux-improvements.md`
-  A10/B7/C10–C12/D24 + C9 follow-up.
+    Docs: `event-search.md` §1.2/§1.5/§1.7/§1.9/§1.11/§1.12, `kah.md` §1.7, `user-clashes.md`
+    §1.8, `user-picker.md` §1.6, `dashboard-views.md` §1.1, `desktop-responsive.md` §1.11,
+    `event-history.md` §1.4, `accessibility.md` §1.10 (new) + §1.11, `ui-ux-improvements.md`
+    A10/B7/C10–C12/D24 + C9 follow-up.
 
 - 1.434 **Event-type migration range is month-granular, defaulting to Jun 2026**: the
   Migrate-events dialog's From/To are `MonthPickerInput`s (the same month vocabulary the
@@ -3347,7 +3347,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   so a reversed window cannot be picked. Docs: `event-lifecycle.md` §1.10.1.
 
 - 1.435 **Resource Usage ledger closes days — and Egress finally has data**: the lazy
-  snapshot pass closed *today* behind a 23:55 cutoff an office-hours app never reaches, so
+  snapshot pass closed _today_ behind a 23:55 cutoff an office-hours app never reaches, so
   the ledger stayed empty forever. A lazy pass now closes **completed days only**:
   `pendingSnapshotDays` takes a `latestDay` (the pass caps at yesterday; the forced
   "Snapshot now" still closes through today), the default cutoff moves to **00:05**
@@ -3365,8 +3365,8 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
 
 - 1.436 **Filter dialog is a two-level sheet (Users + Event Types stop being a puzzle)**: the
   shared filter dialog asked "which of these count?" in four mechanics with two opposite answers
-  — Calendars' badge grid meant *all ticked = no filter*, Users' **Add → Edit** trigger opened a
-  nested `UserSelectModal` where *nothing picked = no filter*, and Event Types hid behind a
+  — Calendars' badge grid meant _all ticked = no filter_, Users' **Add → Edit** trigger opened a
+  nested `UserSelectModal` where _nothing picked = no filter_, and Event Types hid behind a
   Show/Hide disclosure as folder chips whose selection state was a yellow border, with both
   groups labelled "All". It is now **one row per group naming what it currently does**
   (`All calendars` · `3 of 12 users` · `No event types` · `Default`) that drills into that
@@ -3375,7 +3375,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   two levels sit side by side, Escape steps back a level before it closes the dialog, and focus
   returns to the row the user came from. The footer states the effective set once
   (`Showing: All calendars · 3 of 12 users · Event name "parade"`) and there is **no instructional
-  copy**: the rows themselves say what an empty selection *means* (grid **None** / search
+  copy**: the rows themselves say what an empty selection _means_ (grid **None** / search
   **Clear** / footer **Reset filters**). Unticking a grid group's last option now empties it
   instead of silently refusing. Pure presentation model in
   `src/lib/filters/filterDialogModel.ts` (27 tests); `describeFilterGroups` is gone with the
@@ -3435,7 +3435,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   tap. Two deliberate divergences from the wizard: the popup is **multi-select and stays open** while
   picking, and **Escape closes the popup without stepping the sheet back a level** — the latter
   needed `FilterModal` to be told a chip is open (`onChipOpenChange`), because Mantine routes Escape
-  to the modal too; before that fix one Escape closed the popup *and* popped the panel (found and
+  to the modal too; before that fix one Escape closed the popup _and_ popped the panel (found and
   fixed in the browser pass, not by reasoning). Unchanged: the draft/apply path, storage, share
   tokens, `FilterModalProps`, the level-1 rows, group All/None/Clear, the `Myself` quick action and
   the `Showing:` line. **Browser-verified** on a production build in Chrome over raw CDP (DevTools
@@ -3542,7 +3542,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   (`data-aside` follows it; `lg`+ keeps the field above both levels). The level-1 row's amber inset
   bar is gone — `.c2-filter-row[data-active]` (light + dark) and the row's `data-active` attribute
   deleted, because the subtitle already says the state and `data-open` keeps the "which panel"
-  tint; the amber state *word* stays. And the footer `Showing: …` line is removed, with
+  tint; the amber state _word_ stays. And the footer `Showing: …` line is removed, with
   `effectiveSetLine` and its 5 tests deleted rather than left unused, so the footer is Reset
   filters · Cancel · Apply. `hasActiveFilter` still drives Reset's disabled state, a typed term
   survives drill-in/Back, and storage/`FilterModalProps`/the chip vocabulary are unchanged.
@@ -3567,7 +3567,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   jumps/scrubs are already announced. The chip cannot live inside the rail — `overflow-y: auto`
   clips both axes — so the rail moved into a non-clipping sticky wrapper (`.c2-contact-rail-wrap`,
   which took over the centring `top` and the `lg`+ override) that is the chip's containing block; its
-  `100%` is the pill's *visible* height, so `top: clamp(14px, …, calc(100% - 14px))` keeps the chip
+  `100%` is the pill's _visible_ height, so `top: clamp(14px, …, calc(100% - 14px))` keeps the chip
   inside a collapsed pill for free on short viewports. The letter centre comes from a new pure
   `railIndicatorTopPx(i)` (17, 37, … 517) and the rail's own scroll from `--c2-rail-scroll`,
   published imperatively from a passive listener because the scrub edge-scroll writes `scrollTop`
@@ -3603,12 +3603,12 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   drill. `textRowState` prints `All event name` / `“night duty”`, so the row says what the field
   does at a glance. **The panel's All/Clear now means the whole group.** `FilterGroupPanel` fed the
   pair's enablement from `groupRowState` — variant-aware, and for a search group an empty draft
-  *means* "All" — so at rest on Users **both** buttons were disabled and the pair looked dead
+  _means_ "All" — so at rest on Users **both** buttons were disabled and the pair looked dead
   exactly where "all users in all departments" is wanted. It now rides `groupDraftState`
   (variant-blind: what is actually ticked), the same question the write path answers;
   `allOptionValues` always covered every section, so one tap of All fills every department and the
   section popups' own pairs are unchanged. Accepted consequence (documented, not a bug): a search
-  group filled to the last id applies as *no filter*, so the row keeps reading `All users` — the
+  group filled to the last id applies as _no filter_, so the row keeps reading `All users` — the
   unlocked workflow is "fill everything, then untick a few". **Motion audit**: stepping back slides
   the list in from the left (`data-nav="back"` + `c2-filter-list-enter`, `--c2-dur-quick`
   `--c2-ease-out`, capped below 40em because at `lg`+ both levels are on screen and nothing moves),
@@ -3625,7 +3625,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   focuses `Back to filters` (not the field) with the input 311px wide at 390 / 367px at 1280 and no
   All/Clear pair; typing `night duty` turns the state word `“night duty”` and reveals the ✕; Back
   writes `data-nav="back"` and the list computes `0.16s cubic-bezier(0.22, 1, 0.36, 1)
-  c2-filter-list-enter` at 390 and `none` at 1280 (`0s` under reduced motion); the Users panel at
+c2-filter-list-enter` at 390 and `none` at 1280 (`0s` under reduced motion); the Users panel at
   rest has **All enabled / Clear disabled** (the fix — both were disabled before) and one tap of All
   fills all four department chips and flips to All disabled / Clear enabled while the row still
   reads `All users`; Event Types at rest is unchanged (All disabled, None enabled, labelled `None`);
@@ -3662,12 +3662,12 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   field no body may accept; `googleCalendarId` is never returned. Shapes that are easy to get wrong
   and are deliberate: `POST /departments/{id}/access/sync` is a POST because reading access
   reconciles Google ACLs — a GET that wrote would be the most misleading thing here; `PUT
-  /departments/order` requires `movedId` because the action audits only the dragged row; there is
+/departments/order` requires `movedId` because the action audits only the dragged row; there is
   **no `GET /event-types/{id}`** because the UI has no detail screen; a create answers `{ok:true}`
   with no id, because that is all the action returns and the UI re-reads its list. **Gate**:
   `ENABLE_TEST_API === "1" && !K_SERVICE` (`src/lib/api/run-gate.ts`), checked as the first
   statement outside the `try`, answering **404** — never `NODE_ENV`, because Vercel builds the dev
-  preview as a *production* build, and `K_SERVICE` is the backstop a stray env var cannot clear.
+  preview as a _production_ build, and `K_SERVICE` is the backstop a stray env var cannot clear.
   Writing the harness found two real defects: `ok()` built `{ok:true, ...body}` so a payload `ok`
   key could flip the envelope (fixed: flag written last), and `notify` was declared on the update
   spec only, so the create screen's own payload would have been refused with a 400 for an unknown
@@ -3738,48 +3738,48 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   `/demo|canary|\bslot\b|D\d{3}/i` (emails deliberately excluded — see below).
   Renaming the ~1 200 rows already in the preview is `scripts/demo-data/relabel.ts`, **dry run by
   default** and journalled to `.scratch/demo-data/relabel.json` by row id, so a re-run skips what it
-  did — the journal stores the name a row was *given*, which is what makes a rerun a
-   no-op; the old name is kept nowhere, so a rename is undone only by naming it back. It sends only the settings page's
+  did — the journal stores the name a row was _given_, which is what makes a rerun a
+  no-op; the old name is kept nowhere, so a rename is undone only by naming it back. It sends only the settings page's
   own `PUT`, echoing every field the live row carries — these endpoints have no partial update, so an
   omitted field is a cleared one. Order is load-bearing: departments before users (the manifest is
   keyed by name), type groups before types (a `groupId` would ungroup the type), types → **wait the
   60 s `cachedConfig` window** → migration (a chunk landing on a warm instance would resolve the
-  *old* name and write it back), migration before titles (the summary is re-rendered from the notes
+  _old_ name and write it back), migration before titles (the summary is re-rendered from the notes
   block), users before events (the events phase signs in as the organizer). Event copies are
   **read-modify-write, not plan replays**: a person who registered themselves lives in the same
   `inviteeUserIds` list the wizard edits, so re-saving the create-time roster would unregister them.
   Phones and emails are echoed **verbatim** — the login is the phone and the department ACLs are keyed
-  to the address, so `d042@demo.test` stays; the theme is in what rows are *called*, not in how anyone
+  to the address, so `d042@demo.test` stays; the theme is in what rows are _called_, not in how anyone
   signs in. Hand-made rows from earlier browser passes are folded in by name (`Dep1` → `J2`,
   `User 3` → `Loh Mei Foong`), and anything the tables do not recognise is printed and left alone
   rather than guessed at. `--limit N` runs a copy canary before the bulk pass. **Nothing in this pass
   deletes**, and `api.ts` still has no delete method — it gained `put`, documented as the narrow update
   an admin screen already makes. A final **leftovers** phase walks every calendar and renames
-   the copies the inventory never recorded — a create that retried a Google write which had in fact
-   landed left ~100 of them, still wearing `Range · D016` — naming each from its own address so the
-   choice is reproducible, and from pools whose members match none of the fingerprints, so the rule is
-   a fixed point: the first table mapped `Range · D016` to `Range Recce`, which still began the way a
-   fixture does, and the next pass renamed it again. Two copies titled `(no title)` tag nobody, and the
-   write path requires a participant, so they stay as they are and the pass says so. No schema change.
- - 1.450 **Manage views merged onto the view lists — the modal is gone**: the gear beside the tab strip
-   and its dialog (`EditViewsModal` + `EditViewsModalBody`, deleted rather than parked) are replaced by
-   the affordances living **on the lists themselves**. Each desktop strip tab carries a hover/focus-revealed
-   **drag handle** + **⋮ menu** (Share/Edit/Delete) as siblings of the tab button inside a
-   `role="presentation"` wrapper (`.c2-view-tab` / `.c2-tab-affordance`, opacity-only reveal so nothing
-   reflows; always visible on `pointer: coarse`), and the trailing chevron — the mobile pill's view button
-   and the compact navigator trigger — all open the **same view-list popover** (`ViewListPopover`):
-   sortable 44px rows, load spinner / active tick + accent bar, per-row ⋮, Add-view row at the bottom.
-   One engine behind both lists: `ViewActions.tsx` owns the single `useReorderRows` instance (drag-only,
-   persists `reorderDashboardViews`) + the Edit/Share/Delete state and rules, `ViewActionDialogs.tsx`
-   re-hosts the three dialogs verbatim (name + type grid + Edit filters… + Share view…, delete confirm),
-   and the popover closes itself before a ⋮ dialog opens. Reorder stays drag-only; the keyboard path is
-   the shared `DragHandle` + dnd-kit KeyboardSensor. Deviation from the plan: the dialogs are **static**
-   imports, so `preloadEditViewsBody`/`warmEditViewsChunk` are deleted and `@dnd-kit/react` now rides the
-   dashboard chunk — every stored-view account renders the affordances, so splitting it off would only
-   add a fetch to a path everyone takes. An account with **no** stored views keeps zero management
-   affordances (the synthetic default tab has nothing to manage). One Mantine v9 gotcha worth remembering:
-   a **controlled** `Popover` gets no toggle `onClick` on its `Popover.Target` (only uncontrolled ones
-   do), so `ViewListPopover` clones its target with a merged handler. No schema change.
+  the copies the inventory never recorded — a create that retried a Google write which had in fact
+  landed left ~100 of them, still wearing `Range · D016` — naming each from its own address so the
+  choice is reproducible, and from pools whose members match none of the fingerprints, so the rule is
+  a fixed point: the first table mapped `Range · D016` to `Range Recce`, which still began the way a
+  fixture does, and the next pass renamed it again. Two copies titled `(no title)` tag nobody, and the
+  write path requires a participant, so they stay as they are and the pass says so. No schema change.
+- 1.450 **Manage views merged onto the view lists — the modal is gone**: the gear beside the tab strip
+  and its dialog (`EditViewsModal` + `EditViewsModalBody`, deleted rather than parked) are replaced by
+  the affordances living **on the lists themselves**. Each desktop strip tab carries a hover/focus-revealed
+  **drag handle** + **⋮ menu** (Share/Edit/Delete) as siblings of the tab button inside a
+  `role="presentation"` wrapper (`.c2-view-tab` / `.c2-tab-affordance`, opacity-only reveal so nothing
+  reflows; always visible on `pointer: coarse`), and the trailing chevron — the mobile pill's view button
+  and the compact navigator trigger — all open the **same view-list popover** (`ViewListPopover`):
+  sortable 44px rows, load spinner / active tick + accent bar, per-row ⋮, Add-view row at the bottom.
+  One engine behind both lists: `ViewActions.tsx` owns the single `useReorderRows` instance (drag-only,
+  persists `reorderDashboardViews`) + the Edit/Share/Delete state and rules, `ViewActionDialogs.tsx`
+  re-hosts the three dialogs verbatim (name + type grid + Edit filters… + Share view…, delete confirm),
+  and the popover closes itself before a ⋮ dialog opens. Reorder stays drag-only; the keyboard path is
+  the shared `DragHandle` + dnd-kit KeyboardSensor. Deviation from the plan: the dialogs are **static**
+  imports, so `preloadEditViewsBody`/`warmEditViewsChunk` are deleted and `@dnd-kit/react` now rides the
+  dashboard chunk — every stored-view account renders the affordances, so splitting it off would only
+  add a fetch to a path everyone takes. An account with **no** stored views keeps zero management
+  affordances (the synthetic default tab has nothing to manage). One Mantine v9 gotcha worth remembering:
+  a **controlled** `Popover` gets no toggle `onClick` on its `Popover.Target` (only uncontrolled ones
+  do), so `ViewListPopover` clones its target with a merged handler. No schema change.
 - 1.451 **Event history modal: a centered dialog at every width — the last `fullScreen` is gone**:
   tapping a My Events row opened a viewport-filling sheet below `lg`, which is exactly what
   [docs/desktop-responsive.md](docs/desktop-responsive.md) §1.7 says no modal may be; the rule and the
@@ -3862,7 +3862,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   drag handle + a 28px ⋮ menu, both in the flow, plus their 2px gaps), so "Month" measured ~166px for
   a 43px word and the five-view fixture's strip measured **1145px**. Both are now **overlays**:
   absolutely positioned and centred on the tab's own edges (−14px / +14px from the item box), so they
-  straddle the tab's Mantine padding — the 16px per side *is* the parking space that keeps a revealed
+  straddle the tab's Mantine padding — the 16px per side _is_ the parking space that keeps a revealed
   chip off the icon and the name, and the CSS comment says not to tighten it. Per-tab overhead drops
   **120 → 58px** (icon 18 + gap 10 + padding 32) and the fixture to **805px**; measured
   `overLabel`/`overIcon` are `false` for all five tabs in both hover states. At rest the chips are
@@ -3930,10 +3930,10 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   items' idiom). Because the control is about the column, not a destination, it belongs to no
   zone — and because on a short window the nav list reaches the middle, the disc wears its
   **own opaque surface, border and shadow** (white / dark-7 + `default-border` + a scheme-
-  tuned shadow) instead of the old transparent hover square: it floats *above* rows that
+  tuned shadow) instead of the old transparent hover square: it floats _above_ rows that
   scroll beneath it, an accepted trade-off the admin chose. The footer is now the account row
   alone (the rail's column-stack rule deleted; the account control sizes itself — `width:
-  100%` expanded, 40px + `margin-inline: auto` in the rail). `aria-label`/`aria-expanded`/
+100%` expanded, 40px + `margin-inline: auto` in the rail). `aria-label`/`aria-expanded`/
   `mod+B`/cookie persistence unchanged. Docs: [`desktop-responsive.md`](desktop-responsive.md)
   §1.2, [`ui-ux-improvements.md`](docs/ui-ux-improvements.md) (C13 follow-up). No schema change.
 
@@ -3952,11 +3952,11 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   sign-out, like `sidebarCollapsed`), and applied **before the first layout** by an inline
   script in the root layout plus the same copy in the launch shell, `offline.html` and the
   SW's inline offline document, so a cold start never paints one frame at 100%. Measured in Chrome 158: the app
-   document carries **two** viewport metas — Next's stream plus one React's metadata
-   renderer appends during hydration — and the engine merges them in document order, so the
-   **last** wins; rewriting only the first painted the level and then silently reverted, which
-   is why every copy rewrites all of them and the head script watches `<head>` for late
-   arrivals.
+  document carries **two** viewport metas — Next's stream plus one React's metadata
+  renderer appends during hydration — and the engine merges them in document order, so the
+  **last** wins; rewriting only the first painted the level and then silently reverted, which
+  is why every copy rewrites all of them and the head script watches `<head>` for late
+  arrivals.
   `user-scalable`/`maximum-scale` stay banned. Docs:
   [`accessibility.md`](docs/accessibility.md) §1.8.1/§1.8.2,
   [`ui-state.md`](docs/ui-state.md) §1.5.2, [`pwa-offline.md`](docs/pwa-offline.md) §1.9. No
@@ -3965,7 +3965,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
 - 1.459 **The collapse handle moved from the column's centre onto the divider** — the admin
   saw the 1.457 disc in place and rejected the one thing it cost: on a short window it sat
   over a nav row. It is now a **drawer handle centred on the seam itself** — `right: 0;
-  transform: translate(50%, -50%)` against `.c2-side`, so the 36px disc straddles the
+transform: translate(50%, -50%)` against `.c2-side`, so the 36px disc straddles the
   navbar's own border, half over the column and half over the content, at mid-height, and
   **rides the divider every frame** while the width animates 240 → 64 (no JS). Nothing had
   to be unhidden — Mantine's AppShell navbar sets no `overflow`, and its z-index already
@@ -4067,8 +4067,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   off the DOM as `(row − 52) / (chip + 2)`, which multi-day spanning bars cannot skew):
   1280×800 row **127.19px → 5/day (was 4)**, 1440×900 row **147.19px → 6/day (was 5)** with Dec 7
   showing 6 chips + "+1 more", 1920×1080 row **183.19px → 8/day (was 6)** with all 7 of Dec 7's
-  events visible, and a six-row month on the same 1440×900 box (Nov 2026, row 122.5px) **4/day (was
-  3)**. The **gap measures 2px / 2.02px** (was 4px) at every width; bars are 13.03–14.39px carrying
+  events visible, and a six-row month on the same 1440×900 box (Nov 2026, row 122.5px) **4/day (was 3)**. The **gap measures 2px / 2.02px** (was 4px) at every width; bars are 13.03–14.39px carrying
   the 11px text, inner 13.75px line box on phones; **0 clipped chips**, 0 "+N more" collisions, day
   numbers still 14px, `lg` pages still scroll zero (900/900, 800/800, 1080/1080); below `lg` the
   cells stay 148px with 4 per day (390×844 and 360×800) and the grid document-scrolls. Regressions
@@ -4087,7 +4086,7 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   `addEventToDayGroups` uses, so a day can never unexpectedly need "+N more") and returns the
   busiest day's count clamped to `1…MONTH_NATURAL_CHIP_COUNT` (4) — while the day cells themselves
   are `52px + n × 24px`. The month the grid renders is the basis (`monthOptimistic ? shownMonth :
-  month`), and `monthGridRange` (`src/lib/events/datetime.ts`, new) is the single source for the grid
+month`), and `monthGridRange` (`src/lib/events/datetime.ts`, new) is the single source for the grid
   span, now shared with `monthGridMonths`. A single `maxEventsPerDay` drives both the cell height and
   every chip slot, so per-day mosaic heights stay impossible without a different grid — the whole
   month shrinks together. Opening **today's** month also centres today: `getDayProps` tags the cell
@@ -4162,6 +4161,16 @@ size="compact"`), and renames **Duplicate Event** / **Copy to Other Google
   events always show and renamed types fail open until "Migrate events" runs. Threaded
   through `EventTypeFormValues`, server actions + audit diff, and `/api/v1` event-types.
   Docs: [`parade-state-email.md`](docs/parade-state-email.md) §1.3.
+
+- 1.471 **Dashboard shared-config suppression — Cloud Run egress** — `/api/dashboard/load`
+  and `/api/dashboard/preload` no longer re-ship the shared config (roster, invitee/filter
+  lists, name maps, event types, quick links, tabs) on every read. The server fingerprints
+  the shared half (`dashboardSharedKey`, cyrb53 over a key-sorted serialization in
+  `src/lib/dashboard/snapshot.ts`); the client returns the last issued key and gets a
+  delta-only load / `shared: null` preload, reassembled client-side from the held record
+  (`mergeDeltaIntoSnapshot`). No key or a mismatch returns the full response, so cold
+  opens and IndexedDB-hydrated paints are unchanged. Docs:
+  [`neon-usage.md`](docs/neon-usage.md) §1.2.2. No schema change.
 
 ## 1.4 Open items & next steps
 

@@ -22,7 +22,9 @@ import { requireSession } from "@/lib/session";
 import { buildDashboardData, buildDashboardPreload } from "./data";
 import type { DashboardPreloadScope } from "./data";
 import {
+  assembleDashboardSnapshot,
   DASHBOARD_SNAPSHOT_VERSION,
+  dashboardSharedKey,
   isRefreshNonceFresh,
   type DashboardSharedConfig,
   type DashboardSnapshotContext,
@@ -43,10 +45,26 @@ export interface LoadDashboardDataInput {
    * (every tab at the anchor), kept as an explicit rollback.
    */
   scope?: DashboardPreloadScope;
+  /**
+   * The `sharedKey` of the shared config the client already holds. When it
+   * matches the freshly resolved config, the shared half is suppressed from
+   * the response (a delta-only load / `shared: null` preload) and the client
+   * reassembles the record from its held copy. Any mismatch — or no key —
+   * returns the full response as before.
+   */
+  sharedKey?: string | null;
 }
 
 export type LoadDashboardDataResult =
-  { ok: true; record: DashboardSnapshotRecord } | { ok: false; error: string };
+  | { ok: true; sharedKey: string; record: DashboardSnapshotRecord }
+  | {
+      ok: true;
+      sharedKey: string;
+      /** Delta-only answer: the client already holds this `sharedKey`. */
+      delta: DashboardTabDelta;
+      context: DashboardSnapshotContext;
+    }
+  | { ok: false; error: string };
 
 function asString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
@@ -68,18 +86,24 @@ export async function loadDashboardData(
       },
       session,
     );
+    const context: DashboardSnapshotContext = {
+      month: built.month,
+      date: built.date,
+      viewId: built.viewId,
+      requestKey: built.requestKey,
+    };
+    const sharedKey = dashboardSharedKey(built.shared);
+    if (input.sharedKey && input.sharedKey === sharedKey) {
+      return { ok: true, sharedKey, delta: built.delta, context };
+    }
     return {
       ok: true,
+      sharedKey,
       record: {
         version: DASHBOARD_SNAPSHOT_VERSION,
         savedAt: Date.now(),
-        context: {
-          month: built.month,
-          date: built.date,
-          viewId: built.viewId,
-          requestKey: built.requestKey,
-        },
-        data: built.data,
+        context,
+        data: assembleDashboardSnapshot(built.shared, built.delta),
       },
     };
   } catch (error) {
@@ -96,7 +120,13 @@ export interface DashboardPreloadRecord {
 }
 
 export type PreloadDashboardTabsResult =
-  | { ok: true; shared: DashboardSharedConfig; records: DashboardPreloadRecord[] }
+  | {
+      ok: true;
+      sharedKey: string;
+      /** `null` when the client already holds this `sharedKey`'s config. */
+      shared: DashboardSharedConfig | null;
+      records: DashboardPreloadRecord[];
+    }
   | { ok: false; error: string };
 
 /**
@@ -126,7 +156,13 @@ export async function preloadDashboardTabs(
       session,
       input.scope === "all" ? "all" : "active",
     );
-    return { ok: true, shared: built.shared, records: built.records };
+    const sharedKey = dashboardSharedKey(built.shared);
+    return {
+      ok: true,
+      sharedKey,
+      shared: input.sharedKey && input.sharedKey === sharedKey ? null : built.shared,
+      records: built.records,
+    };
   } catch (error) {
     return {
       ok: false,

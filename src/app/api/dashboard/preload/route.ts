@@ -29,6 +29,7 @@ interface PreloadBody {
   date?: unknown;
   adjacentOnly?: unknown;
   scope?: unknown;
+  sharedKey?: unknown;
 }
 
 export async function POST(request: Request) {
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
       date: optionalString(body.date),
       adjacentOnly: body.adjacentOnly === true,
       scope: optionalString(body.scope) === "all" ? "all" : "active",
+      sharedKey: optionalString(body.sharedKey),
     });
     const payload = JSON.stringify(result);
     recordRouteResponse(ROUTE, Buffer.byteLength(payload), true);

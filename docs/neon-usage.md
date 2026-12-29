@@ -12,6 +12,7 @@ statistics (`pg_stat_statements`), and the in-app Resource Usage ledger
 - [1.1 Why Google Calendar isn't the constraint](#11-why-google-calendar-isnt-the-constraint)
 - [1.2 The real constraint: Neon free tier](#12-the-real-constraint-neon-free-tier)
   - [1.2.1 What the egress reductions are](#121-what-the-egress-reductions-are)
+  - [1.2.2 Dashboard shared-config suppression (Cloud Run egress)](#122-dashboard-shared-config-suppression-cloud-run-egress)
 - [1.3 Daily usage via the consumption API](#13-daily-usage-via-the-consumption-api)
 - [1.4 Query-level stats via `pg_stat_statements`](#14-query-level-stats-via-pgstatstatements)
 - [1.5 The in-app Resource Usage ledger](#15-the-in-app-resource-usage-ledger)
@@ -22,14 +23,14 @@ statistics (`pg_stat_statements`), and the in-app Resource Usage ledger
 Measured against the production Google Cloud project, Calendar API usage is **~0%** of
 every quota. The post-May-2026 limits are:
 
-| Limit | Value | Reached? |
-| --------------------------- | -------------------- | -------- |
-| Per minute per project | 10,000 requests | No (0) |
-| Per minute per user/project | 600 requests | No (0) |
-| Per day per project | 1,000,000 (billing threshold) | No |
+| Limit                       | Value                         | Reached? |
+| --------------------------- | ----------------------------- | -------- |
+| Per minute per project      | 10,000 requests               | No (0)   |
+| Per minute per user/project | 600 requests                  | No (0)   |
+| Per day per project         | 1,000,000 (billing threshold) | No       |
 
 The one cap an uncached design could hit is the **per-user-per-minute** rate: every call
-runs through the **service account**, which Google charges as a *single user*. An admin
+runs through the **service account**, which Google charges as a _single user_. An admin
 rendering all departments fans out to one `events.list` per calendar, so busy multi-user
 minutes can burst past 600/min. The cache collapses that to one re-fetch per expired
 `(calendar, month)` per minute. That, plus render latency, is why the cache exists —
@@ -47,7 +48,7 @@ flowchart LR
 The cache trades a generous external quota for a scarce internal one. Neon's free tier is
 the binding ceiling:
 
-- **100 compute hours/month** — measured as *active time* (wall-clock the compute endpoint
+- **100 compute hours/month** — measured as _active time_ (wall-clock the compute endpoint
   is not suspended). The 5-minute scale-to-zero timeout is **fixed on the free plan**
   (cannot be lowered or disabled), so any day the team uses the app continuously, the
   endpoint stays awake and accrues active time regardless of per-query efficiency.
@@ -55,8 +56,8 @@ the binding ceiling:
 - **0.5 GB storage** — the `google_event_cache` rows accumulate per `(calendar, month)`.
 
 Because the free suspend timeout is not configurable, the code-level levers are limited to
-*reducing how often* the DB is touched (fewer keep-alive reads, shorter bursts) and
-*shrinking each touch* — which is what the events-cache optimizations do: metadata-only L1
+_reducing how often_ the DB is touched (fewer keep-alive reads, shorter bursts) and
+_shrinking each touch_ — which is what the events-cache optimizations do: metadata-only L1
 verification, full rows only for misses, `React.cache`d per-render reads, and Google
 refreshes kept outside any transaction so the small connection pool is never held open
 across a Google round-trip (see
@@ -77,7 +78,7 @@ fewer of them and fewer bytes in each:
    `bytea` would have been 2× in Postgres' hex text output, so the payload stays `text`.
    Legacy jsonb rows are still read as a fallback and are rewritten in the new format on
    their next refresh (30-min TTL), so the change needs no backfill.
-2. **Lazy dashboard tabs.** The client no longer warms *every* tab at the anchor on launch
+2. **Lazy dashboard tabs.** The client no longer warms _every_ tab at the anchor on launch
    (that union read shipped all of their calendars × months — the largest single source).
    Only the active tab's previous/next month is warmed; other tabs load only on tap
    (never on hover/focus/press), so a tab the user never opens ships nothing. Rollback:
@@ -94,6 +95,29 @@ install the `text[]` parsers the schema relies on), `bytea` payloads (hex output
 wire size), raising `idle_timeout` (it moves the cost to the compute-hours cap), and
 region moves (latency only). PrivateLink is not on the free plan, but note that
 `private_network_transfer_bytes` is a **separate** metric from the 5 GiB public allowance.
+
+## 1.2.2 Dashboard shared-config suppression (Cloud Run egress)
+
+The reductions above shrink what Cloud Run pulls _from_ Neon; this one shrinks what
+it ships _to clients_. Every `/api/dashboard/load` used to return a full
+`DashboardSnapshot` — the per-tab delta (events, selections) **plus** the whole
+shared config (active roster, invitee/filter user lists, name maps, event types,
+quick links, tabs) — and every `/api/dashboard/preload` re-shipped that shared
+config again, even though the client already holds it from the previous read.
+
+The server now fingerprints the shared config (`dashboardSharedKey`,
+`src/lib/dashboard/snapshot.ts`: a cyrb53 hash of a key-sorted serialization, so
+it is instance-independent and any admin edit changes it). The client sends the
+last issued key back on load/preload requests; on a match the server answers
+delta-only (load) or `shared: null` (preload), and the client reassembles the
+record from the held record's shared half (`mergeDeltaIntoSnapshot` /
+`sharedFromSnapshot`). No key or a mismatch returns the full response, so cold
+opens, IndexedDB-hydrated paints (which carry no key), and break-glass sessions
+behave exactly as before. This is a pure wire change — no schema, no
+`DASHBOARD_SNAPSHOT_VERSION` bump, stored records keep their shape. Preload
+gating on constrained connections was already in place
+(`canPreloadTabs` / `canWarmRoutes` in `src/lib/pwa/warmup.ts`), so no further
+preload throttling was needed.
 
 ## 1.3 Daily usage via the consumption API
 
@@ -119,14 +143,14 @@ node scripts/neon-usage.mjs --from 2026-08-01 --to 2026-08-31
 ```
 
 The script reads `NEON_*` from `.env.local` itself, so the shell lines above are only
-needed to *pre-seed* them before other tools; `pnpm db:usage` alone works once the values
+needed to _pre-seed_ them before other tools; `pnpm db:usage` alone works once the values
 are present. On the free plan, the two numbers that matter are **active hours** (vs the
 100 h/month cap) and **egress** (vs 5 GB/month). If the consumption API is not exposed on
 your plan (403/404), the same numbers live in the Neon Console → **Billing → Usage** page.
 
 ## 1.4 Query-level stats via `pg_stat_statements`
 
-For *which* queries drive the load, enable Neon's built-in query stats once (SQL editor or
+For _which_ queries drive the load, enable Neon's built-in query stats once (SQL editor or
 psql):
 
 ```sql
@@ -177,7 +201,7 @@ scheduler**: `useMetricsTick` in the shell → `POST /api/metrics/tick` → `aft
 once-per-day claim row (`metrics_claim`).
 
 **Schedule semantics.** The configured snapshot time (default **00:05**, UTC+8) is the
-*earliest* time of day a close may happen, not the moment it happens: the first app
+_earliest_ time of day a close may happen, not the moment it happens: the first app
 activity at or after that time closes the **previous day** (a lazy pass only ever closes
 completed days — closing "today" at 00:05 would write a day that is 5 minutes old). A day
 nobody was online for is closed late, not skipped: every counter is date-keyed, so the
@@ -195,10 +219,10 @@ flowchart LR
   E --> F["collect + write metrics_day\n+ audit metrics.snapshot"]
 ```
 
-**What each bar reads.** *Storage* is exact (`pg_database_size`) and fills with the first
-snapshot. *Compute* is estimated from `metrics_activity` minutes (app-open minutes per
+**What each bar reads.** _Storage_ is exact (`pg_database_size`) and fills with the first
+snapshot. _Compute_ is estimated from `metrics_activity` minutes (app-open minutes per
 day); the month-end projection needs `METRICS_PROJECTION_MIN_DAYS` (3) closed days.
-*Egress* is estimated from the app's own responses: `recordRouteResponse`
+_Egress_ is estimated from the app's own responses: `recordRouteResponse`
 (`src/lib/metrics/running.ts`) buffers per-route request counts, error counts, and
 serialized response bytes on the dashboard read routes (`/api/dashboard/load`,
 `/api/dashboard/preload` — the payload-dominant reads), and `maybeFlushRunningCounters`

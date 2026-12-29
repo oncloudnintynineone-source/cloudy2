@@ -26,10 +26,12 @@ import {
   capSnapshotMap,
   dashboardRequestKey,
   isRefreshNonceFresh,
+  mergeDeltaIntoSnapshot,
   patchSnapshotTab,
   pickColdPaintKey,
   preloadAnchors,
   requiredMonths,
+  sharedFromSnapshot,
   tabLoadStates,
   type DashboardSnapshotRecord,
 } from "@/lib/dashboard/snapshot";
@@ -85,9 +87,6 @@ interface DashboardScreenProps {
  */
 const DASHBOARD_LOAD_TIMEOUT_MS = 20_000;
 
-/** The load route's success branch, once `ok` has been checked. */
-type FreshLoadResult = Extract<LoadDashboardDataResult, { ok: true }>;
-
 /**
  * Fold a burst of context changes (a held month chevron, a rapid tab + date
  * step) into one read. The read itself is abortable, but only the last tap's
@@ -98,12 +97,13 @@ const CONTEXT_FETCH_DEBOUNCE_MS = 120;
 /** The lean deep-link target read's response. */
 type DeepLinkResult = { ok: true; event: CalendarEvent | null } | { ok: false; error: string };
 
-function inputFromParams(params: URLSearchParams) {
+function inputFromParams(params: URLSearchParams, sharedKey: string | null) {
   return {
     view: params.get("view"),
     month: params.get("month"),
     date: params.get("date"),
     refresh: params.get("refresh"),
+    sharedKey,
   };
 }
 
@@ -173,6 +173,31 @@ export function DashboardScreen({
     warmRecordsRef.current = warmRecords;
   }, [warmRecords]);
 
+  // Turn a load response into a full record. A delta-only response (the client
+  // sent a `sharedKey` the server confirmed) reassembles from the held record's
+  // shared half; without any held record there is nothing to merge against, so
+  // it is dropped — the caller already painted the cached view and the next
+  // keyless read returns the full response. Records the issued key only when a
+  // record is actually produced, so a dropped delta never poisons later reads.
+  const materializeLoadResult = useCallback(
+    (result: LoadDashboardDataResult): DashboardSnapshotRecord | null => {
+      if (!result.ok) return null;
+      if ("record" in result) {
+        sharedKeyRef.current = result.sharedKey;
+        return result.record;
+      }
+      const base = recordRef.current ?? warmRecordsRef.current.values().next().value ?? null;
+      if (!base) return null;
+      sharedKeyRef.current = result.sharedKey;
+      return {
+        ...mergeDeltaIntoSnapshot(base, result.delta),
+        savedAt: Date.now(),
+        context: result.context,
+      };
+    },
+    [],
+  );
+
   // Whether the displayed record came from the device cache or a fresh server
   // read. A cached record is shown through a context-changing revalidation
   // (instant paint, update in place); only once we're on fresh data does a
@@ -199,6 +224,12 @@ export function DashboardScreen({
   // screen shows a retryable error instead of an endless skeleton.
   const [loadFailed, setLoadFailed] = useState(false);
   const requestIdRef = useRef(0);
+  // The `sharedKey` of the shared config the last full (or delta) response
+  // confirmed, sent back on later reads so the server can suppress the shared
+  // half. Stays null until a server response lands — an IndexedDB-hydrated
+  // record carries no key, so its first revalidation fetches the full shared
+  // half once and then keyed reads take over.
+  const sharedKeyRef = useRef<string | null>(null);
   const hasFreshRef = useRef(false);
   const lastRefreshRef = useRef<string | null>(null);
   // In-flight reads, aborted when a newer context supersedes them. These are
@@ -347,18 +378,18 @@ export function DashboardScreen({
   // Paint a read that answered, and remember it for the warm cache + next cold
   // open. Shared by the awaited read and by a read that lands after its ceiling.
   const applyFreshResult = useCallback(
-    (result: FreshLoadResult) => {
+    (record: DashboardSnapshotRecord) => {
       hasFreshRef.current = true;
       setSource("fresh");
       setFailedContextKey(null);
       setLoadFailed(false);
-      setRecord(result.record);
+      setRecord(record);
       setWarmRecords((current) => {
         const next = new Map(current);
-        next.set(result.record.context.requestKey, result.record);
+        next.set(record.context.requestKey, record);
         return next;
       });
-      void writeDashboardSnapshot(userId, result.record.data, result.record.context);
+      void writeDashboardSnapshot(userId, record.data, record.context);
     },
     [userId, setWarmRecords],
   );
@@ -373,14 +404,15 @@ export function DashboardScreen({
   // the "the calendar jumped on me" report.
   const adoptLateRead = useCallback(
     (result: LoadDashboardDataResult, requestId: number) => {
-      if (!result.ok) return;
+      const materialized = materializeLoadResult(result);
+      if (!materialized) return;
       const params = paramsRef.current;
       const candidateKey = candidateKeyForUrl(recordRef.current, {
         view: params.get("view"),
         month: params.get("month"),
         date: params.get("date"),
       });
-      const recordKey = result.record.context.requestKey;
+      const recordKey = materialized.context.requestKey;
       if (
         shouldAdoptLateRead({
           superseded: requestId !== requestIdRef.current,
@@ -390,16 +422,16 @@ export function DashboardScreen({
         })
       ) {
         mark("c2:dashboard:fetch-late-adopt");
-        applyFreshResult(result);
+        applyFreshResult(materialized);
         return;
       }
       if (candidateKey === recordKey) return;
       setWarmRecords((warm) =>
-        warm.has(recordKey) ? warm : new Map(warm).set(recordKey, result.record),
+        warm.has(recordKey) ? warm : new Map(warm).set(recordKey, materialized),
       );
-      void writeDashboardSnapshot(userId, result.record.data, result.record.context);
+      void writeDashboardSnapshot(userId, materialized.data, materialized.context);
     },
-    [applyFreshResult, setWarmRecords, userId],
+    [applyFreshResult, materializeLoadResult, setWarmRecords, userId],
   );
 
   const fetchFresh = useCallback(
@@ -491,7 +523,7 @@ export function DashboardScreen({
         if (result === null && requestId === requestIdRef.current) {
           const pending = postJson<LoadDashboardDataResult>(
             "/api/dashboard/load",
-            inputFromParams(params),
+            inputFromParams(params, sharedKeyRef.current),
             { signal: controller.signal, priority: "high" },
           );
           // Keep listening past the ceiling: the request itself keeps running, so
@@ -514,8 +546,12 @@ export function DashboardScreen({
         }
         if (result === null || requestId !== requestIdRef.current) return;
         mark("c2:dashboard:fetch-end");
-        if (result.ok) {
-          applyFreshResult(result);
+        const materialized = materializeLoadResult(result);
+        if (materialized) {
+          applyFreshResult(materialized);
+        } else if (result.ok) {
+          // Delta-only answer with no held record to merge against: keep the
+          // cached view; the next keyless read returns the full response.
         } else {
           mark("c2:dashboard:fetch-failed");
           setFailedContextKey(attemptedKey);
@@ -550,7 +586,7 @@ export function DashboardScreen({
         }
       }
     },
-    [userId, router, applyFreshResult, adoptLateRead],
+    [userId, router, applyFreshResult, adoptLateRead, materializeLoadResult],
   );
 
   // Retry the first read after the retryable error screen (no cached data to
@@ -599,7 +635,7 @@ export function DashboardScreen({
       const generation = prefetchGenerationRef.current;
       const promise = postJson<LoadDashboardDataResult>(
         "/api/dashboard/load",
-        { view: tab.id, month, date: target.date, refresh: null },
+        { view: tab.id, month, date: target.date, refresh: null, sharedKey: sharedKeyRef.current },
         { signal: controller.signal, priority: "low" },
       );
       speculativeRef.current = { key, controller, promise };
@@ -607,21 +643,22 @@ export function DashboardScreen({
         .then((result) => {
           if (speculativeRef.current?.controller === controller) speculativeRef.current = null;
           if (generation !== prefetchGenerationRef.current) return;
-          if (!result.ok) return;
-          const recordKey = result.record.context.requestKey;
+          const materialized = materializeLoadResult(result);
+          if (!materialized) return;
+          const recordKey = materialized.context.requestKey;
           setWarmRecords((entries) => {
             if (entries.has(recordKey)) return entries;
             const next = new Map(entries);
-            next.set(recordKey, result.record);
+            next.set(recordKey, materialized);
             return next;
           });
-          void writeDashboardSnapshot(userId, result.record.data, result.record.context);
+          void writeDashboardSnapshot(userId, materialized.data, materialized.context);
         })
         .catch(() => {
           if (speculativeRef.current?.controller === controller) speculativeRef.current = null;
         });
     },
-    [setWarmRecords, userId],
+    [materializeLoadResult, setWarmRecords, userId],
   );
 
   // Publish an optimistic period preview only when the device already holds the
@@ -874,17 +911,24 @@ export function DashboardScreen({
           month: adjacentMonth,
           date: adjacentDate,
           adjacentOnly: true,
+          sharedKey: sharedKeyRef.current,
         },
         { signal: controller.signal, priority: "low" },
       )
         .then((result) => {
           if (preloadGenerationRef.current !== generation) return;
           if (!result.ok || result.records.length === 0) return;
+          sharedKeyRef.current = result.sharedKey;
+          // `shared: null` means the server confirmed the client already holds
+          // this shared config — reassemble from the held record (this effect
+          // only runs once a record is on screen).
+          const shared = result.shared ?? (record ? sharedFromSnapshot(record.data) : null);
+          if (!shared) return;
           const records: DashboardSnapshotRecord[] = result.records.map((entry) => ({
             version: DASHBOARD_SNAPSHOT_VERSION,
             savedAt: Date.now(),
             context: entry.context,
-            data: assembleDashboardSnapshot(result.shared, entry.delta),
+            data: assembleDashboardSnapshot(shared, entry.delta),
           }));
           setWarmRecords((current) => {
             const next = new Map(current);

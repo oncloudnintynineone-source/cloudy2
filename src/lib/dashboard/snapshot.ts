@@ -26,11 +26,7 @@ import {
   type DashboardViewKind,
   type DashboardViewTab,
 } from "@/lib/dashboardViews/views";
-import type {
-  DesktopChrome,
-  ReorderDrag,
-  WizardStepIndicator,
-} from "@/lib/settings/featureFlags";
+import type { DesktopChrome, ReorderDrag, WizardStepIndicator } from "@/lib/settings/featureFlags";
 import type { TitleRecipe } from "@/lib/settings/titleRecipe";
 
 /**
@@ -187,6 +183,83 @@ export function assembleDashboardSnapshot(
   delta: DashboardTabDelta,
 ): DashboardSnapshot {
   return { ...shared, ...delta };
+}
+
+/**
+ * The shared fields of a full snapshot, with the per-tab delta fields removed.
+ * The inverse of {@link assembleDashboardSnapshot}: the client reuses the shared
+ * half of a record it already holds when a later read answers with a delta only.
+ */
+// Must mirror the fields of DashboardTabDelta exactly: a field added there
+// but missed here leaks into the "shared" half (harmless for rendering — the
+// delta spread wins — but it makes dashboardSharedKey vary per context and
+// silently disables suppression). The round-trip test guards the current set.
+const DELTA_FIELD_KEYS = new Set([
+  "activeView",
+  "events",
+  "selectedCalendarIds",
+  "selectedTypes",
+  "selectedUserIds",
+  "selectedText",
+  "viewEventTitleRecipe",
+  "scheduleUsers",
+  "filterUsers",
+]);
+
+export function sharedFromSnapshot(data: DashboardSnapshot): DashboardSharedConfig {
+  return Object.fromEntries(
+    Object.entries(data).filter(([key]) => !DELTA_FIELD_KEYS.has(key)),
+  ) as DashboardSharedConfig;
+}
+
+/**
+ * Reassemble a full snapshot from a held record's shared half and a fresh
+ * delta. Only valid when the server confirmed the shared half is unchanged
+ * (the delta-only response carries the same `sharedKey` the client sent).
+ */
+export function mergeDeltaIntoSnapshot(
+  base: DashboardSnapshotRecord,
+  delta: DashboardTabDelta,
+): DashboardSnapshotRecord {
+  return { ...base, data: assembleDashboardSnapshot(sharedFromSnapshot(base.data), delta) };
+}
+
+/**
+ * Deterministic serialization: object keys sorted recursively so two
+ * structurally equal values serialize identically regardless of construction
+ * order. Only JSON-shaped values occur in a snapshot.
+ */
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, entryValue]) => entryValue !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `{${entries.map(([key, entryValue]) => `${JSON.stringify(key)}:${stableStringify(entryValue)}`).join(",")}}`;
+}
+
+/**
+ * Content fingerprint of the shared dashboard config. The server suppresses
+ * the shared half of a load/preload response when the client sends back the
+ * key of the shared config it already holds — safe on every instance because
+ * the key is derived from the config's content, never from instance state, and
+ * any admin edit to users/types/quick links/tabs/settings changes the key.
+ * A fast non-cryptographic hash (cyrb53, two seeds) is enough: a collision
+ * would only ever serve a delta against an already-held shared half, and the
+ * key is always re-issued on the next full response.
+ */
+export function dashboardSharedKey(shared: DashboardSharedConfig): string {
+  const text = stableStringify(shared);
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `${(h2 >>> 0).toString(16).padStart(8, "0")}${(h1 >>> 0).toString(16).padStart(8, "0")}`;
 }
 
 /**
