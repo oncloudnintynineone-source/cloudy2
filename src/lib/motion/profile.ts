@@ -40,13 +40,63 @@ interface ProfileParams {
   bounce: number;
   /** The "standard" out-curve this profile uses for entrances. */
   outCurve: Curve;
+  /** Extra multiplier applied only to pop-family durations (popover, modalZoom, modalForm, emphasized). */
+  popSpeed: number;
+  /** Deepens start/peak scales: <1 scales move further from 1, >1 scales move further above 1. */
+  scaleDepth: number;
+  /** Start scale for plain-dialog fades. */
+  dialogStartScale: number;
+  /** Overrides the bounce-derived `pop` curve when set. */
+  popCurve?: Curve;
+  /** Entrance curve for small fade+rises; defaults to `outCurve`. */
+  riseCurve?: Curve;
 }
 
 const PROFILES: Record<MotionProfile, ProfileParams> = {
-  calm: { speed: 1.2, distance: 1, stagger: 1.25, bounce: 0, outCurve: EASE_SOFT },
-  standard: { speed: 1, distance: 1, stagger: 1, bounce: 0.45, outCurve: EASE_OUT },
-  snappy: { speed: 0.8, distance: 0.8, stagger: 0.75, bounce: 0, outCurve: EASE_CRISP },
-  playful: { speed: 1, distance: 1.15, stagger: 1.1, bounce: 1, outCurve: EASE_OUT },
+  calm: {
+    speed: 1.2,
+    distance: 1,
+    stagger: 1.25,
+    bounce: 0,
+    outCurve: EASE_SOFT,
+    popSpeed: 1,
+    scaleDepth: 1,
+    dialogStartScale: 0.94,
+  },
+  standard: {
+    speed: 1,
+    distance: 1,
+    stagger: 1,
+    bounce: 0.45,
+    outCurve: EASE_OUT,
+    popSpeed: 1,
+    scaleDepth: 1,
+    dialogStartScale: 0.94,
+  },
+  snappy: {
+    speed: 0.8,
+    distance: 0.8,
+    stagger: 0.75,
+    bounce: 0,
+    outCurve: EASE_CRISP,
+    popSpeed: 1,
+    scaleDepth: 1,
+    dialogStartScale: 0.94,
+  },
+  playful: {
+    speed: 1,
+    distance: 1.25,
+    stagger: 1.1,
+    bounce: 1,
+    outCurve: EASE_OUT,
+    popSpeed: 1.15,
+    scaleDepth: 1.35,
+    dialogStartScale: 0.86,
+    // iOS-style settle-once spring: peak earlier (x2 0.56) than the generic
+    // bounce formula, so the overshoot reads as a settle, not a wobble.
+    popCurve: [0.34, 1.35, 0.56, 1],
+    riseCurve: [0.34, 1.3, 0.6, 1],
+  },
 };
 
 /** `bounce` → a cubic-bezier whose y2 overshoots 1 (entrances only). */
@@ -65,6 +115,7 @@ export interface MotionTokens {
     inOut: string;
     emphasized: string;
     pop: string;
+    rise: string;
     linear: string;
   };
   /** The same curves as tuples, for JS tweens that must match the CSS clock. */
@@ -74,6 +125,7 @@ export interface MotionTokens {
     inOut: Curve;
     emphasized: Curve;
     pop: Curve;
+    rise: Curve;
     linear: Curve;
   };
   distance: Record<keyof typeof BASE_DISTANCES_PX, number>;
@@ -92,9 +144,23 @@ export function resolveMotion(
 ): MotionTokens {
   const params = PROFILES[profile] ?? PROFILES.standard;
   const scale = (base: number) => (opts.disabled ? 0 : Math.round(base * params.speed));
+  const scalePop = (base: number) =>
+    opts.disabled ? 0 : Math.round(base * params.speed * params.popSpeed);
 
   const outCurve = params.outCurve;
-  const pop = popCurve(params.bounce);
+  const pop = params.popCurve ?? popCurve(params.bounce);
+  const rise = params.riseCurve ?? outCurve;
+
+  const scales = Object.fromEntries(
+    Object.entries(BASE_SCALES).map(([key, base]) => {
+      if (key === "press" || key === "dialogStart" || params.scaleDepth === 1) {
+        return [key, base];
+      }
+      const deepened = base > 1 ? 1 + (base - 1) * params.scaleDepth : 1 - (1 - base) * params.scaleDepth;
+      return [key, Math.round(deepened * 100) / 100];
+    }),
+  ) as Record<keyof typeof BASE_SCALES, number>;
+  scales.dialogStart = params.dialogStartScale;
 
   return {
     profile,
@@ -103,14 +169,14 @@ export function resolveMotion(
       micro: scale(BASE_DURATIONS_MS.micro),
       quick: scale(BASE_DURATIONS_MS.quick),
       standard: scale(BASE_DURATIONS_MS.standard),
-      emphasized: scale(BASE_DURATIONS_MS.emphasized),
+      emphasized: scalePop(BASE_DURATIONS_MS.emphasized),
       deliberate: scale(BASE_DURATIONS_MS.deliberate),
       ambient: scale(BASE_DURATIONS_MS.ambient),
       spin: scale(BASE_DURATIONS_MS.spin),
-      popover: scale(BASE_DURATIONS_MS.popover),
-      modalZoom: scale(BASE_DURATIONS_MS.modalZoom),
+      popover: scalePop(BASE_DURATIONS_MS.popover),
+      modalZoom: scalePop(BASE_DURATIONS_MS.modalZoom),
       modalZoomExit: scale(BASE_DURATIONS_MS.modalZoomExit),
-      modalForm: scale(BASE_DURATIONS_MS.modalForm),
+      modalForm: scalePop(BASE_DURATIONS_MS.modalForm),
       fade: scale(BASE_DURATIONS_MS.fade),
       zoom: scale(BASE_DURATIONS_MS.zoom),
       pillProgress: scale(BASE_DURATIONS_MS.pillProgress),
@@ -121,6 +187,7 @@ export function resolveMotion(
       inOut: curveToCss(EASE_IN_OUT),
       emphasized: curveToCss(EASE_EMPHASIZED),
       pop: curveToCss(pop),
+      rise: curveToCss(rise),
       linear: curveToCss(EASE_LINEAR),
     },
     easingCurves: {
@@ -129,6 +196,7 @@ export function resolveMotion(
       inOut: EASE_IN_OUT,
       emphasized: EASE_EMPHASIZED,
       pop,
+      rise,
       linear: EASE_LINEAR,
     },
     distance: {
@@ -138,7 +206,7 @@ export function resolveMotion(
       lg: Math.round(BASE_DISTANCES_PX.lg * params.distance),
       xl: Math.round(BASE_DISTANCES_PX.xl * params.distance),
     },
-    scale: { ...BASE_SCALES },
+    scale: scales,
     stagger: opts.disabled ? 0 : Math.round(BASE_STAGGER_MS * params.stagger),
   };
 }
@@ -161,6 +229,7 @@ export function motionCssText(tokens: MotionTokens): string {
   lines.push(`--c2-ease-in-out: ${tokens.easing.inOut};`);
   lines.push(`--c2-ease-emphasized: ${tokens.easing.emphasized};`);
   lines.push(`--c2-ease-pop: ${tokens.easing.pop};`);
+  lines.push(`--c2-ease-rise: ${tokens.easing.rise};`);
   lines.push(`--c2-ease-linear: ${tokens.easing.linear};`);
   for (const [key, value] of Object.entries(tokens.distance)) {
     lines.push(`--c2-dist-${key}: ${value}px;`);
@@ -187,6 +256,7 @@ export function motionStyleVars(tokens: MotionTokens): Record<string, string> {
   vars["--c2-ease-in-out"] = tokens.easing.inOut;
   vars["--c2-ease-emphasized"] = tokens.easing.emphasized;
   vars["--c2-ease-pop"] = tokens.easing.pop;
+  vars["--c2-ease-rise"] = tokens.easing.rise;
   vars["--c2-ease-linear"] = tokens.easing.linear;
   for (const [key, value] of Object.entries(tokens.distance)) {
     vars[`--c2-dist-${key}`] = `${value}px`;

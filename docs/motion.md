@@ -47,9 +47,9 @@ distance.
 | Group | Keys | Notes |
 | ---- | ---- | ---- |
 | Durations (ms) | `instant`, `micro`, `quick`, `standard`, `emphasized`, `deliberate`, `ambient`, `spin`, `popover`, `modalZoom`, `modalZoomExit`, `modalForm`, `fade`, `zoom`, `pillProgress` | each names the *role* the animation plays |
-| Easings (cubic-bezier) | `out`, `in`, `inOut`, `emphasized`, `pop`, `linear` | `pop` is the entrance overshoot built from `bounce` |
+| Easings (cubic-bezier) | `out`, `in`, `inOut`, `emphasized`, `pop`, `rise`, `linear` | `pop` is the scale-entrance overshoot; `rise` is the gentler overshoot for small fade+rises (defaults to `out` except under `playful`) |
 | Distances (px) | `xs`, `sm`, `md`, `lg`, `xl` | slide/rise keyframes and WAAPI tweens |
-| Scales | `chip`, `pop`, `fab`, `badge`, `badgePeak`, `tabActive`, `press` | pop/settle animations; `press` is the `:active` shrink |
+| Scales | `chip`, `pop`, `fab`, `badge`, `badgePeak`, `tabActive`, `dialogStart`, `peak`, `press` | pop/settle animations; `dialogStart` is the plain-dialog start scale, `peak` the explicit 70% overshoot keyframe; `press` is the `:active` shrink |
 | Stagger (ms) | `40` base | sibling entrance offsets (FAB cluster) |
 
 `cubicBezier(curve)` in the same file is a Newton–Raphson evaluator so a
@@ -61,21 +61,33 @@ drifting against CSS transitions still in flight.
 `resolveMotion(profile)` scales the base tokens. A profile carries four knobs:
 `speed` (multiplies every duration), `distance` (multiplies every travel),
 `stagger` (multiplies the sibling offset) and `bounce` (0–1 overshoot), plus an
-`outCurve` easing family.
+`outCurve` easing family, and — for `playful` — three more: `popSpeed` (extra
+×1.15 on pop-family durations only: `popover`, `modalZoom`, `modalForm`,
+`emphasized`, so the overshoot has time to settle), `scaleDepth` (×1.35,
+deepens every start/peak scale away from 1 except `press`/`dialogStart`),
+`dialogStartScale` (0.86), and explicit `popCurve`/`riseCurve` overrides.
 
-| Profile | speed | distance | stagger | bounce | feel |
-| ---- | ---- | ---- | ---- | ---- | ---- |
-| `calm` | 1.2 | 1 | 1.25 | 0 | slower, softer, no overshoot |
-| `standard` (default) | 1 | 1 | 1 | 0.45 | tuned default |
-| `snappy` | 0.8 | 0.8 | 0.75 | 0 | fast, crisp, no overshoot |
-| `playful` | 1 | 1.15 | 1.1 | 1 | travels further, springier pop |
+| Profile | speed | distance | stagger | bounce | popSpeed | feel |
+| ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| `calm` | 1.2 | 1 | 1.25 | 0 | 1 | slower, softer, no overshoot |
+| `standard` (default) | 1 | 1 | 1 | 0.45 | 1 | tuned default |
+| `snappy` | 0.8 | 0.8 | 0.75 | 0 | 1 | fast, crisp, no overshoot |
+| `playful` | 1 | 1.25 | 1.1 | 1 | 1.15 | travels further, iOS-style settle-once spring |
 
 `bounce` becomes the `pop` curve `[0.34, 1 + 0.4·bounce, 0.64, 1]` — a y2
-overshoot. Overshoot is only ever applied to **entrances**; exits stay on the
-non-bouncy curves so modals never snap back. Modal, dialog and popover
-factories express this asymmetrically by putting `transitionTimingFunction` in
-the transition's `in`/`out` style objects: `in` uses `pop` (so `playful` opens
-past 1× and settles), `out` uses `out` (so closing never kicks back).
+overshoot. `playful` overrides it with `[0.34, 1.35, 0.56, 1]` (peak earlier,
+less tail drag) and adds a gentler `rise` curve `[0.34, 1.3, 0.6, 1]` for small
+fade+rises (glass surfaces, empty states, filter panels, the mobile tab-switch
+rise). Scale-pop keyframes (`c2-chip-settle`, `c2-toast-enter`) and the glass
+rise carry an explicit 70% overshoot keyframe (`--c2-scale-peak` /
+`--c2-dist-xs` past rest) so the peak timing is explicit, not just curve-shaped.
+Overshoot is only ever applied to **entrances**; exits stay on the non-bouncy
+curves and at base timing so modals never snap back. Horizontal slides (wizard
+steps, agenda days, period swipes, page enter) stay on `out` — they get
+`playful`'s longer travel only. Modal, dialog and popover factories express
+this asymmetrically by putting `transitionTimingFunction` in the transition's
+`in`/`out` style objects: `in` uses `pop` (so `playful` opens past 1× and
+settles), `out` uses `out` (so closing never kicks back).
 
 `STANDARD_MOTION` is the pre-hydration fallback and the `/login` default (login
 is intentionally hardcoded to standard). A parity test
@@ -134,6 +146,7 @@ The audit replaced the rough edges that made motion feel jerky:
 | Press feedback (glass controls, Mantine `Button`/`ActionIcon`, `.c2-pressable` primitives) | `:active` shrink to `--c2-scale-press` on `var(--c2-dur-micro)` | presses darkened only (or not at all); no tap acknowledgement |
 | Menus on Mantine built-in `pop-*` strings | `popoverTransitionProps(motion, origin)` everywhere | enter used the plain `out` curve; `playful` overshoot never reached menus |
 | Settings-tab active enter, wizard step pill, review-jump rows | `pop` enter curve; last raw `120ms ease` literals tokenized | tab activation felt flat; two rules still drifted from the profile clock |
+| `playful` bounce reached only modal/dialog/popover factories | Spring Language: `pop` for scale-pops, new `rise` curve for small fade+rises, `popSpeed` ×1.15 on pop-family durations, `scaleDepth`-deepened start/peak scales, explicit 70% peak keyframes | the profile read as on/off per surface and the overshoot was clipped at `standard` speed; slides and exits stay on `out` |
 
 Layout-inherent motion (banner height) stays but reads from
 the tokens.

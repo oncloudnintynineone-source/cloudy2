@@ -76,6 +76,10 @@ export const BASE_SCALES = {
   badge: 0.72,
   badgePeak: 1.06,
   tabActive: 0.92,
+  /** Start scale for plain-dialog fades (deepened per profile via dialogStartScale). */
+  dialogStart: 0.94,
+  /** Explicit 70%-of-entrance overshoot peak for chip/toast keyframes. */
+  peak: 1.04,
   /** Press feedback: a subtle shrink while a control is held down. */
   press: 0.96,
 } as const;

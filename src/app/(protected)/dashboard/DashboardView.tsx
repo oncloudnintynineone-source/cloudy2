@@ -2146,7 +2146,7 @@ function DashboardViewImpl({
           { opacity: 0, transform: "translateY(8px)" },
           { opacity: 1, transform: "translateY(0)" },
         ],
-        { duration: motion.duration.standard, easing: motion.easing.out },
+        { duration: motion.duration.standard, easing: motion.easing.rise },
       );
       return;
     }

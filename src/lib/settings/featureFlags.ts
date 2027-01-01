@@ -75,7 +75,8 @@ export const motionProfileFlag: FeatureFlagDef<"motionProfile", MotionProfile> =
     "How the app's animations move — every transition, reveal and modal zoom " +
     "follows one shared cadence. Calm is slower and softer, Standard is the " +
     "tuned default, Snappy is fast and crisp with no overshoot, and Playful " +
-    "travels further with a springier pop. Reduced-motion and low-end devices " +
+    "travels further with an iOS-style springy pop that settles once. " +
+    "Reduced-motion and low-end devices " +
     "always collapse the motion regardless of this setting. Toggle to compare " +
     "the profiles live, then keep the one you want.",
   options: MOTION_PROFILE_OPTIONS,

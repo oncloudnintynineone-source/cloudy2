@@ -40,12 +40,12 @@ export function popoverTransitionProps(motion: MotionTokens, origin = "center ce
 
 /**
  * Plain dialogs/confirmations: a fade plus a small scale so the profile's
- * bounce is visible. `playful` starts further down (0.82×) and overshoots past
- * 1× before settling; other profiles start at 0.94×. Enter uses `pop`, exit
- * uses the non-bouncy `out`.
+ * bounce is visible. The start scale comes from `motion.scale.dialogStart`
+ * (0.94× for most profiles, 0.86× for `playful`, which overshoots past 1×
+ * before settling). Enter uses `pop`, exit uses the non-bouncy `out`.
  */
 export function fadeTransitionProps(motion: MotionTokens) {
-  const startScale = motion.profile === "playful" ? 0.82 : 0.94;
+  const startScale = motion.scale.dialogStart;
   return {
     transition: {
       in: {

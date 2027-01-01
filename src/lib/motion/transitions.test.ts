@@ -18,6 +18,8 @@ describe("modal transitions", () => {
     expect(props.transition.in.transitionTimingFunction).toBe(playful.easing.pop);
     expect(props.transition.out.transitionTimingFunction).toBe(playful.easing.out);
     expect(props.timingFunction).toBe(playful.easing.out);
+    expect(props.duration).toBe(276);
+    expect(props.exitDuration).toBe(200);
     expect(props.transition.out.transform).toMatch(/^scale\(/);
   });
 
@@ -31,7 +33,8 @@ describe("modal transitions", () => {
     const props = fadeTransitionProps(playful);
     expect(props.transition.in.transitionTimingFunction).toBe(playful.easing.pop);
     expect(props.transition.out.transitionTimingFunction).toBe(playful.easing.out);
-    expect(props.transition.out.transform).toBe("scale(0.82)");
+    expect(props.transition.out.transform).toBe("scale(0.86)");
+    expect(props.duration).toBe(253);
   });
 
   it("keeps the standard dialog start shallower than playful", () => {
@@ -48,6 +51,7 @@ describe("popover transitions", () => {
     const props = popoverTransitionProps(playful);
     expect(props.transition.in.transitionTimingFunction).toBe(playful.easing.pop);
     expect(props.transition.out.transitionTimingFunction).toBe(playful.easing.out);
+    expect(props.duration).toBe(253);
     expect(props.transition.out.transform).toContain(`translateY(${playful.distance.sm}px)`);
     expect(props.transition.common.transformOrigin).toBe("center center");
   });
