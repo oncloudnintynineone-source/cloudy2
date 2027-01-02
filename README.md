@@ -14,7 +14,7 @@ monorepo.
   - [1.4.1 The moving parts](#141-the-moving-parts)
   - [1.4.2 The pipeline](#142-the-pipeline)
   - [1.4.3 Hosting environments](#143-hosting-environments)
-- [1.5 Documentation](#15-documentation)
+- [1.5 Documentation](#15-documentation) 
 
 ## 1.1 Features
 
