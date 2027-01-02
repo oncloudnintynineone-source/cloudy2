@@ -819,6 +819,13 @@ none` so taps pass through to the clipped tile, and it hides on a side once
   by `deploy-cloudrun`. **Vercel only builds the dev preview** from `dev`; its Production
   deployment is disabled. Environments stay fully isolated: Vercel Preview uses dev Neon +
   dev Google, Cloud Run uses prod Neon + prod Google.
+- **Keep Cloud Run production at `--min-instances=0` (scale to zero).** Instances run
+  only while there is traffic — that is what keeps cost low; do not raise the minimum
+  without the owner's approval. Known Cloud Run caveat (2027-01-02): with 0 instances,
+  the first request after a long idle can get a front-end 503 (`The service you requested
+  is not available yet`) that never reaches the container while the service still reports
+  Ready. `--min-instances=1` is the known workaround but adds always-on cost; details in
+  [docs/developer-guide.md](docs/developer-guide.md) §1.9.1.
 - Leave `NEXTAUTH_URL` **unset on Vercel Preview** (empty value breaks `/login` prerender;
   NextAuth falls back to `VERCEL_URL`); on Cloud Run production it **must be set** to the
   `*.run.app` URL (no `VERCEL_URL` fallback there).

@@ -4172,6 +4172,18 @@ month`), and `monthGridRange` (`src/lib/events/datetime.ts`, new) is the single 
   opens and IndexedDB-hydrated paints are unchanged. Docs:
   [`neon-usage.md`](docs/neon-usage.md) §1.2.2. No schema change.
 
+- 1.472 **Cloud Run stays on pure scale-to-zero — first-request 503 caveat documented** —
+  on 2027-01-02 the `cloudy2` service (rev `cloudy2-00499-2f7`) returned Google's
+  front-end `503 The service you requested is not available yet` for the first requests
+  after it had idled to 0 instances, while the service/revision reported `Ready=True`
+  and the container logs showed the requests never arrived; a request that woke an
+  instance served normally (~3 s cold start). Setting minimum instances to 1 stopped it
+  but was reverted the same day: the production design is to scale to zero so idle time
+  costs nothing. The deploy job keeps `--min-instances=0` (1 vCPU / 1 GiB / concurrency
+  20 / max 4 unchanged), and the known caveat plus the rejected warm-instance workaround
+  are recorded in [`developer-guide.md`](docs/developer-guide.md) §1.9.1. No app code or
+  schema change.
+
 ## 1.4 Open items & next steps
 
 1. **`ADMIN_INITIAL_PASSWORD` + `ADMIN_PIN`** must be set on Vercel Preview, in the

@@ -339,13 +339,26 @@ only for the `dev` preview build; its Production deployment is disabled.
   `MODULE_NOT_FOUND`), and forcing a hoisted layout would fork the repo's install
   config — image size is the cheaper trade. Build context is trimmed by
   `.dockerignore`. Pure-JS runtime deps (bcryptjs, no native modules).
-- **Service config** (request-based billing = CPU throttled, scale-to-zero):
+- **Service config** (request-based billing = CPU throttled, **scale to zero**):
   1 vCPU / 1 GiB / concurrency 20 / min-instances 0 / max-instances 4 /
   `--allow-unauthenticated` (login is public). Region `asia-southeast1`. The first
   deploy (no env vars yet) rolls a placeholder revision; the job then reads its
   `*.run.app` URL and issues a single `gcloud run services update` with
   `--env-vars-file` (so values may contain commas/`=`) covering **all** env vars
   including `NEXTAUTH_URL` — a second, fully-configured revision seconds later.
+  **Scale-to-zero is deliberate** — instances run only while there is traffic, which
+  is what keeps the cost low. Do **not** raise `--min-instances` without the owner's
+  approval. **Known platform caveat (observed 2027-01-02):** once the service has idled
+  to 0 instances, Cloud Run's front end can return `503 The service you requested is
+  not available yet` for the first request in ~25 ms — the request never reaches the
+  container (no request log is written) while the service and revision still report
+  `Ready=True`. A request that does wake an instance serves normally (measured ~3 s
+  cold start). Setting the service's minimum instances to 1 (service-level scaling)
+  stopped the 503s, but it was reverted the same day because it adds always-on cost.
+  Billing was active and there was no relevant Google incident; this is Cloud Run
+  platform behavior, not app code. The first visit after a long idle can therefore be
+  slow, or land on the 503 page under this platform behavior; the PWA launch shell
+  covers the normal cold-start wait.
 - **Env vars** are the production values: `DATABASE_URL`, `NEXTAUTH_SECRET`
   (the prod secret; Vercel Preview uses a separate dev secret),
   `GOOGLE_SERVICE_ACCOUNT_BASE64`, `GOOGLE_DELEGATE_EMAIL`, `SMTP_URL`, `EMAIL_FROM`,
